@@ -51,6 +51,7 @@ export const dateLabel = (value: unknown, withTime = false) =>
     : "—";
 
 export const roleLabels = {
+  staff: "Nhân viên phân quyền riêng",
   super_admin: "Quản trị viên",
   editor: "Biên tập viên",
   booking: "Nhân viên đặt chỗ",

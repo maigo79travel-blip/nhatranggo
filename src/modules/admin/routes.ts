@@ -60,7 +60,7 @@ export const scopedContent = Object.entries(contentScopes) as [
 export const adminContentHref = (scope: ContentScope) =>
   "/admin/noi-dung/" + contentScopes[scope].slug;
 export const tourDeparturesPath = "/admin/tour/lich-khoi-hanh";
-export const tourCreatePath = "/admin/tour/them-moi";
+export const adminCreateHref = (listHref: string) => listHref + "/them-moi";
 
 type PageInfo = {
   label: string;
@@ -68,10 +68,11 @@ type PageInfo = {
   resource: string;
   description?: string;
   product?: ProductSection;
-  create?: true;
   scope?: ContentScope;
   publicHref?: string;
   related?: readonly string[];
+  createTitle?: string;
+  listHref?: string;
 };
 
 export const adminPages: Record<string, PageInfo> = {
@@ -81,6 +82,7 @@ export const adminPages: Record<string, PageInfo> = {
     resource: "overview",
   },
   "/admin/dat-cho": {
+    createTitle: "Tạo đơn đặt chỗ thủ công",
     label: "Đặt chỗ",
     icon: "confirmation_number",
     resource: "bookings",
@@ -88,18 +90,21 @@ export const adminPages: Record<string, PageInfo> = {
     publicHref: "/tra-cuu",
   },
   "/admin/khach-hang": {
+    createTitle: "Thêm khách hàng",
     label: "Khách hàng",
     icon: "group",
     resource: "customers",
     description: "Tra thông tin liên hệ và lịch sử đặt chỗ.",
   },
   "/admin/doi-tac": {
+    createTitle: "Thêm đối tác",
     label: "Đối tác & Tài xế",
     icon: "handshake",
     resource: "partners",
     description: "Quản lý nhà cung cấp và tài xế để phân công đơn.",
   },
   "/admin/fast-track": {
+    createTitle: "Thêm yêu cầu Fast-track",
     label: "Fast-track",
     icon: "flight_land",
     resource: "requests",
@@ -115,6 +120,7 @@ export const adminPages: Record<string, PageInfo> = {
     related: [adminContentHref("contact")],
   },
   "/admin/khach-san": {
+    createTitle: "Thêm khách sạn",
     label: "Khách sạn",
     icon: "hotel",
     resource: "products",
@@ -124,6 +130,7 @@ export const adminPages: Record<string, PageInfo> = {
     related: ["/admin/khach-san/loai-phong", adminContentHref("hotels")],
   },
   "/admin/khach-san/loai-phong": {
+    createTitle: "Thêm loại phòng",
     label: "Loại phòng",
     icon: "bed",
     resource: "rooms",
@@ -131,6 +138,7 @@ export const adminPages: Record<string, PageInfo> = {
     related: ["/admin/khach-san"],
   },
   "/admin/tour": {
+    createTitle: "Thêm tour",
     label: "Tour du lịch",
     icon: "map",
     resource: "products",
@@ -139,14 +147,8 @@ export const adminPages: Record<string, PageInfo> = {
     publicHref: "/tour-hang-ngay",
     related: [tourDeparturesPath, adminContentHref("tours")],
   },
-  [tourCreatePath]: {
-    label: "Thêm tour",
-    icon: "add",
-    resource: "products",
-    product: "tour",
-    create: true,
-  },
   [tourDeparturesPath]: {
+    createTitle: "Thêm lịch khởi hành",
     label: "Lịch khởi hành tour",
     icon: "calendar_month",
     resource: "departures",
@@ -154,6 +156,7 @@ export const adminPages: Record<string, PageInfo> = {
     related: ["/admin/tour"],
   },
   "/admin/combo": {
+    createTitle: "Thêm combo",
     label: "Combo",
     icon: "luggage",
     resource: "products",
@@ -162,6 +165,7 @@ export const adminPages: Record<string, PageInfo> = {
     related: [adminContentHref("home")],
   },
   "/admin/xe-dua-don": {
+    createTitle: "Thêm mức giá",
     label: "Bảng giá xe",
     icon: "airport_shuttle",
     resource: "fares",
@@ -174,12 +178,14 @@ export const adminPages: Record<string, PageInfo> = {
     ],
   },
   "/admin/xe-dua-don/tuyen-xe": {
+    createTitle: "Thêm tuyến xe",
     label: "Tuyến xe",
     icon: "route",
     resource: "routes",
     related: ["/admin/xe-dua-don", "/admin/diem-den"],
   },
   "/admin/diem-den": {
+    createTitle: "Thêm điểm đến",
     label: "Điểm đến",
     icon: "location_on",
     resource: "destinations",
@@ -193,6 +199,7 @@ export const adminPages: Record<string, PageInfo> = {
       "Chọn trang khách đang xem để sửa nội dung, ảnh hoặc liên kết.",
   },
   "/admin/bai-viet": {
+    createTitle: "Viết bài mới",
     label: "Blog & Tin tức",
     icon: "article",
     resource: "articles",
@@ -200,17 +207,20 @@ export const adminPages: Record<string, PageInfo> = {
     related: ["/admin/bai-viet/chuyen-muc", adminContentHref("blog")],
   },
   "/admin/bai-viet/chuyen-muc": {
+    createTitle: "Thêm chuyên mục",
     label: "Chuyên mục bài viết",
     icon: "category",
     resource: "categories",
     related: ["/admin/bai-viet"],
   },
   "/admin/trang-thong-tin": {
+    createTitle: "Thêm trang thông tin",
     label: "Giới thiệu & Chính sách",
     icon: "description",
     resource: "pages",
   },
   "/admin/ban-dich": {
+    createTitle: "Thêm bản dịch",
     label: "Ngôn ngữ website",
     icon: "translate",
     resource: "translations",
@@ -221,6 +231,7 @@ export const adminPages: Record<string, PageInfo> = {
     resource: "account",
   },
   "/admin/phan-quyen": {
+    createTitle: "Thêm nhân viên",
     label: "Tài khoản & Phân quyền",
     icon: "admin_panel_settings",
     resource: "users",
@@ -239,8 +250,20 @@ export const adminPages: Record<string, PageInfo> = {
   ),
 };
 
-export function adminPage(href: string) {
-  return Object.hasOwn(adminPages, href) ? adminPages[href] : undefined;
+export function adminPage(href: string): PageInfo | undefined {
+  if (Object.hasOwn(adminPages, href)) return adminPages[href];
+  if (!href.endsWith("/them-moi")) return;
+  const listHref = href.slice(0, href.lastIndexOf("/"));
+  const parent = adminPages[listHref];
+  if (parent?.createTitle) {
+    return {
+      label: parent.createTitle,
+      icon: "add",
+      resource: parent.resource,
+      product: parent.product,
+      listHref,
+    } satisfies PageInfo;
+  }
 }
 
 export const adminNav = [

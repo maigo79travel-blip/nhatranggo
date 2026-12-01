@@ -500,3 +500,48 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+.article-prose {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.article-prose > :not(:first-child) {
+  margin-top: 1em;
+}
+.article-prose :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+  line-height: 1.35;
+}
+.article-prose :is(h1, h2),
+.ad-editor .article-prose h2 {
+  font-size: 1.5em;
+}
+.article-prose h3 {
+  font-size: 1.2em;
+}
+.article-prose ul,
+.article-prose ol {
+  padding-inline-start: 1.6em;
+}
+.article-prose ul {
+  list-style: disc;
+}
+.article-prose ol {
+  list-style: decimal;
+}
+.article-prose a {
+  color: rgb(var(--color-primary));
+  text-decoration: underline;
+}
+.article-prose blockquote {
+  border-inline-start: 3px solid rgb(var(--color-primary));
+  padding-inline-start: 1em;
+}
+.article-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.article-prose pre {
+  overflow: auto;
+}

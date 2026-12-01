@@ -40,7 +40,9 @@ export function TranslationFields({ row }: { row: Row }) {
     setFailure("");
     setLoading(true);
     const url =
-      entity === "product" ? "products?type=" + type : "content?scope=" + scope;
+      entity === "product"
+        ? "translations?source=product&type=" + type
+        : "translations?source=content&scope=" + scope;
     void api(url, "GET", undefined, controller.signal)
       .then(({ data }) => {
         if (!controller.signal.aborted) setSources(data);

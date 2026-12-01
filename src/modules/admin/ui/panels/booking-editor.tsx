@@ -21,7 +21,10 @@ export function BookingEditor({
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
-    void Promise.all([api("partners"), api("bookings?history=" + row.id)])
+    void Promise.all([
+      api("partners?lookup=1"),
+      api("bookings?history=" + row.id),
+    ])
       .then(([p, h]) => {
         if (live) {
           setPartners(p.data);

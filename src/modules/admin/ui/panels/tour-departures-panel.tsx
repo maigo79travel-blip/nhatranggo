@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { adminCreateHref, tourDeparturesPath } from "../../routes";
+import {
+  DepartureForm,
+  departureHref,
+  formId,
+  useTourOptions,
+} from "./departure-form";
+import { useEffect, useState } from "react";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { money } from "@/lib/types";
 import { vietnamToday } from "@/modules/travel/search";
-import type {
-  AdminTourDeparture,
-  AdminTourOption,
-} from "@/modules/travel/tour-departure-types";
+import type { AdminTourDeparture } from "@/modules/travel/tour-departure-types";
 import { api, dateLabel } from "../api";
-import { Field } from "../editors";
 import { Badge } from "../primitives/admin-badge";
 import { Empty } from "../primitives/admin-empty";
 import { Filter } from "../primitives/admin-filter";
@@ -18,7 +22,6 @@ import { AdminNotice, useAdminNotice } from "../primitives/admin-notice";
 import { AdminPageHeading } from "../primitives/admin-page-heading";
 import { EditorDrawer } from "../primitives/editor-drawer";
 
-const formId = "admin-tour-departure-form";
 const rangeOptions = [
   ["upcoming", "Sắp tới"],
   ["past", "Đã qua"],
@@ -55,31 +58,14 @@ export function TourDeparturesPanel({
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<AdminTourDeparture[]>([]);
   const [hasNext, setHasNext] = useState(false);
-  const [tours, setTours] = useState<AdminTourOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState("");
-  const [optionsError, setOptionsError] = useState("");
   const [reload, setReload] = useState(0);
   const [reloadOptions, setReloadOptions] = useState(0);
-  const [editor, setEditor] = useState<{ row?: AdminTourDeparture } | null>(
-    null,
-  );
+  const { tourOptions, optionsError } = useTourOptions(reloadOptions);
+  const [selected, setSelected] = useState<AdminTourDeparture | null>(null);
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState("");
   const { notice, notify, clearNotice } = useAdminNotice();
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setOptionsError("");
-    void api("departures?options=1", "GET", undefined, controller.signal)
-      .then(({ data }) => {
-        if (!controller.signal.aborted) setTours(data);
-      })
-      .catch((error: Error) => {
-        if (!controller.signal.aborted) setOptionsError(error.message);
-      });
-    return () => controller.abort();
-  }, [reloadOptions]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -106,10 +92,6 @@ export function TourDeparturesPanel({
     return () => controller.abort();
   }, [tour, range, status, page, reload]);
 
-  const tourOptions = tours.map(({ id, title, active }) => ({
-    value: id,
-    label: active ? title : `${title} (tour đang ẩn)`,
-  }));
   const today = vietnamToday();
 
   function refresh() {
@@ -117,67 +99,15 @@ export function TourDeparturesPanel({
     setReloadOptions((value) => value + 1);
   }
 
-  function open(row?: AdminTourDeparture) {
-    clearNotice();
-    setFormError("");
-    setEditor({ row });
-  }
-
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!editor || saving) return;
-    const { row } = editor;
-    const form = new FormData(event.currentTarget);
-    const capacity = form.get("capacity");
-    const price = form.get("price_override");
-    const endDate = form.get("end_date");
-    setSaving(true);
-    setFormError("");
-    try {
-      const result = await api("departures", row ? "PATCH" : "POST", {
-        id: row?.id,
-        revision: row?.revision,
-        product_id: row?.product_id ?? form.get("product_id"),
-        date: form.get("date"),
-        end_date: endDate || undefined,
-        active: form.get("active") === "on",
-        notes: form.get("notes"),
-        capacity: capacity === "" ? null : Number(capacity),
-        price_override: price === "" ? null : Number(price),
-      });
-      setEditor(null);
-      if (!row) {
-        setTour(String(form.get("product_id")));
-        setRange("upcoming");
-        setStatus("all");
-        setPage(1);
-      }
-      setReload((value) => value + 1);
-      notify(
-        row
-          ? "Đã cập nhật lịch khởi hành."
-          : `Đã thêm ${result.saved} ngày khởi hành.${result.skipped ? ` Giữ nguyên ${result.skipped} ngày đã có lịch.` : ""}`,
-      );
-    } catch (error) {
-      setFormError((error as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const selected = editor?.row;
   return (
     <>
       <AdminPageHeading title={title} description={description}>
-        <button
-          type="button"
+        <Link
           className="ad-button ad-button-primary"
-          disabled={!tours.length || saving}
-          onClick={() => open()}
+          href={departureHref(adminCreateHref(tourDeparturesPath), tour)}
         >
-          <Icon name="add" />
-          Thêm lịch
-        </button>
+          <Icon name="add" /> Thêm lịch
+        </Link>
       </AdminPageHeading>
       <section className="ad-panel" aria-busy={loading}>
         <div className="ad-toolbar ad-module-toolbar ad-departure-toolbar">
@@ -306,7 +236,10 @@ export function TourDeparturesPanel({
                           type="button"
                           className="ad-text-button"
                           aria-label={`Sửa lịch ${row.title} ngày ${dateLabel(row.date)}`}
-                          onClick={() => open(row)}
+                          onClick={() => {
+                            clearNotice();
+                            setSelected(row);
+                          }}
                         >
                           Sửa lịch
                         </button>
@@ -347,115 +280,23 @@ export function TourDeparturesPanel({
         )}
       </section>
       <EditorDrawer
-        open={Boolean(editor)}
-        title={selected ? "Chỉnh sửa lịch khởi hành" : "Thêm lịch khởi hành"}
-        onClose={() => setEditor(null)}
+        open={Boolean(selected)}
+        title="Chỉnh sửa lịch khởi hành"
+        onClose={() => setSelected(null)}
         saveForm={formId}
         busy={saving}
       >
-        {editor && (
-          <form id={formId} className="ad-editor space-y-4" onSubmit={save}>
-            {formError && (
-              <p className="ad-form-error" role="alert">
-                {formError}
-              </p>
-            )}
-            {selected ? (
-              <p className="ad-field">
-                <strong>{selected.title}</strong>
-              </p>
-            ) : (
-              <div className="ad-field">
-                <span>Tour</span>
-                <CustomSelect
-                  name="product_id"
-                  ariaLabel="Tour"
-                  required
-                  searchable
-                  searchPlaceholder="Tìm tên tour…"
-                  defaultValue={
-                    tours.some((entry) => entry.id === tour) ? tour : ""
-                  }
-                  buttonClassName="ad-input cursor-pointer"
-                  options={[{ value: "", label: "Chọn tour" }, ...tourOptions]}
-                />
-              </div>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field
-                label="Ngày khởi hành"
-                name="date"
-                type="date"
-                min={selected && selected.date < today ? undefined : today}
-                defaultValue={selected?.date ?? today}
-                required
-              />
-              {!selected && (
-                <Field
-                  label="Đến ngày (tùy chọn)"
-                  name="end_date"
-                  type="date"
-                  min={today}
-                />
-              )}
-            </div>
-            {!selected && (
-              <p className="ad-form-note">
-                <Icon name="info" />
-                Bỏ trống ngày kết thúc để tạo một lịch. Tạo tối đa 60 ngày mỗi
-                lần và giữ nguyên lịch đã có.
-              </p>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field
-                label="Sức chứa (chỗ)"
-                name="capacity"
-                type="number"
-                min={1}
-                max={10000}
-                defaultValue={selected?.capacity ?? ""}
-                placeholder="Không giới hạn"
-              />
-              <Field
-                label="Giá riêng / khách (VND)"
-                name="price_override"
-                type="number"
-                min={0}
-                max={2000000000}
-                defaultValue={selected?.price_override ?? ""}
-                placeholder="Dùng giá chung"
-              />
-            </div>
-            {selected && selected.booked_guests > 0 && (
-              <p className="ad-form-note">
-                <Icon name="confirmation_number" /> Đã giữ{" "}
-                {selected.booked_guests} chỗ cho các đơn hiện có.
-              </p>
-            )}
-            <label className="ad-field">
-              Ghi chú nội bộ
-              <textarea
-                className="ad-input min-h-24"
-                name="notes"
-                maxLength={20000}
-                defaultValue={selected?.notes ?? ""}
-              />
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                name="active"
-                defaultChecked={selected?.active ?? true}
-              />
-              Mở bán lịch này
-            </label>
-            <p className="ad-form-note">
-              <Icon name="lock" />
-              {selected
-                ? "Đóng bán để dừng nhận đơn mới. Các đơn đã đặt vẫn được giữ."
-                : "Sau khi tour có lịch, khách chỉ đặt được các ngày đang mở bán và còn chỗ."}
-            </p>
-          </form>
+        {selected && (
+          <DepartureForm
+            selected={selected}
+            saving={saving}
+            setSaving={setSaving}
+            onSaved={(message) => {
+              setSelected(null);
+              setReload((value) => value + 1);
+              notify(message);
+            }}
+          />
         )}
       </EditorDrawer>
       <AdminNotice notice={notice} dismiss={clearNotice} />

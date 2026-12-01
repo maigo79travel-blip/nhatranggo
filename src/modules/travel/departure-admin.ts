@@ -5,10 +5,7 @@ import { AppError } from "@/lib/errors";
 import { text } from "@/lib/validation";
 import { vietnamToday } from "./search";
 import { tourBookedGuests } from "./tour-availability";
-import type {
-  AdminTourDeparture,
-  AdminTourOption,
-} from "./tour-departure-types";
+import type { AdminTourDeparture } from "./tour-departure-types";
 
 const productId = z.string().trim().min(1).max(100);
 const pageSize = 15;
@@ -29,13 +26,6 @@ const departureInput = z.object({
   price_override: z.number().int().min(0).max(2000000000).nullable().optional(),
   revision,
 });
-
-export async function listAdminTourOptions() {
-  const { rows } = await db.query<AdminTourOption>(
-    "SELECT id, title, active FROM products WHERE type='tour' ORDER BY active DESC,title,id",
-  );
-  return rows;
-}
 
 export async function listAdminDepartures(params: URLSearchParams) {
   const filters = departureFilters.parse({
