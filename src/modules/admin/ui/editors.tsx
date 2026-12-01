@@ -56,9 +56,15 @@ export function ProductEditor({
   }>({ destinations: [], partners: [] });
   const hasDetailFields =
     !creating || Object.keys(product.content || {}).length > 0;
+  const isHotel = fixedType === "hotel";
+  const productName = isHotel
+    ? "khách sạn"
+    : fixedType === "combo"
+      ? "combo"
+      : "tour";
   useEffect(() => {
     let live = true;
-    void Promise.all([api("destinations"), api("partners")])
+    void Promise.all([api("destinations?lookup=1"), api("partners?lookup=1")])
       .then(([d, p]) => {
         if (live) setReferences({ destinations: d.data, partners: p.data });
       })
@@ -71,7 +77,7 @@ export function ProductEditor({
   }, []);
   return (
     <form
-      className={`ad-editor space-y-4${creating ? " ad-tour-create-editor" : ""}`}
+      className={`ad-editor space-y-4${creating ? " ad-product-create-editor" : ""}`}
       id="ad-record-form"
       noValidate
       onSubmit={(e) => {
@@ -152,7 +158,7 @@ export function ProductEditor({
       )}
       <div className="ad-product-basic" hidden={tab !== "general"}>
         <Field
-          label={creating ? "Tên tour" : "Tên dịch vụ"}
+          label={creating ? `Tên ${productName}` : "Tên dịch vụ"}
           name="title"
           defaultValue={product.title}
           required
@@ -177,7 +183,15 @@ export function ProductEditor({
             </div>
           )}
           <Field
-            label={creating ? "Giá bán / khách (VND)" : "Giá bán (VND)"}
+            label={
+              creating
+                ? isHotel
+                  ? "Giá từ / đêm (VND)"
+                  : fixedType === "combo"
+                    ? "Giá bán (VND)"
+                    : "Giá bán / khách (VND)"
+                : "Giá bán (VND)"
+            }
             name="price"
             type="number"
             min={0}
@@ -209,11 +223,11 @@ export function ProductEditor({
           />
         </div>
         <ImageField
-          label={creating ? "Ảnh bìa tour" : "Đường dẫn ảnh"}
+          label={creating ? `Ảnh bìa ${productName}` : "Đường dẫn ảnh"}
           name="image"
           initialValue={product.image}
         />
-        <div className="ad-tour-create-half min-w-0">
+        <div className="ad-product-create-half min-w-0">
           <span className="mb-1 block">Địa phương</span>
           <CustomSelect
             name="destination_id"
@@ -231,7 +245,7 @@ export function ProductEditor({
             ]}
           />
         </div>
-        <div className="ad-tour-create-half min-w-0">
+        <div className="ad-product-create-half min-w-0">
           <span className="mb-1 block">Đối tác cung cấp</span>
           <CustomSelect
             name="partner_id"
@@ -255,7 +269,7 @@ export function ProductEditor({
           defaultValue={product.location}
         />
         <label className="block text-body-sm">
-          {creating ? "Mô tả tour" : "Mô tả"}
+          {creating ? `Mô tả ${productName}` : "Mô tả"}
           <textarea
             className={`${inputClass} min-h-24`}
             name="description"
@@ -288,7 +302,9 @@ export function ProductEditor({
           hidden={tab !== "details"}
         >
           <summary className="cursor-pointer font-semibold">
-            Nhãn ưu đãi, tiện ích, lịch trình và liên kết (
+            {isHotel
+              ? "Nhãn ưu đãi, tiện ích và liên kết ("
+              : "Nhãn ưu đãi, tiện ích, lịch trình và liên kết ("}
             {Object.keys(product.content || {}).length})
           </summary>
           <div className="mt-4 space-y-4">
@@ -317,7 +333,7 @@ export function ProductEditor({
         </p>
       )}
       {creating ? (
-        <div className="ad-tour-create-actions">
+        <div className="ad-product-create-actions">
           <button type="submit" className="ad-button" disabled={busy}>
             Lưu bản nháp
           </button>
@@ -328,7 +344,7 @@ export function ProductEditor({
             disabled={busy}
           >
             <Icon name="check" />
-            {busy ? "Đang lưu…" : "Đăng tour"}
+            {busy ? "Đang lưu…" : `Đăng ${productName}`}
           </button>
         </div>
       ) : (

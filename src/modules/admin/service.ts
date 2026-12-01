@@ -10,7 +10,9 @@ export async function listRecords(resource: string) {
   const definition = resources[resource];
   if (!definition) throw new AppError("Không tìm thấy module", 404);
   const columns =
-    resource === "users" ? "id,username,role,active,created_at" : "*";
+    resource === "users"
+      ? "id,username,role,permissions,active,created_at"
+      : "*";
   const requestScope =
     resource === "requests" ? " WHERE kind='fast-track'" : "";
   const order =
@@ -40,6 +42,12 @@ export async function saveRecord(
     await client.query("BEGIN");
     if (resource === "users") {
       await client.query("LOCK TABLE admin_users IN SHARE ROW EXCLUSIVE MODE");
+      const owner = await client.query(
+        "SELECT 1 FROM admin_users WHERE id=$1 AND active AND role='super_admin'",
+        [actor.id],
+      );
+      if (!owner.rowCount)
+        throw new AppError("Chỉ quản trị viên mới được phân quyền", 403);
       if (!recordId && !values.password)
         throw new AppError("Tài khoản mới cần mật khẩu từ 12 ký tự");
       if (
@@ -57,6 +65,7 @@ export async function saveRecord(
         if (count.rows[0].n < 1)
           throw new AppError("Phải giữ ít nhất một quản trị cao nhất");
       }
+      if (values.role !== "staff") values.permissions = [];
       if (values.password)
         values.password_hash = passwordHash(String(values.password));
       delete values.password;

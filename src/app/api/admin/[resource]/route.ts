@@ -12,15 +12,15 @@ import { writeFare } from "@/modules/travel/fare-admin";
 import {
   closeAdminDeparture,
   listAdminDepartures,
-  listAdminTourOptions,
   saveAdminDeparture,
 } from "@/modules/travel/departure-admin";
 import { publicProductWhere } from "@/modules/travel/product-visibility";
 import {
   getAdminOverview,
   getAdminResourceList,
-  getAdminTourTemplate,
-  createAdminTour,
+  getAdminProductTemplate,
+  listAdminProductOptions,
+  createAdminProduct,
   cloneAdminProduct,
   updateAdminProduct,
   updateAdminContent,
@@ -28,7 +28,7 @@ import {
 } from "@/modules/admin/core-resources";
 import { createBooking } from "@/modules/bookings/service";
 import { resources } from "@/modules/admin/resources";
-import { canAccess } from "@/modules/admin/permissions";
+import { allowedProductTypes, canAccess } from "@/modules/admin/permissions";
 import { contentScopes, type ContentScope } from "@/modules/admin/routes";
 import { listRecords, saveRecord, removeRecord } from "@/modules/admin/service";
 import { errorResponse, readJson } from "@/lib/http";
@@ -44,33 +44,92 @@ import {
 } from "@/modules/bookings/admin-filters";
 
 type Context = { params: Promise<{ resource: string }> };
+const templateId = z.string().trim().min(1).max(100);
+const creationType = z.enum(["hotel", "tour", "combo"]);
+
 async function handle(request: Request, context: Context) {
   try {
     const user = await adminUser();
     if (!user)
       return Response.json({ error: "Vui lòng đăng nhập" }, { status: 401 });
     const { resource } = await context.params;
+    const method = request.method;
+    const { searchParams } = new URL(request.url);
+    const scoped = user.role === "staff";
+    const productTypes = allowedProductTypes(user);
+    const denied = () =>
+      new AppError("Bạn không có quyền truy cập mục này", 403);
+    const checkProduct = (type: "hotel" | "tour" | "combo") => {
+      if (scoped && !productTypes.includes(type)) throw denied();
+    };
+    if (method === "GET" && searchParams.get("lookup") === "1") {
+      if (
+        resource === "partners" &&
+        (canAccess(user, "products") || canAccess(user, "bookings"))
+      ) {
+        return Response.json({
+          data: (
+            await db.query(
+              "SELECT id,name,kind,active FROM partners ORDER BY name,id",
+            )
+          ).rows,
+        });
+      }
+      if (
+        resource === "destinations" &&
+        (canAccess(user, "products") || canAccess(user, "routes"))
+      ) {
+        return Response.json({
+          data: (
+            await db.query("SELECT id,name FROM destinations ORDER BY name,id")
+          ).rows,
+        });
+      }
+    }
+    const bookable =
+      method === "GET" &&
+      resource === "products" &&
+      (user.role === "booking" || searchParams.get("bookable") === "1");
+    if (bookable && scoped && !canAccess(user, "bookings")) throw denied();
     if (
       !canAccess(user, resource) &&
-      !(
-        request.method === "GET" &&
-        resource === "products" &&
-        user.role === "booking"
-      )
+      !(bookable && canAccess(user, "bookings"))
     )
       return Response.json(
         { error: "Bạn không có quyền truy cập module này" },
         { status: 403 },
       );
-    const method = request.method;
     if (method !== "GET" && !sameOrigin(request))
       return Response.json({ error: "Yêu cầu không hợp lệ" }, { status: 403 });
     if (method === "GET") {
-      const { searchParams } = new URL(request.url);
+      if (resource === "overview" && scoped)
+        return Response.json({ data: { permissions: user.permissions } });
+      if (resource === "translations" && searchParams.has("source")) {
+        if (searchParams.get("source") === "product") {
+          const type = z
+            .enum(["hotel", "tour", "combo"])
+            .parse(searchParams.get("type"));
+          return Response.json({
+            data: (
+              await db.query(
+                "SELECT id,title,location,description FROM products WHERE type=$1 ORDER BY title,id",
+                [type],
+              )
+            ).rows,
+          });
+        }
+        z.literal("content").parse(searchParams.get("source"));
+        const scope = z
+          .enum(Object.keys(contentScopes) as ContentScope[])
+          .parse(searchParams.get("scope"));
+        return Response.json({
+          data: await getAdminResourceList("content", { scope }),
+        });
+      }
       if (resource === "departures")
         return Response.json(
           searchParams.get("options") === "1"
-            ? { data: await listAdminTourOptions() }
+            ? { data: await listAdminProductOptions("tour") }
             : await listAdminDepartures(searchParams),
         );
       if (resource === "booking-export") {
@@ -118,10 +177,7 @@ async function handle(request: Request, context: Context) {
             bookingPageSchema.parse(searchParams.get("page")),
           ),
         );
-      if (
-        resource === "products" &&
-        (user.role === "booking" || searchParams.get("bookable") === "1")
-      ) {
+      if (bookable) {
         const { rows } = await db.query(
           `SELECT p.id,p.type,p.title,p.price,p.active FROM products p WHERE ${publicProductWhere} ORDER BY p.position,p.id`,
         );
@@ -129,12 +185,42 @@ async function handle(request: Request, context: Context) {
       }
       if (resource === "requests" && searchParams.has("kind"))
         z.literal("fast-track").parse(searchParams.get("kind"));
-      if (resource === "products" && searchParams.has("tourTemplate"))
+      if (resource === "products" && searchParams.has("tourTemplate")) {
+        checkProduct("tour");
         return Response.json({
-          data: await getAdminTourTemplate(
-            z.string().min(1).max(100).parse(searchParams.get("tourTemplate")),
+          data: await getAdminProductTemplate(
+            "tour",
+            templateId.parse(searchParams.get("tourTemplate")),
           ),
         });
+      }
+      if (resource === "products" && scoped) {
+        const type = searchParams.get("type");
+        if (type === null) {
+          return Response.json({
+            data: (
+              await db.query(
+                "SELECT * FROM products WHERE type=ANY($1::text[]) ORDER BY position,id",
+                [productTypes],
+              )
+            ).rows,
+          });
+        }
+        checkProduct(z.enum(["hotel", "tour", "combo"]).parse(type));
+      }
+      if (
+        resource === "products" &&
+        (searchParams.has("template") || searchParams.get("options") === "1")
+      ) {
+        const type = creationType.parse(searchParams.get("type"));
+        const template = searchParams.get("template");
+        return Response.json({
+          data:
+            template === null
+              ? await listAdminProductOptions(type)
+              : await getAdminProductTemplate(type, templateId.parse(template)),
+        });
+      }
       const data = Object.hasOwn(resources, resource)
         ? await listRecords(resource)
         : await getAdminResourceList(resource, {
@@ -185,18 +271,24 @@ async function handle(request: Request, context: Context) {
     if (resource === "products") {
       if (method === "DELETE") {
         const result = await db.query(
-          "UPDATE products SET active=false,updated_at=now() WHERE id=$1 AND type<>'transfer' RETURNING id",
-          [z.string().min(1).max(100).parse(body.id)],
+          "UPDATE products SET active=false,updated_at=now() WHERE id=$1 AND type=ANY($2::text[]) RETURNING id",
+          [z.string().min(1).max(100).parse(body.id), productTypes],
         );
         if (!result.rowCount) throw new AppError("Không tìm thấy dịch vụ", 404);
         return Response.json({ data: result.rows[0] });
       }
       if (method === "POST") {
-        if (body.action === "create-tour")
+        if (
+          typeof body.action === "string" &&
+          ["create-tour", "create-hotel", "create-combo"].includes(body.action)
+        ) {
+          const type = creationType.parse(body.action.slice(7));
+          checkProduct(type);
           return Response.json(
-            { data: await createAdminTour(body) },
+            { data: await createAdminProduct(body, type) },
             { status: 201 },
           );
+        }
         const input = z
           .object({
             cloneId: z.string().max(100).optional(),
@@ -204,11 +296,12 @@ async function handle(request: Request, context: Context) {
             type: z.enum(["hotel", "tour", "combo"]).optional(),
           })
           .parse(body);
+        checkProduct(input.type ?? "hotel");
         if (input.cloneId) {
           const data = await cloneAdminProduct(
             input.cloneId,
             input.title,
-            input.type,
+            input.type ?? (scoped ? "hotel" : undefined),
           );
           if (!data) throw new AppError("Mẫu không tồn tại", 404);
           return Response.json({ data }, { status: 201 });
@@ -222,7 +315,7 @@ async function handle(request: Request, context: Context) {
         return Response.json({ data }, { status: 201 });
       }
       return Response.json({
-        data: await updateAdminProduct(productSchema.parse(body)),
+        data: await updateAdminProduct(productSchema.parse(body), productTypes),
       });
     }
     if (resource === "content") {

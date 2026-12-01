@@ -1,7 +1,12 @@
 import Link from "next/link";
 import type { AdminUser } from "@/lib/types";
 import { canAccess } from "../permissions";
-import { adminContentHref, adminPage, scopedContent } from "../routes";
+import {
+  adminContentHref,
+  adminNav,
+  adminPage,
+  scopedContent,
+} from "../routes";
 import { Icon } from "./primitives/admin-icon";
 import { AdminPageHeading } from "./primitives/admin-page-heading";
 import {
@@ -11,7 +16,8 @@ import {
 } from "./panels/operations";
 import { CatalogAdminPanel } from "./panels/catalog-admin-panel";
 import { TourDeparturesPanel } from "./panels/tour-departures-panel";
-import { TourCreatePanel } from "./panels/tour-create-panel";
+import { ProductCreatePanel } from "./panels/product-create-panel";
+import { ResourceCreatePage } from "./panels/resource-create-page";
 import { ModulePanel } from "./module-panel";
 
 const scopedRelated = {
@@ -44,9 +50,59 @@ export function AdminPageView({
       : (page.related ?? [])),
   ].flatMap((href) => {
     const target = adminPage(href);
-    return target && canAccess(user, target.resource) ? [{ href, target }] : [];
+    return target && canAccess(user, target.resource, target.product)
+      ? [{ href, target }]
+      : [];
   });
 
+  if (page.listHref) {
+    return product ? (
+      <ProductCreatePanel title={label} type={product} />
+    ) : (
+      <ResourceCreatePage
+        resource={resource}
+        title={label}
+        listHref={page.listHref}
+        initialTour={initialTour}
+      />
+    );
+  }
+  if (resource === "overview" && user.role === "staff") {
+    const assigned = adminNav
+      .flatMap(({ paths }) => paths)
+      .flatMap((href) => {
+        const entry = adminPage(href);
+        return entry &&
+          href !== "/admin" &&
+          canAccess(user, entry.resource, entry.product)
+          ? [{ href, entry }]
+          : [];
+      });
+    return (
+      <>
+        <AdminPageHeading title="Mục được giao" />
+        {assigned.length ? (
+          <div className="ad-content-directory">
+            {assigned.map(({ href, entry }) => (
+              <Link
+                key={href}
+                href={href}
+                className="ad-panel ad-content-destination"
+              >
+                <span className="ad-heading-icon">
+                  <Icon name={entry.icon} />
+                </span>
+                <strong>{entry.label}</strong>
+                <Icon name="chevron_right" />
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p>Chưa có mục quản lý nào được giao cho tài khoản này.</p>
+        )}
+      </>
+    );
+  }
   if (resource === "overview")
     return (
       <AdminOverview
@@ -57,8 +113,6 @@ export function AdminPageView({
   if (resource === "bookings")
     return <AdminBookings description={description} />;
   if (resource === "account") return <AdminAccount user={user} />;
-  if (page.create && product === "tour")
-    return <TourCreatePanel title={label} />;
   if (resource === "content" && !scope)
     return (
       <>
@@ -106,6 +160,8 @@ export function AdminPageView({
       resource === "content" ||
       resource === "fares" ? (
         <CatalogAdminPanel
+          listHref={href}
+          createTitle={page.createTitle}
           resource={resource}
           title={scope ? `Nội dung ${label}` : label}
           description={description}
@@ -122,7 +178,12 @@ export function AdminPageView({
       ) : (
         <>
           <AdminPageHeading title={label} description={description} />
-          <ModulePanel key={href} resource={resource} />
+          <ModulePanel
+            listHref={href}
+            key={href}
+            resource={resource}
+            showCustomerHistory={canAccess(user, "bookings")}
+          />
         </>
       )}
     </>

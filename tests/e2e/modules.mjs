@@ -741,13 +741,20 @@ try {
     400,
   );
   assert.equal((await anonymous.get("/api/favorites")).status(), 404);
-  const protectedCreateTour = await anonymous.get("/admin/tour/them-moi", {
-    maxRedirects: 0,
-  });
-  assert.equal(protectedCreateTour.status(), 307);
-  assert.match(
-    protectedCreateTour.headers().location,
-    /\/admin\/dang-nhap\?next=/,
+  for (const path of ["/admin/tour/them-moi", "/admin/khach-san/them-moi"]) {
+    const protectedPage = await anonymous.get(path, { maxRedirects: 0 });
+    assert.equal(protectedPage.status(), 307);
+    const login = new URL(protectedPage.headers().location, baseURL);
+    assert.equal(login.pathname, "/admin/dang-nhap");
+    assert.equal(login.searchParams.get("next"), path);
+  }
+  await call(
+    admin,
+    "GET",
+    "/api/admin/products?" +
+      new URLSearchParams({ type: "hotel", template: tour.id }),
+    undefined,
+    404,
   );
   assert.equal(
     (
@@ -767,6 +774,124 @@ try {
   });
   const ui = await context.newPage();
   ui.setDefaultTimeout(10000);
+  await ui.goto(baseURL + "/admin/phan-quyen");
+  await ui.getByRole("link", { name: "Thêm nhân viên" }).click();
+  const staffForm = ui.locator("main form");
+  await expect(ui).toHaveURL(/\/admin\/phan-quyen\/them-moi$/);
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
+  await staffForm.getByLabel("Tên đăng nhập").fill(tag + "-staff");
+  const staffPassword = "StaffQA!" + stamp;
+  await staffForm
+    .getByLabel("Mật khẩu (để trống khi không đổi)")
+    .fill(staffPassword);
+  await staffForm.getByLabel("Khách sạn và loại phòng").check();
+  await staffForm.getByLabel("Bài viết và chuyên mục").check();
+  const [savedStaff] = await Promise.all([
+    ui.waitForResponse(
+      (res) =>
+        res.url().endsWith("/api/admin/users") &&
+        res.request().method() === "POST",
+    ),
+    staffForm
+      .getByRole("button", { name: "Lưu thay đổi", exact: true })
+      .click(),
+  ]);
+  assert.equal(savedStaff.status(), 201);
+  const staff = (await savedStaff.json()).data;
+  created.users.push(staff.id);
+  assert.equal(staff.role, "staff");
+  assert.deepEqual(staff.permissions.sort(), ["articles", "hotel"]);
+  const staffClient = await request.newContext({ baseURL });
+  await call(staffClient, "POST", "/api/admin/session", {
+    username: staff.username,
+    password: staffPassword,
+  });
+  const staffBrowser = await browser.newContext({
+    storageState: await staffClient.storageState(),
+  });
+  try {
+    const staffPage = await staffBrowser.newPage();
+    await staffPage.goto(baseURL + "/admin");
+    const menu = staffPage.getByRole("navigation", {
+      name: "Điều hướng quản trị",
+    });
+    await expect(
+      menu.getByRole("link", { name: "Khách sạn", exact: true }),
+    ).toBeVisible();
+    await expect(
+      menu.getByRole("link", { name: "Blog & Tin tức", exact: true }),
+    ).toBeVisible();
+    await expect(
+      menu.getByRole("link", { name: "Tour du lịch", exact: true }),
+    ).toHaveCount(0);
+    await menu.getByRole("link", { name: "Khách sạn", exact: true }).click();
+    await staffPage.getByRole("link", { name: "Thêm khách sạn" }).click();
+    await expect(
+      staffPage.getByLabel("Tên khách sạn", { exact: true }),
+    ).toBeVisible();
+    for (const path of [
+      "/admin/tour",
+      "/admin/tour/them-moi",
+      "/admin/phan-quyen/them-moi",
+    ]) {
+      await staffPage.goto(baseURL + path);
+      await expect(
+        staffPage.getByText("Không tìm thấy trang", { exact: true }),
+      ).toBeVisible();
+    }
+    const catalog = await call(staffClient, "GET", "/api/admin/products");
+    assert.ok(
+      catalog.data.length && catalog.data.every((row) => row.type === "hotel"),
+    );
+    await call(staffClient, "GET", "/api/admin/rooms");
+    await call(staffClient, "GET", "/api/admin/articles");
+    await call(
+      staffClient,
+      "GET",
+      "/api/admin/products?type=tour",
+      undefined,
+      403,
+    );
+    await call(staffClient, "GET", "/api/admin/users", undefined, 403);
+    await call(staffClient, "GET", "/api/admin/bookings", undefined, 403);
+    await call(staffClient, "GET", "/api/admin/partners", undefined, 403);
+    await call(staffClient, "GET", "/api/admin/partners?lookup=1");
+    await expect(staffForm).not.toBeVisible();
+    await ui
+      .getByRole("row")
+      .filter({ hasText: staff.username })
+      .getByRole("button", { name: "Phân quyền" })
+      .click();
+    const staffEdit = ui.getByRole("dialog");
+    await staffEdit.getByLabel("Khách sạn và loại phòng").uncheck();
+    await staffEdit.getByLabel("Bài viết và chuyên mục").uncheck();
+    await staffEdit.getByLabel("Đặt chỗ và xuất danh sách đơn").check();
+    await staffEdit
+      .getByRole("button", { name: "Lưu thay đổi", exact: true })
+      .click();
+    await expect(staffEdit).not.toBeVisible();
+    await call(staffClient, "GET", "/api/admin/session", undefined, 401);
+    await call(staffClient, "POST", "/api/admin/session", {
+      username: staff.username,
+      password: staffPassword,
+    });
+    await call(staffClient, "GET", "/api/admin/bookings");
+    await call(staffClient, "GET", "/api/admin/products?bookable=1");
+    await call(staffClient, "GET", "/api/admin/rooms", undefined, 403);
+    await call(
+      staffClient,
+      "GET",
+      "/api/admin/products?type=hotel",
+      undefined,
+      403,
+    );
+  } finally {
+    await staffClient.dispose();
+    await staffBrowser.close();
+  }
+  console.log(
+    "PASS per-employee assignments, module navigation, scoped hotel catalog and permission changes",
+  );
   const errors = [];
   const failedStyles = [];
   ui.on("pageerror", (e) => errors.push(e.message));
@@ -793,8 +918,8 @@ try {
     nav.getByRole("link", { name: "Khách sạn", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
-    ui.getByRole("button", { name: "Thêm khách sạn", exact: true }),
-  ).toBeVisible();
+    ui.getByRole("link", { name: "Thêm khách sạn", exact: true }),
+  ).toHaveAttribute("href", "/admin/khach-san/them-moi");
   await ui
     .getByRole("navigation", { name: "Mục liên quan" })
     .getByRole("link", { name: "Loại phòng" })
@@ -809,9 +934,91 @@ try {
   await ui.reload();
   await expect(ui.getByRole("heading", { level: 1 })).toHaveText("Loại phòng");
 
+  await nav.getByRole("link", { name: "Khách sạn", exact: true }).click();
+  await ui.getByRole("link", { name: "Thêm khách sạn", exact: true }).click();
+  await expect(ui).toHaveURL(/\/admin\/khach-san\/them-moi$/);
+  await expect(ui.getByRole("heading", { level: 1 })).toHaveText(
+    "Thêm khách sạn",
+  );
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
+  await ui.setViewportSize({ width: 390, height: 844 });
+  assert.equal(
+    await ui.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+    false,
+  );
+  const hotelName = "Khách sạn nháp " + tag;
+  await ui.getByLabel("Tên khách sạn", { exact: true }).fill(hotelName);
+  await ui.getByLabel("Giá từ / đêm (VND)", { exact: true }).fill("630000");
+  await ui
+    .getByLabel("Mô tả khách sạn", { exact: true })
+    .fill("Mô tả khách sạn QA.");
+  const [hotelDraftResponse] = await Promise.all([
+    ui.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/admin/products") &&
+        response.request().method() === "POST",
+    ),
+    ui.getByRole("button", { name: "Lưu bản nháp", exact: true }).click(),
+  ]);
+  assert.equal(hotelDraftResponse.status(), 201);
+  const hotelDraft = (await hotelDraftResponse.json()).data;
+  created.products.push(hotelDraft.id);
+  assert.equal(hotelDraft.type, "hotel");
+  assert.equal(hotelDraft.price, 630000);
+  assert.equal(hotelDraft.description, "Mô tả khách sạn QA.");
+  assert.equal(hotelDraft.active, false);
+  assert.equal(
+    (await anonymous.get("/api/products/" + hotelDraft.id)).status(),
+    404,
+  );
+  await ui.getByRole("link", { name: "Quản lý loại phòng" }).click();
+  await expect(ui).toHaveURL(/\/admin\/khach-san\/loai-phong$/);
+
+  await ui.setViewportSize({ width: 1440, height: 1000 });
+  await nav.getByRole("link", { name: "Khách sạn", exact: true }).click();
+  await ui.getByRole("link", { name: "Thêm khách sạn", exact: true }).click();
+  await ui
+    .getByRole("button", { name: "Chọn khách sạn mẫu", exact: true })
+    .click();
+  await ui.getByRole("option", { name: published.title, exact: true }).click();
+  await ui.getByRole("button", { name: "Áp dụng mẫu", exact: true }).click();
+  await expect(
+    ui.getByLabel("Giá từ / đêm (VND)", { exact: true }),
+  ).toHaveValue("500000");
+  await ui
+    .getByLabel("Tên khách sạn", { exact: true })
+    .fill("Khách sạn đăng mới " + tag);
+  const [hotelPublishResponse] = await Promise.all([
+    ui.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/admin/products") &&
+        response.request().method() === "POST",
+    ),
+    ui.getByRole("button", { name: "Đăng khách sạn", exact: true }).click(),
+  ]);
+  assert.equal(hotelPublishResponse.status(), 201);
+  const publishedHotel = (await hotelPublishResponse.json()).data;
+  created.products.push(publishedHotel.id);
+  assert.equal(publishedHotel.type, "hotel");
+  assert.equal(publishedHotel.active, true);
+  assert.equal(publishedHotel.price, 500000);
+  const publicHotel = await call(
+    anonymous,
+    "GET",
+    "/api/products/" + publishedHotel.id,
+  );
+  assert.deepEqual(publicHotel.rooms, []);
+  await expect(
+    ui.getByRole("heading", { name: "Đã đăng khách sạn" }),
+  ).toBeVisible();
+  console.log(
+    "PASS dedicated hotel creation: access, drafts, hotel templates, publication and room management link",
+  );
+
   await ui.goto(baseURL + "/admin/combo");
-  await ui.getByRole("button", { name: "Thêm combo", exact: true }).click();
-  const draft = ui.getByRole("dialog", { name: "Thêm combo", exact: true });
+  await ui.getByRole("link", { name: "Thêm combo", exact: true }).click();
+  const draft = ui.locator("main form");
+  await expect(ui).toHaveURL(/\/admin\/combo\/them-moi$/);
   await draft
     .getByLabel("Tên combo", { exact: true })
     .fill("Combo nháp " + tag);
@@ -821,18 +1028,15 @@ try {
         response.url().endsWith("/api/admin/products") &&
         response.request().method() === "POST",
     ),
-    draft.getByRole("button", { name: "Tạo bản nháp", exact: true }).click(),
+    draft.getByRole("button", { name: "Lưu bản nháp", exact: true }).click(),
   ]);
   assert.equal(createCombo.status(), 201);
   const newCombo = (await createCombo.json()).data;
   (created.products ??= []).push(newCombo.id);
   assert.equal(newCombo.type, "combo");
   assert.equal(newCombo.active, false);
-  await expect(
-    ui.getByRole("dialog", { name: "Chỉnh sửa dịch vụ", exact: true }),
-  ).toBeVisible();
-  await ui.keyboard.press("Escape");
-
+  await expect(ui.getByRole("status")).toContainText("Đã lưu bản nháp");
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
   await ui.goto(baseURL + "/admin/tour");
   const statusFilter = ui.getByRole("button", {
     name: "Lọc danh sách",
@@ -896,7 +1100,10 @@ try {
   );
   await expect(
     ui.getByRole("link", { name: "Thêm lịch khởi hành" }),
-  ).toHaveAttribute("href", "/admin/tour/lich-khoi-hanh?tour=" + draftTour.id);
+  ).toHaveAttribute(
+    "href",
+    "/admin/tour/lich-khoi-hanh/them-moi?tour=" + draftTour.id,
+  );
   await ui.setViewportSize({ width: 1440, height: 1000 });
   await ui.getByRole("link", { name: "Danh sách tour", exact: true }).click();
   await ui.getByRole("link", { name: "Thêm tour", exact: true }).click();
@@ -920,9 +1127,7 @@ try {
   created.products.push(publishedTour.id);
   assert.equal(publishedTour.active, true);
   assert.equal(publishedTour.price, 250000);
-  await expect(ui.locator(".ad-tour-create").getByRole("status")).toContainText(
-    "Đã đăng tour",
-  );
+  await expect(ui.getByRole("heading", { name: "Đã đăng tour" })).toBeVisible();
   assert.equal(
     (await anonymous.get("/api/products/" + publishedTour.id)).status(),
     200,
@@ -952,10 +1157,9 @@ try {
   ).toBeVisible();
   await ui.keyboard.press("Escape");
   await ui.setViewportSize({ width: 1440, height: 1000 });
-  await ui.getByRole("button", { name: "Thêm lịch", exact: true }).click();
-  const departureEditor = ui.getByRole("dialog", {
-    name: "Thêm lịch khởi hành",
-  });
+  await ui.getByRole("link", { name: "Thêm lịch", exact: true }).click();
+  const departureEditor = ui.locator("main form");
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
   await expect(
     departureEditor.getByRole("button", { name: "Tour", exact: true }),
   ).toContainText(tour.title);
@@ -967,8 +1171,12 @@ try {
     .getByLabel("Giá riêng / khách (VND)", { exact: true })
     .fill("450000");
   await departureEditor
-    .getByRole("button", { name: "Lưu thay đổi", exact: true })
+    .getByRole("button", { name: "Lưu lịch khởi hành", exact: true })
     .click();
+  await expect(ui.getByRole("status")).toContainText(
+    "Đã thêm 1 ngày khởi hành",
+  );
+  await ui.getByRole("link", { name: "Quay lại danh sách" }).click();
   const newDeparture = ui.getByRole("row").filter({ hasText: "10/12/2099" });
   await expect(newDeparture).toContainText("450.000");
   await expect(newDeparture).toContainText("Còn 8 chỗ");
@@ -1014,6 +1222,10 @@ try {
 
   for (const [path, label] of [
     ["bai-viet", "Blog & Tin tức"],
+    ["bai-viet/chuyen-muc", "Chuyên mục bài viết"],
+    ["khach-san/loai-phong", "Loại phòng"],
+    ["xe-dua-don", "Bảng giá xe"],
+    ["diem-den", "Điểm đến"],
     ["tour/lich-khoi-hanh", "Lịch khởi hành tour"],
     ["xe-dua-don/tuyen-xe", "Tuyến xe"],
     ["fast-track", "Fast-track"],
@@ -1026,18 +1238,15 @@ try {
   ]) {
     await ui.goto(baseURL + "/admin/" + path);
     await expect(ui.getByRole("heading", { level: 1 })).toHaveText(label);
-    if (path !== "lien-he")
+    if (path !== "lien-he") {
+      await ui.locator(`main a[href="/admin/${path}/them-moi"]`).click();
+      await expect(ui).toHaveURL(baseURL + "/admin/" + path + "/them-moi");
+      await expect(ui.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(ui.getByRole("dialog")).toHaveCount(0);
       await expect(
-        ui.getByRole("button", {
-          name:
-            path === "bai-viet"
-              ? "Viết bài mới"
-              : path === "tour/lich-khoi-hanh"
-                ? "Thêm lịch"
-                : "Thêm mới",
-          exact: true,
-        }),
-      ).toBeEnabled();
+        ui.getByRole("link", { name: "Quay lại danh sách" }),
+      ).toHaveAttribute("href", "/admin/" + path);
+    }
   }
   await expect(
     nav.getByRole("link", { name: "Fast-track", exact: true }),
@@ -1065,12 +1274,12 @@ try {
   ).toHaveCount(0);
   await ui.keyboard.press("Escape");
   await ui.goto(baseURL + "/admin/ban-dich");
-  const createTranslation = ui.getByRole("button", {
+  const createTranslation = ui.getByRole("link", {
     name: "Thêm mới",
     exact: true,
   });
   await createTranslation.click();
-  const translationForm = ui.getByRole("dialog");
+  const translationForm = ui.locator("main form");
   await translationForm
     .getByLabel("Cần dịch", { exact: true })
     .selectOption("product");
@@ -1132,10 +1341,8 @@ try {
   await ui.setViewportSize({ width: 1440, height: 1000 });
 
   await nav.getByRole("link", { name: "Đặt chỗ", exact: true }).click();
-  await ui
-    .getByRole("button", { name: "Tạo đơn thủ công", exact: true })
-    .click();
-  const manual = ui.getByRole("dialog");
+  await ui.getByRole("link", { name: "Tạo đơn thủ công", exact: true }).click();
+  const manual = ui.getByRole("main");
   await manual.getByLabel("Dịch vụ", { exact: true }).click();
   await manual.getByRole("option", { name: tour.title }).click();
   await manual.getByLabel("Họ và tên").fill(`Thủ công ${tag}`);
@@ -1145,7 +1352,8 @@ try {
   await manual
     .getByRole("button", { name: "Tạo đơn đặt chỗ", exact: true })
     .click();
-  await expect(manual).toHaveCount(0);
+  await expect(manual.getByRole("status")).toContainText("Đã tạo đơn");
+  await ui.getByRole("link", { name: "Quay lại danh sách" }).click();
   await ui.getByLabel("Tìm dữ liệu").fill(`Thủ công ${tag}`);
   await ui.getByRole("button", { name: "Lọc đơn", exact: true }).click();
   await ui
@@ -1172,10 +1380,74 @@ try {
       .filter({ has: ui.getByRole("cell", { name: tag, exact: true }) })
       .getByRole("cell", { name: "Đã đăng", exact: true }),
   ).toBeVisible();
-  await ui.getByRole("button", { name: "Viết bài mới", exact: true }).click();
-  await expect(ui.getByRole("dialog")).toBeVisible();
+  await ui.getByRole("link", { name: "Viết bài mới", exact: true }).click();
+  await expect(ui).toHaveURL(/\/admin\/bai-viet\/them-moi$/);
+  await ui.reload();
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
+  const writerTitle = "Đi biển " + tag;
+  const writerSlug = "di-bien-" + tag;
+  await ui.getByLabel("Tiêu đề", { exact: true }).fill(writerTitle);
+  await expect(ui.getByLabel("Đường dẫn", { exact: true })).toHaveValue(
+    writerSlug,
+  );
+  const bodyEditor = ui.getByRole("textbox", { name: "Nội dung bài viết" });
+  await bodyEditor.fill("Lịch trình");
+  await ui.getByLabel("Kiểu đoạn văn").selectOption("2");
+  await bodyEditor.press("End");
+  await bodyEditor.press("Enter");
+  await ui.getByRole("button", { name: "In đậm", exact: true }).click();
+  await ui.keyboard.insertText("Buổi sáng");
+  await expect(bodyEditor.locator("strong")).toHaveText("Buổi sáng");
+  await ui.getByRole("button", { name: "Chèn liên kết", exact: true }).click();
+  await ui.getByLabel("Văn bản liên kết").fill("Xem tour");
+  await ui.getByLabel("Địa chỉ liên kết").fill("/tour-hang-ngay");
+  await ui.getByRole("button", { name: "Chèn vào bài" }).click();
+  await ui.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    ui.getByRole("button", { name: "Xem trước", exact: true }),
+  ).toBeVisible();
+  assert.ok(
+    await ui.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
   await ui.getByRole("button", { name: "Xem trước", exact: true }).click();
-  await ui.keyboard.press("Escape");
+  await expect(ui.locator(".ad-writing-preview h2")).toHaveText("Lịch trình");
+  await expect(ui.locator(".ad-writing-preview strong")).toHaveText(
+    "Buổi sáng",
+  );
+  await ui.setViewportSize({ width: 1440, height: 900 });
+  const savedDraft = ui.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/admin/articles") &&
+      r.request().method() === "POST",
+  );
+  await ui.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
+  const savedArticle = (await (await savedDraft).json()).data;
+  created.articles.push(savedArticle.id);
+  assert.equal(savedArticle.status, "draft");
+  assert.equal((await anonymous.get("/blog/" + writerSlug)).status(), 404);
+  const writerRow = ui
+    .getByRole("row")
+    .filter({ has: ui.getByRole("cell", { name: writerTitle, exact: true }) });
+  await writerRow.getByRole("button", { name: "Sửa", exact: true }).click();
+  await expect(bodyEditor.locator("strong")).toHaveText("Buổi sáng");
+  await ui
+    .getByRole("dialog")
+    .getByLabel("Trạng thái", { exact: true })
+    .click();
+  await ui.getByRole("option", { name: "Đã đăng", exact: true }).click();
+  await ui
+    .getByRole("dialog")
+    .getByRole("button", { name: "Lưu thay đổi" })
+    .click();
+  await expect(writerRow).toContainText("Đã đăng");
+  const articleTab = await ui.context().newPage();
+  await articleTab.goto(baseURL + "/blog/" + writerSlug);
+  await expect(articleTab.locator("article h2")).toHaveText("Lịch trình");
+  await expect(articleTab.locator("article strong")).toHaveText("Buổi sáng");
+  await expect(
+    articleTab.getByRole("link", { name: "Xem tour", exact: true }),
+  ).toHaveAttribute("href", "/tour-hang-ngay");
+  await articleTab.close();
   await fs.mkdir("test-results/modules", { recursive: true });
   await ui.screenshot({ path: "test-results/modules/admin-blog.png" });
   assert.equal(

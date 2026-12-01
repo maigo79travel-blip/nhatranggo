@@ -1413,31 +1413,48 @@
   background: var(--ad-bg);
   border-radius: 8px;
 }
-.ad-tour-create-card {
+.ad-product-create-card {
   padding: clamp(16px, 3vw, 28px);
   margin-bottom: 16px;
 }
-.ad-tour-create-card h2 {
+.ad-create-fields {
+  display: grid;
+  gap: 20px;
+}
+.ad-create-fields > * {
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .ad-create-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .ad-create-fields > :not(.ad-field),
+  .ad-create-fields > .ad-field:has(textarea) {
+    grid-column: 1 / -1;
+  }
+}
+.ad-product-create-card h2 {
   margin-bottom: 12px;
   font-size: 16px;
   font-weight: 700;
   color: var(--ad-heading);
 }
-.ad-tour-create-hint {
+.ad-product-create-hint {
   color: var(--ad-muted);
   font-size: 13px;
   line-height: 1.6;
 }
-.ad-tour-create .ad-button,
-.ad-tour-create .ad-input {
+.ad-product-create .ad-button,
+.ad-product-create .ad-input {
   min-height: 44px;
 }
-.ad-tour-template-row {
+.ad-product-template-row {
   display: grid;
   align-items: end;
   gap: 8px;
 }
-.ad-tour-create-actions {
+.ad-product-create-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -1445,19 +1462,19 @@
   border-top: 1px solid var(--ad-border);
   padding-top: 16px;
 }
-.ad-tour-created-name {
+.ad-product-created-name {
   margin-bottom: 16px;
   overflow-wrap: anywhere;
 }
 @media (min-width: 640px) {
-  .ad-tour-template-row {
+  .ad-product-template-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .ad-tour-create-editor .ad-product-basic {
+  .ad-product-create-editor .ad-product-basic:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ad-tour-create-editor .ad-product-basic > :not(.ad-tour-create-half) {
+  .ad-product-create-editor .ad-product-basic > :not(.ad-product-create-half) {
     grid-column: 1 / -1;
   }
 }
@@ -1805,4 +1822,134 @@
     min-height: 64px;
     padding-block: 10px;
   }
+}
+
+.ad-staff-permissions {
+  min-width: 0;
+  border: 1px solid var(--ad-border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.ad-staff-permissions legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+.ad-staff-permissions p {
+  margin-bottom: 8px;
+  color: var(--ad-muted);
+}
+.ad-staff-permissions > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 4px 12px;
+}
+.ad-staff-permissions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.ad-staff-permissions input {
+  flex-shrink: 0;
+}
+
+.ad-article-form,
+.ad-article-meta,
+.ad-writing-insert {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.ad-editor .ad-article-title input {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.ad-slug {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.ad-slug span {
+  color: var(--ad-muted);
+}
+.ad-article-meta {
+  padding-top: 14px;
+}
+.ad-writing {
+  min-width: 0;
+}
+.ad-writing-heading,
+.ad-writing-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ad-writing-heading {
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.ad-writing-frame {
+  border: 1px solid var(--ad-border);
+  border-radius: var(--ad-radius);
+  background: var(--ad-surface);
+}
+.ad-writing-frame:focus-within {
+  border-color: var(--ad-accent);
+}
+.ad-writing-tools,
+.ad-writing-insert {
+  padding: 8px;
+  border-bottom: 1px solid var(--ad-border);
+  background: var(--ad-bg);
+}
+.ad-writing-tools {
+  border-radius: var(--ad-radius) var(--ad-radius) 0 0;
+}
+.ad-writing-tools select {
+  padding: 0 6px;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  font: inherit;
+}
+.ad-editor .ad-writing-tools select {
+  margin-top: 0;
+}
+.ad-write-tool {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ad-heading);
+}
+.ad-write-tool:hover:not(:disabled),
+.ad-write-tool[aria-pressed="true"] {
+  background: var(--ad-accent-soft);
+  color: var(--ad-accent);
+}
+.ad-write-tool:disabled {
+  opacity: 0.4;
+}
+.ad-writing-insert {
+  padding: 16px;
+}
+.ad-writing-preview,
+.ad-writing-surface {
+  min-height: 18rem;
+  padding: clamp(14px, 3vw, 32px);
+  font-size: 16px;
+}
+.ad-writing-surface:focus {
+  outline: none;
+}
+.ad-writing-preview {
+  overflow-wrap: anywhere;
+}
+.ad-drawer:has(.ad-article-form) {
+  width: min(100%, 920px);
 }

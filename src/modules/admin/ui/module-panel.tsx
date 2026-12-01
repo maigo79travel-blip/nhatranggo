@@ -1,4 +1,11 @@
 "use client";
+import Link from "next/link";
+import { adminCreateHref } from "../routes";
+import {
+  loadModuleOptions,
+  ModuleFields,
+  readModuleFields,
+} from "./module-fields";
 import { useEffect, useState } from "react";
 import { normalizeSearch } from "@/modules/travel/search";
 import { resources } from "../resources";
@@ -7,24 +14,18 @@ import { EditorDrawer } from "./primitives/editor-drawer";
 import { Icon } from "./primitives/admin-icon";
 import { Empty } from "./primitives/admin-empty";
 import { Filter } from "./primitives/admin-filter";
-import { ImageField } from "./primitives/admin-image";
-import { MarkdownEditor } from "@/modules/blog/markdown-editor";
-import { CustomSelect } from "@/components/ui/custom-select";
-import type { FieldDefinition } from "../types";
-import { TranslationFields } from "./panels/translation-fields";
-function inputValue(field: FieldDefinition, value: unknown) {
-  if (field.type === "json") return JSON.stringify(value ?? {}, null, 2);
-  if (field.type === "datetime-local" && value)
-    return new Date(String(value))
-      .toLocaleString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" })
-      .replace(" ", "T")
-      .slice(0, 16);
-  if (field.type === "date" && value) return String(value).slice(0, 10);
-  return String(value ?? "");
-}
-export function ModulePanel({ resource }: { resource: string }) {
+import { staffSectionKeys, staffSections } from "../staff-permissions";
+export function ModulePanel({
+  resource,
+  showCustomerHistory,
+  listHref,
+}: {
+  resource: string;
+  showCustomerHistory: boolean;
+  listHref: string;
+}) {
   const definition = resources[resource];
-  const { fields, columns } = definition;
+  const { columns } = definition;
   const isRequest = resource === "requests";
   const moduleLabel = isRequest ? "yêu cầu Fast-track" : definition.label;
   const [rows, setRows] = useState<Row[]>([]);
@@ -46,20 +47,13 @@ export function ModulePanel({ resource }: { resource: string }) {
     setMessage("");
     void (async () => {
       try {
-        const refs = [
-          ...new Set(
-            definition.fields.flatMap((f) => (f.resource ? [f.resource] : [])),
-          ),
-        ];
-        const result = await Promise.all([
+        const [result, options] = await Promise.all([
           api(resource, "GET", undefined, controller.signal),
-          ...refs.map((ref) => api(ref, "GET", undefined, controller.signal)),
+          loadModuleOptions(resource, controller.signal),
         ]);
         if (controller.signal.aborted) return;
-        setRows(result[0].data);
-        setOptions(
-          Object.fromEntries(refs.map((ref, i) => [ref, result[i + 1].data])),
-        );
+        setRows(result.data);
+        setOptions(options);
       } catch (e) {
         if (!controller.signal.aborted) {
           setFailed(true);
@@ -71,7 +65,17 @@ export function ModulePanel({ resource }: { resource: string }) {
     })();
     return () => controller.abort();
   }, [resource, definition, revision]);
-  const displayCell = (column: string, value: unknown) => {
+  const displayCell = (column: string, value: unknown, row: Row) => {
+    if (resource === "users" && column === "permissions") {
+      if (row.role !== "staff")
+        return row.role === "super_admin" ? "Toàn quyền" : "Theo vai trò";
+      const labels = staffSectionKeys
+        .filter((key) => Array.isArray(value) && value.includes(key))
+        .map((key) => staffSections[key]);
+      return labels.join(", ") || "Chưa giao mục";
+    }
+    if (resource === "users" && column === "active")
+      return value ? "Đang hoạt động" : "Đã khóa";
     if (typeof value === "boolean") return value ? "Hiển thị" : "Đã ẩn";
     if (column === "updated_at" || column === "created_at")
       return dateLabel(value);
@@ -93,7 +97,7 @@ export function ModulePanel({ resource }: { resource: string }) {
     statusField?.name === "active"
       ? [
           ["true", "Đang hoạt động"],
-          ["false", "Đã ẩn"],
+          ["false", resource === "users" ? "Đã khóa" : "Đã ẩn"],
         ]
       : (statusField?.options ?? []).map(({ value, label }) => [value, label]);
   const search = normalizeSearch(query);
@@ -103,7 +107,9 @@ export function ModulePanel({ resource }: { resource: string }) {
         String(row[statusField?.name ?? ""]) === stateFilter) &&
       (!search ||
         [...columns, "id", "phone", "email"].some((column) =>
-          normalizeSearch(displayCell(column, row[column])).includes(search),
+          normalizeSearch(displayCell(column, row[column], row)).includes(
+            search,
+          ),
         )),
   );
   const [page, setPage] = useState(1);
@@ -146,19 +152,17 @@ export function ModulePanel({ resource }: { resource: string }) {
           <Icon name="refresh" />
         </button>
         {resource !== "contacts" && (
-          <button
-            type="button"
+          <Link
             className="ad-button ad-button-primary"
-            disabled={busy || loading || failed}
-            onClick={() => {
-              setHistory(null);
-              setSelected({});
-              setMessage("");
-            }}
+            href={adminCreateHref(listHref)}
           >
             <Icon name="add" />
-            {resource === "articles" ? "Viết bài mới" : "Thêm mới"}
-          </button>
+            {resource === "articles"
+              ? "Viết bài mới"
+              : resource === "users"
+                ? "Thêm nhân viên"
+                : "Thêm mới"}
+          </Link>
         )}
       </div>
       {message && !selected && (
@@ -192,6 +196,7 @@ export function ModulePanel({ resource }: { resource: string }) {
                           {
                             updated_at: "Cập nhật",
                             created_at: "Ngày tạo",
+                            permissions: "Mục được quản lý",
                           } as Record<string, string>
                         )[column] ||
                         column}
@@ -206,7 +211,9 @@ export function ModulePanel({ resource }: { resource: string }) {
                   .map((row) => (
                     <tr key={String(row.id)}>
                       {columns.map((column) => (
-                        <td key={column}>{displayCell(column, row[column])}</td>
+                        <td key={column}>
+                          {displayCell(column, row[column], row)}
+                        </td>
                       ))}
                       <td>
                         <button
@@ -220,7 +227,9 @@ export function ModulePanel({ resource }: { resource: string }) {
                         >
                           {isRequest || resource === "contacts"
                             ? "Xử lý"
-                            : "Sửa"}
+                            : resource === "users"
+                              ? "Phân quyền"
+                              : "Sửa"}
                         </button>
                       </td>
                     </tr>
@@ -261,9 +270,7 @@ export function ModulePanel({ resource }: { resource: string }) {
       )}
       <EditorDrawer
         open={Boolean(selected)}
-        title={
-          selected?.id ? `Chỉnh sửa ${moduleLabel}` : `Thêm ${moduleLabel}`
-        }
+        title={`Chỉnh sửa ${moduleLabel}`}
         onClose={() => setSelected(null)}
         saveForm="admin-module-form"
         busy={busy}
@@ -278,33 +285,16 @@ export function ModulePanel({ resource }: { resource: string }) {
               setBusy(true);
               setMessage("");
               try {
-                const form = new FormData(e.currentTarget);
-                const value: Row = {
-                  ...(selected.id ? { id: selected.id } : {}),
-                };
-                for (const f of fields) {
-                  const raw = form.get(f.name);
-                  if (f.type === "checkbox") value[f.name] = raw === "on";
-                  else if (f.type === "json")
-                    value[f.name] = JSON.parse(String(raw || "{}"));
-                  else if (f.type === "datetime-local")
-                    value[f.name] = new Date(
-                      String(raw) + "+07:00",
-                    ).toISOString();
-                  else if (f.type === "select" && f.resource)
-                    value[f.name] = raw || null;
-                  else if (f.type === "password" && !raw) continue;
-                  else value[f.name] = raw;
-                }
-                const { data } = await api(
+                const value = readModuleFields(
                   resource,
-                  selected.id ? "PATCH" : "POST",
-                  value,
+                  new FormData(e.currentTarget),
                 );
+                const { data } = await api(resource, "PATCH", {
+                  ...value,
+                  id: selected.id,
+                });
                 setRows((previous) =>
-                  selected.id
-                    ? previous.map((row) => (row.id === data.id ? data : row))
-                    : [data, ...previous],
+                  previous.map((row) => (row.id === data.id ? data : row)),
                 );
                 setSelected(null);
                 setMessage("Đã lưu thay đổi");
@@ -315,107 +305,11 @@ export function ModulePanel({ resource }: { resource: string }) {
               }
             }}
           >
-            {resource === "translations" ? (
-              <TranslationFields row={selected} />
-            ) : (
-              fields.map((field) =>
-                field.type === "markdown" ? (
-                  <MarkdownEditor
-                    key={field.name}
-                    name={field.name}
-                    label={field.label}
-                    initialValue={String(selected[field.name] || "")}
-                  />
-                ) : field.type === "image" ? (
-                  <ImageField
-                    key={field.name}
-                    name={field.name}
-                    label={field.label}
-                    initialValue={inputValue(field, selected[field.name])}
-                  />
-                ) : (
-                  <div key={field.name} className="ad-field">
-                    {field.type === "select" ? (
-                      <span>{field.label}</span>
-                    ) : (
-                      <label htmlFor={`ad-module-${field.name}`}>
-                        {field.label}
-                      </label>
-                    )}
-                    {field.type === "checkbox" ? (
-                      <input
-                        className="ml-3"
-                        id={`ad-module-${field.name}`}
-                        type="checkbox"
-                        name={field.name}
-                        defaultChecked={selected[field.name] !== false}
-                      />
-                    ) : field.type === "select" ? (
-                      <CustomSelect
-                        id={`ad-module-${field.name}`}
-                        name={field.name}
-                        ariaLabel={field.label}
-                        searchable={Boolean(field.resource)}
-                        searchPlaceholder={`Tìm ${field.label.toLowerCase()}…`}
-                        required={field.required}
-                        defaultValue={String(
-                          selected[field.name] ??
-                            field.options?.[0]?.value ??
-                            "",
-                        )}
-                        buttonClassName="ad-input cursor-pointer"
-                        options={[
-                          ...(field.resource
-                            ? [{ value: "", label: "Chọn…" }]
-                            : []),
-                          ...(field.options ?? []).map((option) => ({
-                            value: String(option.value),
-                            label: option.label,
-                          })),
-                          ...(options[field.resource || ""] || [])
-                            .filter(
-                              (row) =>
-                                !["rooms", "departures"].includes(resource) ||
-                                field.name !== "product_id" ||
-                                row.type ===
-                                  (resource === "rooms" ? "hotel" : "tour"),
-                            )
-                            .map((row) => ({
-                              value: String(row.id),
-                              label: String(row.title || row.name || row.id),
-                            })),
-                        ]}
-                      />
-                    ) : ["textarea", "json"].includes(field.type || "") ? (
-                      <textarea
-                        id={`ad-module-${field.name}`}
-                        className="ad-input min-h-28"
-                        name={field.name}
-                        required={field.required}
-                        readOnly={
-                          resource === "contacts" && field.name === "message"
-                        }
-                        defaultValue={inputValue(field, selected[field.name])}
-                      />
-                    ) : (
-                      <input
-                        id={`ad-module-${field.name}`}
-                        className="ad-input"
-                        name={field.name}
-                        type={field.type || "text"}
-                        required={field.required}
-                        readOnly={
-                          resource === "contacts" && field.name !== "status"
-                        }
-                        min={field.type === "number" ? 0 : undefined}
-                        step={field.step}
-                        defaultValue={inputValue(field, selected[field.name])}
-                      />
-                    )}
-                  </div>
-                ),
-              )
-            )}
+            <ModuleFields
+              resource={resource}
+              selected={selected}
+              options={options}
+            />
             {resource === "contacts" && selected.email ? (
               <a
                 className="ad-button"
@@ -477,7 +371,7 @@ export function ModulePanel({ resource }: { resource: string }) {
                       {definition.archive ? "Ẩn / Ngừng hoạt động" : "Xóa"}
                     </button>
                   )}
-                {resource === "customers" && (
+                {resource === "customers" && showCustomerHistory && (
                   <button
                     type="button"
                     className="ad-button"

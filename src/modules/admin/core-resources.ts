@@ -9,7 +9,7 @@ import {
 } from "@/modules/support/fast-track-rates";
 import { isNavigationHref } from "@/lib/navigation";
 import { passwordHash, verifyPassword } from "./auth";
-import type { AdminOverviewData, AdminUser } from "@/lib/types";
+import type { AdminOverviewData, AdminUser, Product } from "@/lib/types";
 import { productSchema, type contentSchema } from "./content-validation";
 import type { ContentScope, ProductSection } from "./routes";
 import { homeContentFields } from "./home-content-fields";
@@ -142,14 +142,26 @@ export async function cloneAdminProduct(
   return rows[0] || null;
 }
 
-export async function getAdminTourTemplate(id: string) {
+export async function listAdminProductOptions(type: ProductSection) {
+  const { rows } = await db.query<Pick<Product, "id" | "title" | "active">>(
+    "SELECT id,title,active FROM products WHERE type=$1 ORDER BY active DESC,title,id",
+    [type],
+  );
+  return rows;
+}
+
+export async function getAdminProductTemplate(
+  type: ProductSection,
+  id: string,
+) {
   const {
-    rows: [tour],
-  } = await db.query("SELECT * FROM products WHERE id=$1 AND type='tour'", [
+    rows: [product],
+  } = await db.query("SELECT * FROM products WHERE id=$1 AND type=$2", [
     id,
+    type,
   ]);
-  if (!tour) throw new AppError("Không tìm thấy tour mẫu", 404);
-  return tour;
+  if (!product) throw new AppError("Không tìm thấy dịch vụ mẫu", 404);
+  return product;
 }
 
 function productValues(p: z.infer<typeof productSchema>) {
@@ -172,8 +184,11 @@ function productValues(p: z.infer<typeof productSchema>) {
   ];
 }
 
-export async function createAdminTour(body: Record<string, unknown>) {
-  const tour = productSchema.parse({ ...body, id: randomUUID(), type: "tour" });
+export async function createAdminProduct(
+  body: Record<string, unknown>,
+  type: ProductSection,
+) {
+  const product = productSchema.parse({ ...body, id: randomUUID(), type });
   const template = z.string().min(1).max(100).optional().parse(body.cloneId);
   const {
     rows: [saved],
@@ -185,27 +200,32 @@ export async function createAdminTour(body: Record<string, unknown>) {
      SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
             COALESCE($15::boolean,false),source.collection_id,source.template_id
      FROM (SELECT $16::text AS id) selected
-     LEFT JOIN products source ON source.id=selected.id AND source.type='tour'
+     LEFT JOIN products source ON source.id=selected.id AND source.type=$3
      WHERE selected.id IS NULL OR source.id IS NOT NULL
      RETURNING *`,
-    [...productValues(tour), template ?? null],
+    [...productValues(product), template ?? null],
   );
-  if (!saved) throw new AppError("Không tìm thấy tour mẫu", 404);
+  if (!saved) throw new AppError("Không tìm thấy dịch vụ mẫu", 404);
   return saved;
 }
 
-export async function updateAdminProduct(p: z.infer<typeof productSchema>) {
+export async function updateAdminProduct(
+  p: z.infer<typeof productSchema>,
+  allowedTypes: ProductSection[],
+) {
   if (p.type === "transfer") {
     throw new AppError("Sửa giá xe tại mục Bảng giá xe");
   }
+  if (!allowedTypes.includes(p.type))
+    throw new AppError("Bạn không có quyền chỉnh sửa loại dịch vụ này", 403);
   const client = await db.connect();
   try {
     await client.query("BEGIN");
     const {
       rows: [existing],
     } = await client.query<{ type: string }>(
-      "SELECT type FROM products WHERE id=$1 AND type<>'transfer' FOR NO KEY UPDATE",
-      [p.id],
+      "SELECT type FROM products WHERE id=$1 AND type=ANY($2::text[]) FOR NO KEY UPDATE",
+      [p.id, allowedTypes],
     );
     if (!existing)
       throw new AppError("Không tìm thấy dịch vụ có thể chỉnh sửa", 404);

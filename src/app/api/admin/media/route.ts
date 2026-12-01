@@ -13,7 +13,12 @@ export async function POST(request: Request) {
   try {
     const user = await adminUser();
     if (!user) throw new AppError("Vui lòng đăng nhập", 401);
-    if (!canAccess(user, "content") || !sameOrigin(request))
+    if (
+      !["content", "products", "articles"].some((resource) =>
+        canAccess(user, resource),
+      ) ||
+      !sameOrigin(request)
+    )
       throw new AppError("Bạn không có quyền tải ảnh", 403);
     if (!photoTypes.has(request.headers.get("content-type") || ""))
       throw new AppError("Chọn ảnh JPG, PNG hoặc WebP", 415);
