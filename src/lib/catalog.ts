@@ -1,4 +1,5 @@
 import "server-only";
+import { homeContentFields } from "@/modules/admin/home-content-fields";
 import { cache } from "react";
 import { db } from "./db";
 import { getPublicLocale } from "./i18n";
@@ -88,7 +89,7 @@ export const getSiteData = cache(
         ? db.query<{ id: string; capacity: number }>(
             `SELECT p.id,max(room.capacity)::int AS capacity
            FROM rooms room JOIN products p ON p.id=room.product_id
-           WHERE room.active AND p.active AND p.type='hotel' GROUP BY p.id`,
+           WHERE room.active AND room.supply_verified AND p.active AND p.supply_verified AND p.type='hotel' GROUP BY p.id`,
           )
         : null,
       transfersPage
@@ -99,7 +100,13 @@ export const getSiteData = cache(
     ]);
     return {
       products,
-      content,
+      content: scope === "home"
+        ? Object.fromEntries(Object.entries(content).filter(([key]) => Object.hasOwn(homeContentFields, key)))
+        : scope === "hotels" ? {}
+        : scope === "tours"
+          ? Object.fromEntries(Object.entries(content).filter(([key]) =>
+            /^tours\.(attributes-001|text-(008|009|010|01[789]|02[0-39]|030|035))$/.test(key)))
+          : content,
       fares: fares?.rows ?? [],
       destinations,
       transferRoutes: transferRoutes?.rows ?? [],

@@ -102,6 +102,9 @@ export function ProductEditor({
             rating: Number(f.get("rating")),
             position: Number(f.get("position")),
             active: f.get("active") === "on",
+            supply_verified: f.has("supply_verified"),
+            price_verified: f.has("price_verified"),
+            verified_details: f.get("verified_details"),
             featured: f.get("featured") === "on",
             content,
             destination_id: f.get("destination_id") || null,
@@ -171,7 +174,7 @@ export function ProductEditor({
             type="number"
             min={0}
             required
-            defaultValue={product.price}
+            defaultValue={product.price ?? ""}
           />
           <Field
             label="Giá gốc (VND, bỏ trống để ẩn)"
@@ -243,6 +246,18 @@ export function ProductEditor({
             name="description"
             defaultValue={product.description}
           />
+        </label>
+        <label className="block text-body-sm">
+          Thông tin công khai đã đối chiếu với nhà cung cấp
+          <textarea className={inputClass} name="verified_details" defaultValue={product.verified_details ?? ""} maxLength={10000} />
+        </label>
+        <label className="flex gap-2 items-center">
+          <input type="checkbox" name="supply_verified" defaultChecked={product.supply_verified} />
+          Đã xác minh nhà cung cấp, tên dịch vụ, hình ảnh và địa điểm
+        </label>
+        <label className="flex gap-2 items-center">
+          <input type="checkbox" name="price_verified" defaultChecked={product.price_verified} />
+          Giá bán đã được nhà cung cấp xác nhận
         </label>
         <label className="flex gap-2 items-center">
           <input

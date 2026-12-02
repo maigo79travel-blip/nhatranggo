@@ -2,6 +2,7 @@ import type { Messages } from "./types";
 
 export const messagesRu: Messages = {
   common: {
+    requestQuote: "Запросить цену",
     searchPlaceholder: "Поиск…",
     emptySelect: "Ничего не найдено",
     close: "Закрыть",
@@ -38,12 +39,16 @@ export const messagesRu: Messages = {
   footer: {
     servicesTitle: "Услуги",
     aboutTitle: "О нас",
-    contactTitle: "Контакты",
+    supportTitle: "Поддержка и инфо",
+    contactTitle: "Прямые контакты",
     hotlinePrefix: "Горячая линия:",
+    internationalPrefix: "Международный:",
     services: {
       hotels: "Отели",
       tours: "Экскурсии",
       transfers: "Трансфер из аэропорта",
+      evisa: "E-Visa",
+      fastTrack: "Фаст-трек в аэропорту",
       combos: "Комбо-туры",
       deals: "Скидки и акции",
     },
@@ -166,7 +171,7 @@ export const messagesRu: Messages = {
       "zero-deposit": "Без предоплаты",
     },
     perNight: "/ночь",
-    viewRoomsBook: "Выбрать номер и забронировать",
+    viewRoomsBook: "Уточнить наличие номеров",
     ratingAriaPrefix: "Оценка",
     ratingAriaOutOf: "из 5",
     maxPriceLabel: "Макс. цена за ночь",
@@ -280,8 +285,8 @@ export const messagesRu: Messages = {
     searchSubmit: "Узнать цену и заказать",
     fleetLabel: "Класс авто",
     suggestedRoute: "Маршрут",
-    roundTripNote: "Цена в одну сторону · Обратный путь уточнит менеджер",
-    oneWayNote: "Фиксированная цена в одну сторону",
+    roundTripNote: "Всего туда и обратно",
+    oneWayNote: "В одну сторону",
     contactForQuote: "Свяжитесь с нами для расчета стоимости.",
     quickZalo: "Быстрый заказ в Zalo",
     airportPriceLabel: "Из аэропорта от",
@@ -291,8 +296,17 @@ export const messagesRu: Messages = {
     bookCol: "Заказ",
     bookBtn: "Заказать",
     contactBtn: "Связаться",
-    fareNote:
-      "Включены платные дороги и сборы аэропорта. Ночной тариф (21:00–06:00): +50 000 VND.",
+    baseFare: "Базовый тариф",
+    nightFee: "Ночная доплата",
+    pickupAddress: "Точный адрес подачи",
+    dropoffAddress: "Точный адрес назначения",
+    bags: "Количество мест багажа",
+    airportTerms: "НДС, аэропортовые и дорожные сборы включены. Ожидание бесплатно. Дополнительные остановки по договорённости.",
+    localTerms: "НДС и дорожные сборы включены. Входные билеты отдельно.",
+    intercityTerms: "Аэропортовые и дорожные сборы включены. НДС отдельно.",
+    unverifiedTerms: "Диспетчер уточнит тариф и условия перед подтверждением.",
+    nightTerms: "С 21:00 до 05:59 доплата 50 000 VND за машину в одну сторону.",
+    fareNote: "Ориентировочная стоимость за машину в одну сторону. Диспетчер подтвердит цену.",
     fareUpdateLink: "Запросить актуальный прайс",
     vehicles: {
       "4cho": {
@@ -323,12 +337,12 @@ export const messagesRu: Messages = {
     routeGroupAria: "Группа маршрутов",
     fareTableAria: "Таблица тарифов",
     fareAccent: "и межгород по прайсу",
-    fareDescTemplate: "Рекомендованные тарифы {brand} по маршрутам и классам авто.",
+    fareDescTemplate: "Опубликованные тарифы {brand} по маршрутам и типам машин.",
     scrollHint: "Прокрутите таблицу вправо, чтобы увидеть цены.",
     routes: {
       airport: { label: "Трансфер из аэропорта Камрань", tableLabel: "Трансфер из аэропорта" },
       intercity: { label: "Межгород (Далат – Фуйен)", tableLabel: "Межгород (Далат – Фуйен)" },
-      local: { label: "Аренда на день / Сити-тур", tableLabel: "Аренда на день / Сити-тур" },
+      local: { label: "По провинции Кханьхоа", tableLabel: "По провинции Кханьхоа" },
     },
     benefits: {
       airportTitle: "Встреча в аэропорту\nбыстро и удобно",

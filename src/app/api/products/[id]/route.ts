@@ -29,7 +29,7 @@ export async function GET(
       product.type === "hotel"
         ? (
             await db.query(
-              "SELECT id,title,price,capacity,image,description FROM rooms WHERE product_id=$1 AND active ORDER BY price,id",
+              "SELECT id,title,CASE WHEN price_verified THEN price END AS price,capacity FROM rooms WHERE product_id=$1 AND active AND supply_verified ORDER BY title,id",
               [id],
             )
           ).rows
@@ -38,7 +38,7 @@ export async function GET(
       product.type === "tour"
         ? (
             await db.query(
-              "SELECT id,date::text,notes FROM departures WHERE product_id=$1 AND active AND date >= $2::date ORDER BY date,id",
+              "SELECT id,date::text FROM departures WHERE product_id=$1 AND active AND supply_verified AND date >= $2::date ORDER BY date,id",
               [id, vietnamToday()],
             )
           ).rows

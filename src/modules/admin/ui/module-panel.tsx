@@ -144,7 +144,7 @@ export function ModulePanel({ resource }: { resource: string }) {
         >
           <Icon name="refresh" />
         </button>
-        {resource !== "contacts" && (
+        {resource !== "contacts" && resource !== "inquiries" && (
           <button
             type="button"
             className="ad-button ad-button-primary"
@@ -190,7 +190,7 @@ export function ModulePanel({ resource }: { resource: string }) {
                         (
                           {
                             updated_at: "Cập nhật",
-                            created_at: "Ngày tạo",
+                            created_at: "Ngày tạo", title: "Dịch vụ / Lịch trình", name: "Khách",
                           } as Record<string, string>
                         )[column] ||
                         column}
@@ -217,9 +217,7 @@ export function ModulePanel({ resource }: { resource: string }) {
                             setMessage("");
                           }}
                         >
-                          {isRequest || resource === "contacts"
-                            ? "Xử lý"
-                            : "Sửa"}
+                          {isRequest || ["contacts","inquiries"].includes(resource) ? "Xử lý" : "Sửa"}
                         </button>
                       </td>
                     </tr>
@@ -314,6 +312,14 @@ export function ModulePanel({ resource }: { resource: string }) {
               }
             }}
           >
+            {resource === "inquiries" && <div className="ad-panel p-4 space-y-2">
+              <p><strong>{String(selected.title)}</strong></p>
+              <p>Mã yêu cầu · {String(selected.id)}</p>
+              <p>{String(selected.name)} · <a className="underline" href={"tel:" + selected.phone}>{String(selected.phone)}</a></p>
+              <p>{String(selected.departure_date).slice(0,10)} {String(selected.departure_time ?? "").slice(0,5)}
+                {selected.return_date ? " → " + String(selected.return_date).slice(0,10) + " " + String(selected.return_time ?? "").slice(0,5) : ""} · {String(selected.guests)} khách</p>
+              <p className="whitespace-pre-wrap">{String(selected.details || "")}</p>
+            </div>}
             {resource === "translations" ? (
               <TranslationFields row={selected} />
             ) : (
@@ -430,7 +436,7 @@ export function ModulePanel({ resource }: { resource: string }) {
             )}
             {Boolean(selected.id) && (
               <>
-                {resource !== "requests" &&
+                {resource !== "inquiries" && resource !== "requests" &&
                   resource !== "contacts" &&
                   (!definition.archive || selected.active !== false) && (
                     <button

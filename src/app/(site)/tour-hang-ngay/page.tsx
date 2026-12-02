@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CatalogProvider } from "@/components/catalog/catalog-provider";
 import { SiteDataProvider } from "@/components/content";
 import { PublicPage } from "@/components/site/public-page";
@@ -63,13 +64,14 @@ export default async function ToursPage({
             >
               {t.tours.featuredTitle}
             </h2>
-            <TourSortSelect />
+            {products.some(p => p.price != null) && <TourSortSelect />}
           </div>
           {featured.length ? (
             <TourCards products={featured} />
           ) : (
             <PublicEmptyState heading={t.common.emptySelect}>
               {t.home.noToursAvailable}
+              <Link className="public-primary-button" href="/yeu-cau?type=tour">{t.common.requestQuote}</Link>
             </PublicEmptyState>
           )}
         </section>

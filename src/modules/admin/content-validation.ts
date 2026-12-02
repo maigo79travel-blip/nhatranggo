@@ -73,11 +73,15 @@ export const productSchema = z
     rating: z.coerce.number().min(0).max(5),
     position: z.coerce.number().int().min(0).max(2147483647),
     active: z.boolean(),
+    supply_verified: z.boolean().default(false),
+    price_verified: z.boolean().default(false),
+    verified_details: z.string().max(10000).default(""),
     featured: z.boolean().optional(),
     content: z.record(z.string(), entry),
     destination_id: z.uuid().nullable().default(null),
     partner_id: z.uuid().nullable().default(null),
   })
+  .refine((p) => !p.price_verified || p.price > 0, { message: "Cần nhập giá đã xác minh", path: ["price"] })
   .refine((p) => p.original_price == null || p.original_price >= p.price, {
     message: "Giá gốc phải lớn hơn hoặc bằng giá bán",
     path: ["original_price"],

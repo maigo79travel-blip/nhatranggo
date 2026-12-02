@@ -8,6 +8,7 @@ import brand from "@/config/brand.json";
 import { formatMoney } from "@/lib/i18n/format";
 import { transferRoutes, transferVehicleOptions } from "./transfer-options";
 import { useTransferVehicle } from "./transfers-vehicle-selection";
+import { transferTerms } from "@/modules/travel/transfer-pricing";
 import { TransferHeading, TransferIcon } from "./transfers-ui";
 
 type RouteCategory = (typeof transferRoutes)[number]["id"];
@@ -145,7 +146,7 @@ export function TransfersFareTable() {
                           <TransferIcon className="transfer-feature-icon text-xl">
                             {routeIcon}
                           </TransferIcon>
-                          <p className="font-bold">{routeTitle}</p>
+                          <div><p className="font-bold">{routeTitle}</p><small>{transferTerms(row.code,t.transfers)}</small></div>
                         </div>
                       </td>
                       {offers.map(({ vehicle, product }) => (
@@ -170,8 +171,8 @@ export function TransfersFareTable() {
                             </TransferIcon>
                           </button>
                         ) : (
-                          <Link className="transfer-button" href="/lien-he">
-                            {t.transfers.contactBtn}
+                          <Link className="transfer-button" href={{pathname:"/yeu-cau",query:{type:"transfer",pickup:t.destinations[row.pickup] || row.pickup,dropoff:t.destinations[row.dropoff] || row.dropoff,vehicle:selectedVehicle}}}>
+                            {t.common.requestQuote}
                           </Link>
                         )}
                       </td>

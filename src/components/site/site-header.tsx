@@ -52,7 +52,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const search = useSearchParams();
   const navigation = navigationItems(content["site.navigation"]?.value).filter(
-    ({ href }) => !isLegacyServiceHref(href),
+    ({ href }) => !isLegacyServiceHref(href) && href.split(/[?#]/)[0].replace(/\/$/, "") !== "/tra-cuu",
   );
   const contactLink = navigation.find((item) => item.href === "/lien-he");
   const activeHref = activeNavigationHref(
@@ -105,18 +105,6 @@ export function SiteHeader() {
             ))}
         </nav>
         <div className="flex items-center gap-2.5 shrink-0">
-          <Link
-            href="/tra-cuu"
-            className="hidden h-10 md:inline-flex items-center gap-1 px-3 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-tinted font-label-md text-label-md transition-colors action-link"
-          >
-            <span
-              className="material-symbols-outlined text-[16px]"
-              aria-hidden="true"
-            >
-              search
-            </span>
-            <span>{t.nav.lookup}</span>
-          </Link>
           <div className="hidden sm:block">
             <LanguageSelector />
           </div>

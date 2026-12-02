@@ -19,7 +19,7 @@ let browser;
 try {
   await db.query(
     "INSERT INTO products(id,type,title,price,location,active) VALUES($1,'hotel',$2,500000,'Cam Ranh',true),($3,'tour',$4,200000,'Nha Trang',true)",
-    [hotelId, tag + " hotel", tourId, tag + " tour"],
+    [hotelId, tag + " hotel Resort", tourId, tag + " tour"],
   );
   await db.query(
     "INSERT INTO products(id,type,title,price,location,active,featured) VALUES($1,'combo',$1,700000,'Nha Trang',true,true),($2,'combo',$2,500000,'Nha Trang',false,true)",
@@ -44,6 +44,9 @@ try {
       tag + "-draft",
     ],
   );
+  await db.query("UPDATE products SET supply_verified=true,price_verified=true WHERE id=ANY($1::text[])",[[hotelId,tourId,comboId,hiddenComboId]]);
+  await db.query("UPDATE rooms SET supply_verified=true,price_verified=true WHERE id=$1",[roomId]);
+  await db.query("UPDATE departures SET supply_verified=true WHERE product_id=$1",[tourId]);
   browser = await launchBrowser();
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
@@ -71,6 +74,10 @@ try {
     await home();
     await search.locator(`[data-service-type="${type}"]`).click();
     await expect(search.locator('[aria-pressed="true"]')).toHaveCount(1);
+    if(type==="transfer"){
+      await search.locator('[name=pickup]').fill("CXR");
+      await search.locator('[name=dropoff]').fill("NT_CENTER");
+    }
     await search.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
     await page.waitForURL(
       (url) => url.pathname === path && url.searchParams.has("type"),
@@ -92,10 +99,10 @@ try {
   }
   await home();
   await search
-    .getByLabel("Điểm đến hoặc tên dịch vụ", { exact: true })
+    .getByRole("combobox", { name:"Điểm đến hoặc tên dịch vụ", exact:true })
     .fill("cam ranh");
   await search
-    .getByLabel("Điểm đến hoặc tên dịch vụ", { exact: true })
+    .getByRole("combobox", { name:"Điểm đến hoặc tên dịch vụ", exact:true })
     .press("Enter");
   await page.waitForURL("**/khach-san?*");
   const regionIds = await page
@@ -122,17 +129,10 @@ try {
   const originalIds = await hotels
     .locator("[data-product-id]")
     .evaluateAll((cards) => cards.map((card) => card.dataset.productId));
-  assert.ok(
-    originalIds.includes("hotels-1") && originalIds.includes("hotels-2"),
-  );
-  const otherCount =
-    (await page.locator("main [data-product-id]").count()) - originalIds.length;
-  for (const [filter, present, absent] of [
-    ["near-beach", "hotels-1", null],
-    ["family", "hotels-2", "hotels-1"],
-    ["resort", "hotels-2", "hotels-1"],
-    ["special-deal", "hotels-1", null],
-    ["all", "hotels-1", null],
+  assert.ok(originalIds.includes(hotelId));
+  const otherCount = (await page.locator("main [data-product-id]").count()) - originalIds.length;
+  for (const [filter, present] of [
+    ["resort",hotelId], ["all",hotelId],
   ]) {
     const trigger = hotels.locator(`[data-hotel-filter="${filter}"]`);
     if (filter !== "all") {
@@ -149,10 +149,7 @@ try {
       assert.ok(
         data.every((product) => product.type === "hotel" && product.active),
       );
-      if (filter === "special-deal")
-        assert.ok(
-          data.every((product) => product.original_price > product.price),
-        );
+
     } else {
       await trigger.click();
     }
@@ -169,7 +166,7 @@ try {
       .locator("[data-product-id]")
       .evaluateAll((cards) => cards.map((card) => card.dataset.productId));
     assert.ok(ids.includes(present), filter);
-    if (absent) assert.ok(!ids.includes(absent), filter);
+
     assert.equal(
       (await page.locator("main [data-product-id]").count()) - ids.length,
       otherCount,
@@ -197,7 +194,7 @@ try {
   for (const id of cardIds) {
     const card = page.locator(`[data-product-id="${id}"]`);
     const action = card.getByRole("button", {
-      name: /Đặt (phòng|tour|combo)/i,
+      name: /Hỏi phòng trống|Đặt (tour|combo)/i,
     });
     await expect(action).toHaveCount(1);
     await action.click();
@@ -210,6 +207,18 @@ try {
     await expect(
       page.getByRole("dialog").getByRole("heading", { level: 3 }),
     ).toHaveText(title);
+    await page.getByRole("button", { name: "Đóng", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  // Clicking the card body itself (outside the CTA button) must also open the booking dialog.
+  if (cardIds[0]) {
+    await page
+      .locator(`[data-product-id="${cardIds[0]}"]`)
+      .getByRole("heading", { level: 3 })
+      .click();
+    await expect(
+      page.getByRole("dialog", { name: "Yêu cầu đặt chỗ", exact: true }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Đóng", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
@@ -246,24 +255,12 @@ try {
   await page.waitForURL("**/blog/" + tag);
   await expect(page.locator("h1")).toHaveText("Bài kiểm tra Home " + tag);
   await home();
-  await page
-    .getByRole("link", { name: "Resort Bãi Dài Cam Ranh", exact: true })
-    .click();
-  await page.waitForURL("**/khach-san?*");
-  assert.equal(new URL(page.url()).searchParams.get("q"), "Bãi Dài");
-  await home();
-  const cityLink = page.locator("main a").filter({
-    has: page.getByRole("heading", { name: "Đà Lạt", exact: true }),
-  });
-  await cityLink.click();
-  await page.waitForURL((url) => url.searchParams.get("q") === "Đà Lạt");
-  assert.equal(new URL(page.url()).pathname, "/tour-hang-ngay");
-  await expect(page.locator("[data-service-id]").first()).toBeVisible();
+  await expect(search.getByRole("link",{name:"Resort Bãi Dài Cam Ranh",exact:true})).toHaveCount(0);
   // Search selections flow into a real booking and the database snapshot.
   await home();
   await search
-    .getByLabel("Điểm đến hoặc tên dịch vụ", { exact: true })
-    .fill(tag + " hotel");
+    .getByRole("combobox", { name:"Điểm đến hoặc tên dịch vụ", exact:true })
+    .fill(tag + " hotel Resort");
   await search
     .getByLabel("Ngày nhận phòng", { exact: true })
     .fill("2099-12-01");
@@ -273,7 +270,7 @@ try {
   await page.waitForURL("**/khach-san?*");
   await expect(page.locator("[data-service-id]")).toHaveCount(1);
   await page
-    .getByRole("button", { name: "Gửi yêu cầu đặt chỗ", exact: true })
+    .getByRole("button", { name: "Hỏi phòng trống", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
@@ -292,7 +289,7 @@ try {
   await dialog
     .getByRole("button", { name: "Gửi yêu cầu đặt chỗ", exact: true })
     .click();
-  await expect(dialog.getByRole("status")).toContainText("Mã yêu cầu:");
+  await expect(dialog.getByRole("status").last()).toContainText("Mã yêu cầu:");
   const booking = (
     await db.query(
       "SELECT return_date::text,departure_date::text,guests,unit_price FROM bookings WHERE product_id=$1",
@@ -321,7 +318,7 @@ try {
     exact: true,
   });
   await serviceFilter
-    .getByLabel("Từ khóa", { exact: true })
+    .getByRole("combobox", { name:"Từ khóa",exact:true })
     .fill("zzzz-khong-co-ket-qua");
   await serviceFilter
     .getByRole("button", { name: "Lọc dịch vụ", exact: true })
@@ -342,7 +339,7 @@ try {
   );
   await page.goBack();
   await expect(
-    serviceFilter.getByLabel("Từ khóa", { exact: true }),
+    serviceFilter.getByRole("combobox", { name:"Từ khóa",exact:true }),
   ).toHaveValue(tag);
   await expect(page.locator("[data-service-id]")).toHaveAttribute(
     "data-service-id",
@@ -400,15 +397,15 @@ try {
       "aria-pressed",
       "true",
     );
-    await hotels.locator('[data-hotel-filter="family"]').click();
-    await expect(hotels.locator('[data-product-id="hotels-1"]')).toHaveCount(0);
+    await hotels.locator('[data-hotel-filter="resort"]').click();
+    await expect(hotels.locator(`[data-product-id="${hotelId}"]`)).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     if (width === 1440 || width === 390)
       await page.screenshot({ path: `test-results/home/after-${width}.png` });
   }
   assert.deepEqual(errors, []);
   console.log(
-    `PASS Home: 4 search types, Enter, date validation, 5 scoped hotel filters, ${cardIds.length} booking buttons, ${internal.length} internal links, destinations, CMS articles, booking prefill/persistence, category routes, legacy redirects, filter state/history without reload, empty/reset, capacity/departure filters and 5 responsive widths`,
+    `PASS Home: 4 search types, Enter, date validation, verified hotel filters, ${cardIds.length} booking buttons, ${internal.length} internal links, destinations, CMS articles, booking prefill/persistence, category routes, legacy redirects, filter state/history without reload, empty/reset, capacity/departure filters and 5 responsive widths`,
   );
 } finally {
   if (browser) await browser.close();

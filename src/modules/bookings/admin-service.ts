@@ -59,6 +59,9 @@ export async function listAdminBookings(
 export const bookingUpdateSchema = z.object({
   id: z.uuid(),
   status,
+  assignee: z.string().trim().max(120).optional(),
+  availability_checked: z.boolean().optional(),
+  needs_followup: z.boolean().optional(),
   partner_id: id,
   internal_notes: text,
   confirmed_total: z.coerce
@@ -81,6 +84,14 @@ export async function updateBooking(
   const client = await db.connect();
   try {
     await client.query("BEGIN");
+    const current = (await client.query(
+      "SELECT b.assignee,b.availability_checked,p.type FROM bookings b JOIN products p ON p.id=b.product_id WHERE b.id=$1 FOR UPDATE OF b",
+      [input.id],
+    )).rows[0];
+    if (!current) throw new AppError("Không tìm thấy yêu cầu", 404);
+    if (["confirmed","completed"].includes(input.status) &&
+        (!(input.assignee ?? current.assignee) || !(input.availability_checked ?? current.availability_checked) || input.confirmed_total == null))
+      throw new AppError("Cần người phụ trách, xác minh khả năng cung cấp và tổng giá đã thỏa thuận.");
     if (input.partner_id) {
       const partner = await client.query(
         `SELECT id FROM partners WHERE id=$1 AND
@@ -90,7 +101,7 @@ export async function updateBooking(
       if (!partner.rowCount) throw new AppError("Đối tác không hoạt động");
     }
     const result = await client.query(
-      "UPDATE bookings SET status=$2,partner_id=$3,internal_notes=$4,customer_name=COALESCE($5,customer_name),phone=COALESCE($6,phone),confirmed_total=$7,updated_at=now() WHERE id=$1 RETURNING *",
+      "UPDATE bookings SET status=$2,partner_id=$3,internal_notes=$4,customer_name=COALESCE($5,customer_name),phone=COALESCE($6,phone),confirmed_total=$7,assignee=COALESCE($8,assignee),availability_checked=COALESCE($9,availability_checked),needs_followup=COALESCE($10,needs_followup),updated_at=now() WHERE id=$1 RETURNING *",
       [
         input.id,
         input.status,
@@ -98,13 +109,13 @@ export async function updateBooking(
         input.internal_notes,
         input.name ?? null,
         input.phone ?? null,
-        input.confirmed_total,
+        input.confirmed_total, input.assignee, input.availability_checked, input.needs_followup,
       ],
     );
     if (!result.rowCount) throw new AppError("Không tìm thấy yêu cầu", 404);
     await client.query(
-      "INSERT INTO booking_history(id,booking_id,actor_id,status,notes) VALUES($1,$2,$3,$4,$5)",
-      [randomUUID(), input.id, actorId, input.status, input.internal_notes],
+      "INSERT INTO booking_history(id,booking_id,actor_id,status,notes,confirmed_total) VALUES($1,$2,$3,$4,$5,$6)",
+      [randomUUID(), input.id, actorId, input.status, input.internal_notes,input.confirmed_total],
     );
     const booking = result.rows[0];
     await client.query(

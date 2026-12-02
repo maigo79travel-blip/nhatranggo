@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ContentText,
   ContentElement,
   useSiteData,
   useT,
@@ -12,33 +11,20 @@ import {
   transferVehicleOptions,
 } from "./transfer-options";
 import { formatMoney } from "@/lib/i18n/format";
-import { TransferHeading, TransferIcon } from "./transfers-ui";
 import { useTransferVehicle } from "./transfers-vehicle-selection";
 
 const fleetVehicles = [
   {
     vehicle: "4cho",
     imgAttr: "transfers.attributes-015",
-    badge: "transfers.text-106",
-    title: "transfers.text-107",
-    models: "transfers.text-108",
-    specs: ["transfers.text-111", "transfers.text-112"],
   },
   {
     vehicle: "7cho",
     imgAttr: "transfers.attributes-017",
-    badge: "transfers.text-116",
-    title: "transfers.text-117",
-    models: "transfers.text-118",
-    specs: ["transfers.text-121", "transfers.text-122"],
   },
   {
     vehicle: "16cho",
     imgAttr: "transfers.attributes-021",
-    badge: "transfers.text-136",
-    title: "transfers.text-137",
-    models: "transfers.text-138",
-    specs: ["transfers.text-140", "transfers.text-141", "transfers.text-142"],
   },
 ] as const;
 
@@ -53,17 +39,7 @@ export function TransfersFleet() {
   return (
     <section className="transfer-section transfer-fleet">
       <div className="site-container">
-        <TransferHeading
-          eyebrow="transfers.text-103"
-          titleKey="transfers.text-104"
-          accent="Đời Mới Cao Cấp"
-          centered
-          underline
-        >
-          <p className="mx-auto mt-5 max-w-[66ch] text-base leading-relaxed text-on-surface-variant sm:text-lg">
-            <ContentText contentKey="transfers.text-105" />
-          </p>
-        </TransferHeading>
+        <h2 className="transfer-title text-center font-extrabold">{t.transfers.fleetLabel}</h2>
 
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:mt-10 lg:grid-cols-3">
           {fleetVehicles.map((item) => {
@@ -94,18 +70,13 @@ export function TransfersFleet() {
                     className="h-full w-full object-cover"
                     loading="lazy"
                   />
-                  <span className="absolute left-3 top-3 rounded-full bg-surface px-3 py-1 text-xs font-bold text-primary sm:text-sm">
-                    <ContentText contentKey={item.badge} />
-                  </span>
+
                 </div>
 
                 <div className="flex flex-1 flex-col p-[18px]">
                   <h3 className="text-lg font-bold">
-                    <ContentText contentKey={item.title} />
+                    {t.transfers.vehicles[item.vehicle].label}
                   </h3>
-                  <p className="mt-2 text-sm text-on-surface-variant">
-                    <ContentText contentKey={item.models} />
-                  </p>
                   <ul className="my-4 grid grid-cols-2 gap-2 text-xs">
                     <li>
                       {t.transfers.maxGuestsTemplate.replace(
@@ -113,14 +84,6 @@ export function TransfersFleet() {
                         String(vehicle.maxGuests),
                       )}
                     </li>
-                    {item.specs.map((specKey) => (
-                      <li key={specKey} className="flex items-start gap-1">
-                        <TransferIcon className="text-sm text-primary">
-                          check
-                        </TransferIcon>
-                        <ContentText contentKey={specKey} />
-                      </li>
-                    ))}
                   </ul>
                   <div className="mt-auto flex flex-wrap items-end justify-between gap-2">
                     <div>
@@ -147,7 +110,7 @@ export function TransfersFleet() {
                       {t.transfers.selectVehicle}
                       <span className="sr-only">
                         {" "}
-                        — <ContentText contentKey={item.title} />
+                        — {t.transfers.vehicles[item.vehicle].label}
                       </span>
                     </a>
                   </div>

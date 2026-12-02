@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Product } from "@/lib/types";
+import { money, type Product } from "@/lib/types";
 import { normalizeSearch } from "@/modules/travel/search";
 import { CustomSelect } from "@/components/ui/custom-select";
 import type { ContentScope, ProductSection } from "../../routes";
@@ -116,7 +116,7 @@ export function CatalogAdminPanel({
     if (filter !== "all") {
       if (
         resource === "products" &&
-        Boolean(row.active) !== (filter === "active")
+        Boolean(row.active && row.supply_verified) !== (filter === "active")
       )
         return false;
       if (resource === "fares" && row.vehicle !== filter) return false;
@@ -183,6 +183,16 @@ export function CatalogAdminPanel({
           </button>
         )}
       </AdminPageHeading>
+      {resource === "fares" && <details className="ad-panel p-4">
+        <summary>Điều kiện cho các tuyến ngoài bảng giá công khai</summary>
+        <p>Báo giá dịch vụ xe MAIGO79, cập nhật 19/11/2026. Đơn vị theo xe, thứ tự 4–5 / 7 / 16 chỗ.</p>
+        <ul className="list-disc pl-5">
+          <li>Trang 2 · City tour Nha Trang theo giờ tính theo 1 giờ. Gói trọn ngày áp dụng cho 10 giờ. Cần xác nhận số giờ và điều kiện phát sinh.</li>
+          <li>Trang 3 · Nha Trang hoặc sân bay Cam Ranh → Quy Nhơn chỉ có giá chiều đi. Xác nhận riêng chiều ngược lại.</li>
+          <li>Trang 3 · Khoảng giá bán lẻ đề xuất cho Tuy Hòa, Đà Lạt, Đà Nẵng và tour Đà Lạt 2 ngày 1 đêm phụ thuộc loại xe. Điều hành thỏa thuận mức cuối cùng cho từng đơn.</li>
+          <li>Trang 3–4 · Tuyến “các địa điểm khác” và địa phương ngoài bảng giá cần liên hệ đối tác trước khi báo khách.</li>
+        </ul>
+      </details>}
       <section className="ad-panel" aria-busy={loading}>
         <div className="ad-toolbar">
           <label className="ad-search">
@@ -339,13 +349,22 @@ export function CatalogAdminPanel({
                   String(selected.vehicle)}
               </p>
               <Field
-                label="Giá mỗi chuyến (VND)"
+                label="Giá công khai mỗi chiều (VND)"
                 name="price"
                 type="number"
                 min={0}
                 required
                 defaultValue={Number(selected.price)}
               />
+              <dl className="ad-detail-grid">
+                {[
+                  ["Giá web khi đối chiếu", selected.captured_price != null ? money(Number(selected.captured_price)) + " · " + String(selected.captured_on) : "Chưa đối chiếu"],
+                  ["Giá nhận mỗi chiều", selected.partner_cost != null ? money(Number(selected.partner_cost)) : "Chờ điều hành xác nhận"],
+                  ["Bán lẻ đề xuất", selected.suggested_min != null ? money(Number(selected.suggested_min)) + (selected.suggested_min !== selected.suggested_max ? " – " + money(Number(selected.suggested_max)) : "") : "Chưa có"],
+                  ["Nguồn", selected.source_page ? "Báo giá dịch vụ xe MAIGO79 · 19/11/2026 · trang " + String(selected.source_page) : "Chưa có báo giá đối tác cho tuyến này"],
+                  ["Điều kiện", String(selected.conditions ?? "Điều hành xác nhận trước khi chốt.")],
+                ].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+              </dl>
               <p className="ad-form-note">
                 <Icon name="sync" />
                 Giá mới áp dụng cho các yêu cầu gửi sau khi lưu.

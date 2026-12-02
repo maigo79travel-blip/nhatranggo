@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { getCurrentMessages } from "@/lib/i18n";
 import { errorResponse, readJson } from "@/lib/http";
@@ -34,7 +35,14 @@ export async function GET(request: Request) {
       const t = await getCurrentMessages();
       throw new AppError(t.errors.missingLookupParams);
     }
-    const booking = await getBookingByIdAndPhone(id, phone);
+    const booking =
+      (await getBookingByIdAndPhone(id, phone)) ??
+      (
+        await db.query(
+          "SELECT title,status,departure_date::text,return_date::text,return_time,departure_time,guests,CASE WHEN status IN ('confirmed','completed') THEN confirmed_total END AS confirmed_total FROM travel_inquiries WHERE id=$1 AND phone=$2",
+          [id, phone],
+        )
+      ).rows[0];
     if (!booking) {
       const t = await getCurrentMessages();
       throw new AppError(t.errors.bookingNotFound, 404);

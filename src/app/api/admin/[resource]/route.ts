@@ -92,7 +92,7 @@ async function handle(request: Request, context: Context) {
         return Response.json({
           data: (
             await db.query(
-              "SELECT h.status,h.notes,h.created_at,u.username FROM booking_history h LEFT JOIN admin_users u ON u.id=h.actor_id WHERE h.booking_id=$1 ORDER BY h.created_at DESC",
+              "SELECT h.status,h.notes,h.created_at,h.confirmed_total,u.username FROM booking_history h LEFT JOIN admin_users u ON u.id=h.actor_id WHERE h.booking_id=$1 ORDER BY h.created_at DESC",
               [z.uuid().parse(searchParams.get("history"))],
             )
           ).rows,
@@ -109,7 +109,7 @@ async function handle(request: Request, context: Context) {
         (user.role === "booking" || searchParams.get("bookable") === "1")
       ) {
         const { rows } = await db.query(
-          `SELECT p.id,p.type,p.title,p.price,p.active FROM products p WHERE ${publicProductWhere} ORDER BY p.position,p.id`,
+          `SELECT p.id,p.type,p.title,p.price,p.active FROM products p WHERE ${publicProductWhere} AND (p.type='transfer' OR p.price_verified) ORDER BY p.position,p.id`,
         );
         return Response.json({ data: rows });
       }

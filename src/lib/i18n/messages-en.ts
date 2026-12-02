@@ -2,6 +2,7 @@ import type { Messages } from "./types";
 
 export const messagesEn: Messages = {
   common: {
+    requestQuote: "Request a quote",
     searchPlaceholder: "Search…",
     emptySelect: "No results found",
     close: "Close",
@@ -38,12 +39,16 @@ export const messagesEn: Messages = {
   footer: {
     servicesTitle: "Services",
     aboutTitle: "About us",
-    contactTitle: "Contact",
+    supportTitle: "Support & Info",
+    contactTitle: "Direct Contact",
     hotlinePrefix: "Support hotline:",
+    internationalPrefix: "International:",
     services: {
       hotels: "Hotels",
       tours: "Daily Tours",
       transfers: "Airport Transfers",
+      evisa: "E-Visa",
+      fastTrack: "Airport Fast-Track",
       combos: "Travel Combos",
       deals: "Deals & Promotions",
     },
@@ -166,7 +171,7 @@ export const messagesEn: Messages = {
       "zero-deposit": "Flexible payment / 0 VND deposit",
     },
     perNight: "/night",
-    viewRoomsBook: "View Rooms & Book Now",
+    viewRoomsBook: "Check room availability",
     ratingAriaPrefix: "Rating score",
     ratingAriaOutOf: "out of 5",
     maxPriceLabel: "Max price per night",
@@ -280,8 +285,8 @@ export const messagesEn: Messages = {
     searchSubmit: "Check Fare & Book Now",
     fleetLabel: "Vehicle type",
     suggestedRoute: "Selected route",
-    roundTripNote: "One-way fare · Return leg advised by staff",
-    oneWayNote: "All-inclusive one-way fare",
+    roundTripNote: "Round-trip total",
+    oneWayNote: "One-way fare",
     contactForQuote: "Please contact us for a quote on this route.",
     quickZalo: "Quick book via Zalo",
     airportPriceLabel: "Airport route from",
@@ -291,8 +296,17 @@ export const messagesEn: Messages = {
     bookCol: "Book",
     bookBtn: "Book now",
     contactBtn: "Contact",
-    fareNote:
-      "Fares include tolls and airport fees. Night surcharge of 50,000 VND/trip applies from 21:00 to 06:00.",
+    baseFare: "Base fare",
+    nightFee: "Night surcharge",
+    pickupAddress: "Exact pickup address",
+    dropoffAddress: "Exact drop-off address",
+    bags: "Number of bags",
+    airportTerms: "VAT, airport fees and tolls included. Waiting is free. Extra stops by agreement.",
+    localTerms: "VAT and tolls included. Admission tickets cost extra.",
+    intercityTerms: "Airport fees and tolls included. VAT excluded.",
+    unverifiedTerms: "Dispatch will confirm the fare and conditions before booking.",
+    nightTerms: "21:00–05:59 adds VND 50,000 per vehicle per leg.",
+    fareNote: "Reference fares per vehicle per leg. Dispatch confirms the final price.",
     fareUpdateLink: "Request updated fare",
     vehicles: {
       "4cho": {
@@ -323,12 +337,12 @@ export const messagesEn: Messages = {
     routeGroupAria: "Route group",
     fareTableAria: "Route fare table",
     fareAccent: "& Listed Intercity Rates",
-    fareDescTemplate: "Recommended retail fares by {brand}, calculated by route and vehicle type.",
+    fareDescTemplate: "Published {brand} fares per leg and vehicle.",
     scrollHint: "Scroll horizontally to view fares by vehicle type.",
     routes: {
       airport: { label: "Cam Ranh Airport Transfer", tableLabel: "Airport Transfers" },
       intercity: { label: "Intercity Car (Da Lat – Phu Yen)", tableLabel: "Intercity Car (Da Lat – Phu Yen)" },
-      local: { label: "Daily Rental / City Tour", tableLabel: "Daily Rental / City Tour" },
+      local: { label: "Within Khánh Hòa", tableLabel: "Within Khánh Hòa" },
     },
     benefits: {
       airportTitle: "Airport pickup\nfast – convenient",

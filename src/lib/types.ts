@@ -11,7 +11,10 @@ export type Product = {
   id: string;
   type: string;
   title: string;
-  price: number;
+  price: number | null;
+  supply_verified?: boolean;
+  price_verified?: boolean;
+  verified_details?: string;
   image: string;
   location: string;
   rating: number;
@@ -84,6 +87,9 @@ export type AdminOverviewData = {
   stats: {
     services: number;
     active_services: number;
+    empty_searches?: number;
+    inquiries?: number;
+    followups?: number;
     bookings: number;
     new_today: number;
     pending: number;

@@ -13,7 +13,7 @@ import {
   type HomeHotelFilter,
 } from "@/modules/travel/home-catalog-options";
 import type { Product } from "@/lib/types";
-import { PriceStack, ProductDiscount } from "@/components/price-stack";
+import { PriceStack } from "@/components/price-stack";
 import { CatalogCard, ProductField } from "@/components/catalog";
 import { HomeCardRating } from "./home-card-rating";
 export function HomeHotels() {
@@ -65,7 +65,7 @@ export function HomeHotels() {
     >
       <HomeHeading contentKey="home.text-095">
         <div className="flex max-w-full flex-wrap items-center gap-2">
-          {homeHotelFilters.map((value, index) => (
+          {homeHotelFilters.map((value) => (
             <button
               key={value}
               type="button"
@@ -82,9 +82,7 @@ export function HomeHotels() {
                   : "bg-surface-muted text-on-surface hover:bg-surface-tinted"
               }`}
             >
-              <ContentText
-                contentKey={"home.text-" + String(96 + index).padStart(3, "0")}
-              />
+              {value === "all" ? t.hotels.categoryAll : t.hotels.categoryResort}
             </button>
           ))}
           <HomeSectionLink contentKey="home.attributes-007" href="/khach-san">
@@ -125,12 +123,6 @@ export function HomeHotels() {
       <SiteDataProvider data={{ products }}>
         <div className="grid grid-cols-1 gap-x-3 gap-y-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-y-[30px]">
           {products.map((product) => {
-            const amenities = ["field-010", "field-011"]
-              .map((key) => product.content?.[key]?.value)
-              .filter(
-                (val): val is string =>
-                  typeof val === "string" && val.length > 0,
-              );
             const shortLocation =
               product.location.split(",")[0]?.trim() || product.location;
 
@@ -149,10 +141,6 @@ export function HomeHotels() {
                     alt=""
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
-                  />
-                  <ProductDiscount
-                    productId={product.id}
-                    className="absolute top-4 left-5 rounded-full bg-promo-highlight px-[18px] py-2 text-sm font-extrabold text-on-surface"
                   />
                 </div>
 
@@ -178,19 +166,7 @@ export function HomeHotels() {
                     />
 
                     <div className="mt-3 flex flex-col gap-1.5 lg:min-h-[50px]">
-                      {amenities.length > 0 ? (
-                        amenities.map((item, idx) => (
-                          <div
-                            key={idx}
-                            className="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant"
-                          >
-                            <span className="material-symbols-outlined text-[16px] text-primary shrink-0">
-                              {"check"}
-                            </span>
-                            <span className="truncate">{item}</span>
-                          </div>
-                        ))
-                      ) : product.description ? (
+                      {product.description ? (
                         <p className="text-body-sm text-on-surface-variant line-clamp-2">
                           {product.description}
                         </p>
@@ -212,7 +188,7 @@ export function HomeHotels() {
                       </ProductField>
                     </PriceStack>
                     <button type="button" className="home-booking-button">
-                      {t.home.bookRoom}
+                      {t.hotels.viewRoomsBook}
                     </button>
                   </div>
                 </div>

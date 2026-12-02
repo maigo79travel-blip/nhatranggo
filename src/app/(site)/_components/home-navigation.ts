@@ -3,33 +3,6 @@ import { getPublicLocale, getSiteContent } from "@/lib/catalog";
 import { findHomeSearchTypes } from "@/modules/travel/public-products";
 import { serviceSearchHref } from "@/modules/travel/service-routes";
 
-const suggestions = [
-  {
-    contentKey: "home.attributes-003",
-    title: "home.text-060",
-    query: "Bãi Dài",
-    type: "hotel",
-  },
-  {
-    contentKey: "home.attributes-004",
-    title: "home.text-061",
-    query: "3 Đảo",
-    type: "tour",
-  },
-  {
-    contentKey: "home.attributes-005",
-    title: "home.text-062",
-    query: "VinWonders",
-    type: "tour",
-  },
-  {
-    contentKey: "home.attributes-006",
-    title: "home.text-063",
-    query: "Phú Quốc",
-    type: "combo",
-  },
-] as const;
-
 const destinationSlots = [
   {
     contentKey: "home.attributes-010",
@@ -86,7 +59,6 @@ function destinationHref(
 }
 
 export async function getHomeNavigation(): Promise<{
-  suggestions: HomeSuggestion[];
   destinations: HomeDestination[];
 }> {
   const [locale, content] = await Promise.all([
@@ -98,19 +70,11 @@ export async function getHomeNavigation(): Promise<{
     const query = typeof title === "string" ? title.trim() : "";
     return query && query.length <= 150 ? [{ ...slot, query }] : [];
   });
-  const queries = [
-    ...new Set([
-      ...suggestions.map((item) => item.query),
-      ...destinations.map((item) => item.query),
-    ]),
-  ];
-  const availability = await findHomeSearchTypes(locale, queries);
+  const availability = await findHomeSearchTypes(
+    locale,
+    destinations.map((item) => item.query),
+  );
   return {
-    suggestions: suggestions.flatMap(({ contentKey, title, query, type }) =>
-      availability.get(query)?.includes(type)
-        ? [{ contentKey, title, href: destinationHref(type, query) }]
-        : [],
-    ),
     destinations: destinations.flatMap(({ query, ...item }) => {
       const type = destinationPriority.find((candidate) =>
         availability.get(query)?.includes(candidate),

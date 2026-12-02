@@ -84,9 +84,9 @@ export function TourCards({
                     data-sale-price
                     className="text-xl font-extrabold leading-tight text-sale-price sm:text-[23px]"
                   >
-                    {formatMoney(product.price, locale)}
+                    {product.price == null ? t.common.requestQuote : formatMoney(product.price, locale)}
                   </span>
-                  {product.type === "tour" && (
+                  {product.price != null && product.type === "tour" && (
                     <span className="ml-1 text-xs text-on-surface-variant">
                       {t.tours.perGuest}
                     </span>
@@ -97,7 +97,7 @@ export function TourCards({
                   className="public-primary-button rounded-xl px-4"
                   onClick={() => catalog.open(product, draft)}
                 >
-                  {product.type === "combo"
+                  {product.price == null ? t.common.requestQuote : product.type === "combo"
                     ? t.home.bookCombo
                     : t.home.bookTour}
                 </button>

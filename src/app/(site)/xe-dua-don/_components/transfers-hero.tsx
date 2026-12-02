@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
   ContentLink,
@@ -17,14 +18,14 @@ import {
   transferRoutes,
   transferVehicleOptions,
 } from "./transfer-options";
+import { transferLegPrice, transferTerms } from "@/modules/travel/transfer-pricing";
 import { TransferIcon } from "./transfers-ui";
 import { useTransferVehicle } from "./transfers-vehicle-selection";
 
 const highlights = [
   ["flight_land", "transfers.text-067"],
   ["badge", "transfers.text-068"],
-  ["event_available", "transfers.text-069"],
-  ["schedule", "transfers.text-070"],
+
 ] as const;
 
 function QuoteField({
@@ -60,6 +61,7 @@ export function TransfersHero() {
     locale,
   } = useSiteData();
   const catalog = useCatalog();
+  const router = useRouter();
   const t = useT();
   const heroLabel = useContent("transfers.text-027");
   const heroSubtitle = useContent("transfers.text-029");
@@ -87,6 +89,8 @@ export function TransfersHero() {
   const [dropoff, setDropoff] = useState(
     initialRoute?.dropoff ?? destinations[1]?.code ?? "",
   );
+  const [pickupTime, setPickupTime] = useState("");
+  const [inboundTime, setInboundTime] = useState("");
   const [trip, setTrip] = useState("one-way");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -116,14 +120,16 @@ export function TransfersHero() {
     fares.find(
       (item) => item.route === reverseRoute.code && item.vehicle === vehicle,
     );
+  const outbound = fare && transferLegPrice(route, fare.price, pickupTime);
+  const inbound = returnFare && transferLegPrice(returnFare.route, returnFare.price, inboundTime);
   const price =
-    fare && (!roundTrip || returnFare)
-      ? fare.price + (returnFare?.price ?? 0)
+    outbound && (!roundTrip || inbound)
+      ? outbound.total + (inbound?.total ?? 0)
       : null;
 
   async function openBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!product || price == null || busy) return;
+    if (busy) return;
     const values = new FormData(event.currentTarget);
     const date = String(values.get("date") || "");
     const departureTime = String(values.get("departureTime") || "");
@@ -137,11 +143,17 @@ export function TransfersHero() {
       setError(t.transfers.returnAfterDepartureError);
       return;
     }
+    if (!product || price == null) {
+      const query = new URLSearchParams({type: "transfer", pickup: pickupName || pickup, dropoff: dropoffName || dropoff, date, departureTime, flightNumber, vehicle, notes: t.transfers.vehicles[vehicle].label});
+      if (roundTrip) { query.set("returnDate",returnDate); query.set("returnTime",returnTime); }
+      router.push("/yeu-cau?" + query);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      const params = new URLSearchParams({ pickup, dropoff, vehicle });
-      if (roundTrip) params.set("roundTrip", "true");
+      const params = new URLSearchParams({ pickup, dropoff, vehicle, departureTime });
+      if (roundTrip) { params.set("roundTrip", "true"); params.set("returnTime", returnTime); }
       const response = await fetch(`/api/fares?${params}`);
       if (!response.ok) {
         const body = await response.json();
@@ -153,7 +165,7 @@ export function TransfersHero() {
         {
           ...product,
           title: `${pickupName} → ${dropoffName} · ${t.transfers.vehicles[vehicle].label}`,
-          price: quote.price,
+          price: quote.basePrice,
         },
         {
           date,
@@ -161,7 +173,7 @@ export function TransfersHero() {
           flightNumber,
           returnDate: returnDate || undefined,
           returnTime: returnTime || undefined,
-          returnPrice: quote.returnPrice ?? undefined,
+          returnPrice: quote.returnBasePrice ?? undefined,
           maxGuests: quote.maxGuests,
         },
       );
@@ -324,7 +336,7 @@ export function TransfersHero() {
                   <input
                     className="transfer-control"
                     aria-label={t.transfers.timeLabel}
-                    name="departureTime"
+                    name="departureTime" value={pickupTime} onChange={(event) => setPickupTime(event.target.value)}
                     type="time"
                     required
                   />
@@ -349,10 +361,10 @@ export function TransfersHero() {
                 className="transfer-button"
                 id="btn-search-fare"
                 type="submit"
-                disabled={price == null || busy}
+                disabled={!pickup || !dropoff || pickup === dropoff || busy}
               >
                 <TransferIcon className="text-lg">search</TransferIcon>
-                {busy ? t.transfers.searching : t.transfers.searchSubmit}
+                {busy ? t.transfers.searching : price == null ? t.common.requestQuote : t.transfers.searchSubmit}
               </button>
             </div>
 
@@ -380,7 +392,7 @@ export function TransfersHero() {
                   <input
                     id="transfer-return-time"
                     className="transfer-control"
-                    name="returnTime"
+                    name="returnTime" value={inboundTime} onChange={(event) => setInboundTime(event.target.value)}
                     type="time"
                     required
                   />
@@ -429,7 +441,7 @@ export function TransfersHero() {
                   {t.transfers.suggestedRoute} · {pickupName} → {dropoffName}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                  <ContentText contentKey="transfers.text-063" />
+                  {transferTerms(route, t.transfers)}
                 </p>
               </div>
             </div>
@@ -440,6 +452,7 @@ export function TransfersHero() {
                     ? t.transfers.roundTripNote
                     : t.transfers.oneWayNote}
                 </p>
+                {outbound && <p className="text-xs">{t.transfers.baseFare} {formatMoney(outbound.basePrice + (inbound?.basePrice ?? 0), locale)} · {t.transfers.nightFee} {formatMoney(outbound.nightSurcharge + (inbound?.nightSurcharge ?? 0), locale)}</p>}
                 <p
                   id="route-price"
                   className={

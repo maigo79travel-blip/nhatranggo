@@ -2,6 +2,7 @@ import type { Messages } from "./types";
 
 export const messagesKo: Messages = {
   common: {
+    requestQuote: "견적 요청",
     searchPlaceholder: "검색…",
     emptySelect: "결과가 없습니다",
     close: "닫기",
@@ -38,12 +39,16 @@ export const messagesKo: Messages = {
   footer: {
     servicesTitle: "서비스",
     aboutTitle: "회사 소개",
-    contactTitle: "연락처",
+    supportTitle: "지원 및 안내",
+    contactTitle: "직접 문의",
     hotlinePrefix: "고객센터:",
+    internationalPrefix: "국제전화:",
     services: {
       hotels: "호텔",
       tours: "일일 투어",
       transfers: "공항 픽업/샌딩",
+      evisa: "E-Visa",
+      fastTrack: "공항 패스트트랙",
       combos: "여행 콤보",
       deals: "특가 & 프로모션",
     },
@@ -166,7 +171,7 @@ export const messagesKo: Messages = {
       "zero-deposit": "예약금 없음 / 유연한 결제",
     },
     perNight: "/박",
-    viewRoomsBook: "객실 보기 & 바로 예약",
+    viewRoomsBook: "객실 가능 여부 문의",
     ratingAriaPrefix: "평점",
     ratingAriaOutOf: "/ 5",
     maxPriceLabel: "1박 최대 요금",
@@ -280,8 +285,8 @@ export const messagesKo: Messages = {
     searchSubmit: "요금 조회 & 바로 예약",
     fleetLabel: "차량 종류",
     suggestedRoute: "선택된 노선",
-    roundTripNote: "편도 요금 · 왕복 일정은 상담원이 안내해 드립니다",
-    oneWayNote: "편도 올인클루시브 요금",
+    roundTripNote: "왕복 합계",
+    oneWayNote: "편도 요금",
     contactForQuote: "해당 노선은 별도 견적 문의가 필요합니다.",
     quickZalo: "Zalo 빠른 예약",
     airportPriceLabel: "공항 노선 요금",
@@ -291,8 +296,17 @@ export const messagesKo: Messages = {
     bookCol: "예약",
     bookBtn: "예약하기",
     contactBtn: "문의하기",
-    fareNote:
-      "통행료 및 공항 진입료 포함. 심야(21:00~06:00) 이용 시 편도 50,000 VND 추가 요금이 발생합니다.",
+    baseFare: "기본 요금",
+    nightFee: "야간 할증",
+    pickupAddress: "정확한 픽업 주소",
+    dropoffAddress: "정확한 하차 주소",
+    bags: "수하물 개수",
+    airportTerms: "부가세, 공항 이용료 및 통행료 포함. 대기 무료. 추가 경유지는 협의합니다.",
+    localTerms: "부가세 및 통행료 포함. 입장권 별도.",
+    intercityTerms: "공항 이용료 및 통행료 포함. 부가세 별도.",
+    unverifiedTerms: "예약 확정 전 배차 담당자가 요금과 조건을 확인합니다.",
+    nightTerms: "21:00~05:59에는 차량당 편도 50,000동이 추가됩니다.",
+    fareNote: "차량당 편도 예상 요금입니다. 배차 담당자가 최종 요금을 확인합니다.",
     fareUpdateLink: "최신 요금 문의",
     vehicles: {
       "4cho": {
@@ -323,12 +337,12 @@ export const messagesKo: Messages = {
     routeGroupAria: "노선 그룹",
     fareTableAria: "노선별 차량 요금표",
     fareAccent: "& 도시간 정찰 요금",
-    fareDescTemplate: "{brand} 권장 소매 요금으로 구간 및 차종에 따라 산정됩니다.",
+    fareDescTemplate: "구간 및 차종별 {brand} 공시 요금입니다.",
     scrollHint: "가로로 스크롤하여 차종별 요금을 확인하세요.",
     routes: {
       airport: { label: "깜란 공항 픽업/샌딩", tableLabel: "공항 픽업/샌딩" },
       intercity: { label: "도시간 이동 (달랏 – 푸옌)", tableLabel: "도시간 이동 (달랏 – 푸옌)" },
-      local: { label: "일일 차량 대여 / 시티 투어", tableLabel: "일일 차량 대여 / 시티 투어" },
+      local: { label: "카인호아성 내", tableLabel: "카인호아성 내" },
     },
     benefits: {
       airportTitle: "공항 픽업\n빠르고 편리하게",

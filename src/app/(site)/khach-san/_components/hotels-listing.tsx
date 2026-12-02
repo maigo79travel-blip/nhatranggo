@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSiteData, useT } from "@/components/content";
-import { CustomSelect } from "@/components/ui/custom-select";
+import Link from "next/link";
 import { productSearchBlob } from "@/modules/travel/search";
 import { HotelCard } from "./hotel-card";
 import { HotelFilterPanel } from "./hotel-filter-panel";
@@ -10,20 +10,12 @@ import {
   areaKeywords,
   emptyFilters,
   matchesFilters,
-  sortOptions,
   type ArrayFilterKey,
   type FilterState,
-  type SortMode,
 } from "./hotel-filters";
 import type { HotelSearchState } from "./hotels-hero";
 
 const PAGE_SIZE = 6;
-
-function discount(price: number, originalPrice?: number | null) {
-  return originalPrice && originalPrice > price
-    ? (originalPrice - price) / originalPrice
-    : 0;
-}
 
 export function HotelsListing({
   search,
@@ -34,15 +26,7 @@ export function HotelsListing({
 }) {
   const { products, hotelCapacities } = useSiteData();
   const t = useT();
-  const sortLabelMap: Record<SortMode, string> = {
-    recommended: t.hotels.sort.recommended,
-    deals: t.hotels.sort.deals,
-    "price-asc": t.hotels.sort.priceAsc,
-    "rating-desc": t.hotels.sort.ratingDesc,
-    beach: t.hotels.sort.beach,
-  };
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
-  const [sort, setSort] = useState<SortMode>("recommended");
   const [page, setPage] = useState(1);
   const drawer = useRef<HTMLDialogElement>(null);
 
@@ -72,24 +56,8 @@ export function HotelsListing({
         (hotelCapacities[product.id] ?? Infinity) >= guests &&
         matchesFilters(product, filters, search),
     );
-    if (sort === "price-asc") return filtered.sort((a, b) => a.price - b.price);
-    if (sort === "rating-desc")
-      return filtered.sort((a, b) => b.rating - a.rating);
-    if (sort === "beach") {
-      const nearBeach = (product: (typeof filtered)[number]) =>
-        Number(productSearchBlob(product).includes("bien"));
-      return filtered.sort(
-        (a, b) => nearBeach(b) - nearBeach(a) || b.rating - a.rating,
-      );
-    }
-    if (sort === "deals")
-      return filtered.sort(
-        (a, b) =>
-          discount(b.price, b.original_price) -
-          discount(a.price, a.original_price),
-      );
     return filtered;
-  }, [activeHotels, hotelCapacities, filters, search, sort]);
+  }, [activeHotels, hotelCapacities, filters, search]);
 
   useEffect(() => setPage(1), [search]);
 
@@ -125,10 +93,6 @@ export function HotelsListing({
     filters,
     areaCounts,
     onToggle: toggleFilter,
-    onMaxPrice: (maxPrice: number) => {
-      setFilters((previous) => ({ ...previous, maxPrice }));
-      setPage(1);
-    },
     onReset: resetFilters,
   };
 
@@ -172,20 +136,6 @@ export function HotelsListing({
               </span>
               {t.hotels.filterMobileBtn}
             </button>
-            <CustomSelect
-              ariaLabel={t.hotels.sortLabel}
-              align="right"
-              buttonClassName="hotel-sort cursor-pointer"
-              value={sort}
-              onChange={(nextSort) => {
-                setSort(nextSort as SortMode);
-                setPage(1);
-              }}
-              options={sortOptions.map((item) => ({
-                value: item.id,
-                label: sortLabelMap[item.id] ?? item.label,
-              }))}
-            />
           </div>
         </div>
 
@@ -196,6 +146,7 @@ export function HotelsListing({
           {visibleHotels.length === 0 && (
             <div className="grid justify-items-center gap-4 rounded-[18px] border border-brand-light bg-surface p-8 text-center">
               <p className="font-semibold">{t.hotels.noMatchingHotels}</p>
+              <Link className="hotel-button" href={{ pathname: "/yeu-cau", query: { type: "hotel", q: search.query, date: search.checkIn, returnDate: search.checkOut, guests: search.guests } }}>{t.common.requestQuote}</Link>
               <button
                 type="button"
                 onClick={resetFilters}

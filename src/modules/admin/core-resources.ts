@@ -16,13 +16,13 @@ export async function getAdminOverview(
   const [catalog, categories, updates, bookingStats, bookings] =
     await Promise.all([
       db.query(
-        `SELECT count(*)::int AS services, count(*) FILTER (WHERE active)::int AS active_services,
+        `SELECT count(*)::int AS services, count(*) FILTER (WHERE active AND supply_verified)::int AS active_services,
         (SELECT count(*)::int FROM site_content) AS content,
         (SELECT count(*)::int FROM transfer_fares WHERE active) AS fares
        FROM products WHERE type<>'transfer'`,
       ),
       db.query(
-        "SELECT type,count(*)::int AS count FROM products WHERE type<>'transfer' AND active GROUP BY type ORDER BY count(*) DESC,type",
+        "SELECT type,count(*)::int AS count FROM products WHERE type<>'transfer' AND active AND supply_verified GROUP BY type ORDER BY count(*) DESC,type",
       ),
       db.query(
         "SELECT id,title,type,image,updated_at FROM products WHERE type<>'transfer' ORDER BY updated_at DESC,id LIMIT 4",
@@ -30,6 +30,9 @@ export async function getAdminOverview(
       includeBookings
         ? db.query(
             `SELECT count(*)::int AS bookings,
+             (SELECT coalesce(sum(searches),0)::int FROM empty_search_counts) AS empty_searches,
+             (SELECT count(*)::int FROM travel_inquiries) AS inquiries,
+             (SELECT count(*)::int FROM travel_inquiries WHERE needs_followup) AS followups,
              count(*) FILTER (WHERE created_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh'))::int AS new_today,
              count(*) FILTER (WHERE status='pending')::int AS pending,
              count(*) FILTER (WHERE status='completed')::int AS completed,
@@ -66,7 +69,7 @@ const RESOURCE_QUERIES: Record<string, string> = {
   content:
     "SELECT * FROM site_content WHERE scope<>'fast-track' ORDER BY scope,key",
   fares:
-    "SELECT f.route,f.vehicle,f.price,r.title AS route_title FROM transfer_fares f LEFT JOIN transfer_routes r ON r.code=f.route WHERE f.active ORDER BY r.title,f.route,f.vehicle",
+    "SELECT f.route,f.vehicle,f.price,e.captured_price,e.captured_on::text,e.partner_cost,e.suggested_min,e.suggested_max,e.source_page,e.conditions,r.title AS route_title FROM transfer_fares f LEFT JOIN transfer_fare_evidence e USING(route,vehicle) LEFT JOIN transfer_routes r ON r.code=f.route WHERE f.active ORDER BY r.title,f.route,f.vehicle",
   bookings:
     "SELECT b.*,b.departure_date::text AS departure_date,p.title FROM bookings b JOIN products p ON p.id=b.product_id ORDER BY b.created_at DESC LIMIT 500",
 };
@@ -124,7 +127,7 @@ export async function updateAdminProduct(p: z.infer<typeof productSchema>) {
     throw new AppError("Sửa giá xe tại mục Bảng giá xe");
   }
   const { rows } = await db.query(
-    "UPDATE products SET title=$2,type=$3,price=$4,original_price=$5,image=$6,location=$7,rating=$8,description=$9,position=$10,active=$11,content=$12,destination_id=$13,partner_id=$14,featured=COALESCE($15,featured),updated_at=now() WHERE id=$1 AND type<>'transfer' RETURNING *",
+    "UPDATE products SET title=$2,type=$3,price=$4,original_price=$5,image=$6,location=$7,rating=$8,description=$9,position=$10,active=$11,content=$12,destination_id=$13,partner_id=$14,featured=COALESCE($15,featured),supply_verified=$16,price_verified=$17,verified_details=$18,updated_at=now() WHERE id=$1 AND type<>'transfer' RETURNING *",
     [
       p.id,
       p.title,
@@ -141,6 +144,9 @@ export async function updateAdminProduct(p: z.infer<typeof productSchema>) {
       p.destination_id,
       p.partner_id,
       p.featured ?? null,
+      p.supply_verified,
+      p.price_verified,
+      p.verified_details,
     ],
   );
   if (!rows[0])

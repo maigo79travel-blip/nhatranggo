@@ -4,7 +4,13 @@ import { DialogField } from "@/components/catalog/dialog-field";
 import { PublicIcon } from "@/components/site/public-ui";
 import { useT } from "@/components/content";
 import { SupportGuide } from "./support-guide";
-export function PublicForm({ kind }: { kind: "contact" | "evisa" }) {
+export function PublicForm({
+  kind,
+  requestCode,
+}: {
+  requestCode?: string;
+  kind: "contact" | "evisa";
+}) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -98,6 +104,11 @@ export function PublicForm({ kind }: { kind: "contact" | "evisa" }) {
               <DialogField
                 label={t.support.subjectLabel}
                 name="subject"
+                defaultValue={
+                  requestCode && /^[a-f0-9-]{36}$/i.test(requestCode)
+                    ? t.support.bookingCode + " " + requestCode
+                    : ""
+                }
                 required
                 maxLength={300}
               />
