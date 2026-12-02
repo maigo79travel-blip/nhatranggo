@@ -1,3 +1,4 @@
+import { staffSectionKeys } from "../admin/staff-permissions";
 import { z } from "zod";
 import { localeSchema, localeOptions } from "@/lib/locale";
 import type { ResourceDefinition } from "../admin/types";
@@ -83,11 +84,15 @@ export const settingsResources: Record<string, ResourceDefinition> = {
     icon: "admin_panel_settings",
     roles: [],
     archive: true,
-    columns: ["username", "role", "active"],
+    columns: ["username", "role", "permissions", "active"],
     schema: z.object({
       username: z.string().trim().min(3).max(80),
       password: z.string().min(12).max(200).optional(),
-      role: z.enum(["super_admin", "booking", "editor"]),
+      role: z.enum(["super_admin", "booking", "editor", "staff"]),
+      permissions: z
+        .array(z.enum(staffSectionKeys))
+        .max(staffSectionKeys.length)
+        .optional(),
       active: z.boolean(),
     }),
     fields: [
@@ -102,6 +107,7 @@ export const settingsResources: Record<string, ResourceDefinition> = {
         label: "Vai trò",
         type: "select",
         options: [
+          { value: "staff", label: "Nhân viên phân quyền riêng" },
           { value: "super_admin", label: "Quản trị cao nhất" },
           { value: "booking", label: "Nhân viên booking" },
           { value: "editor", label: "Biên tập viên" },

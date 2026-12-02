@@ -39,7 +39,7 @@ export async function TransferSearchResults({
       ? []
       : (
           await db.query<TransferResult>(
-            `SELECT ${publicProductFields},f.route,f.vehicle,f.price AS base_price,v.passenger_capacity AS capacity,
+            `SELECT ${publicProductFields()},f.route,f.vehicle,f.price AS base_price,v.passenger_capacity AS capacity,
             pickup.code AS pickup,dropoff.code AS dropoff
      ${publicFareFrom}
      LEFT JOIN translations t ON t.entity='product' AND t.entity_key=p.id AND t.locale=$1

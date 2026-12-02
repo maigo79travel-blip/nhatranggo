@@ -29,7 +29,7 @@ export function SiteFooter({
     { href: "/khach-san", label: t.footer.services.hotels },
     { href: "/tour-hang-ngay", label: t.footer.services.tours },
     { href: "/xe-dua-don", label: t.footer.services.transfers },
-    { href: "/e-visa", label: t.footer.services.evisa },
+    { href: "/fast-track", label: t.footer.services.fastTrack },
   ];
 
   const supportItems = [

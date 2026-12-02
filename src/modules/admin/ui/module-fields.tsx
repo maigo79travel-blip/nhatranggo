@@ -1,0 +1,256 @@
+"use client";
+import { api, type Row } from "./api";
+import { resources } from "../resources";
+import { ImageField } from "./primitives/admin-image";
+import { lazy, Suspense, useState } from "react";
+import { CustomSelect } from "@/components/ui/custom-select";
+import type { FieldDefinition } from "../types";
+import { StaffRoleFields } from "./panels/staff-role-fields";
+import { TranslationFields } from "./panels/translation-fields";
+
+const MarkdownEditor = lazy(() =>
+  import("@/modules/blog/markdown-editor").then(({ MarkdownEditor }) => ({
+    default: MarkdownEditor,
+  })),
+);
+
+function inputValue(field: FieldDefinition, value: unknown) {
+  if (field.type === "json") return JSON.stringify(value ?? {}, null, 2);
+  if (field.type === "datetime-local" && value)
+    return new Date(String(value))
+      .toLocaleString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" })
+      .replace(" ", "T")
+      .slice(0, 16);
+  if (field.type === "date" && value) return String(value).slice(0, 10);
+  return String(value ?? "");
+}
+
+export async function loadModuleOptions(resource: string, signal: AbortSignal) {
+  const definition = resources[resource];
+  const refs = [
+    ...new Set(
+      definition.fields.flatMap((f) => (f.resource ? [f.resource] : [])),
+    ),
+  ];
+
+  const result = await Promise.all(
+    refs.map((ref) => {
+      const endpoint =
+        ref === "destinations"
+          ? "destinations?lookup=1"
+          : ref === "products" && resource === "rooms"
+            ? "products?type=hotel"
+            : ref;
+      return api(endpoint, "GET", undefined, signal);
+    }),
+  );
+  return Object.fromEntries(
+    refs.map((ref, i) => [ref, result[i].data as Row[]]),
+  );
+}
+export function readModuleFields(resource: string, form: FormData) {
+  const fields = resources[resource].fields;
+  const value: Row = {};
+  for (const f of fields) {
+    const raw = form.get(f.name);
+    if (f.type === "checkbox") value[f.name] = raw === "on";
+    else if (f.type === "json") value[f.name] = JSON.parse(String(raw || "{}"));
+    else if (f.type === "datetime-local")
+      value[f.name] = new Date(String(raw) + "+07:00").toISOString();
+    else if (f.type === "select" && f.resource) value[f.name] = raw || null;
+    else if (f.type === "password" && !raw) continue;
+    else value[f.name] = raw;
+  }
+  if (resource === "users")
+    value.permissions =
+      value.role === "staff" ? form.getAll("permissions") : [];
+
+  return value;
+}
+export function ModuleFields({
+  resource,
+  selected,
+  options,
+}: {
+  resource: string;
+  selected: Row;
+  options: Record<string, Row[]>;
+}) {
+  const fields = resources[resource].fields;
+  if (resource === "translations") return <TranslationFields row={selected} />;
+  const renderField = (field: FieldDefinition) =>
+    resource === "users" && field.name === "role" ? (
+      <StaffRoleFields key={field.name} row={selected} />
+    ) : field.type === "markdown" ? (
+      <Suspense
+        key={field.name}
+        fallback={
+          <>
+            <input
+              type="hidden"
+              name={field.name}
+              value={String(selected[field.name] || "")}
+            />
+            <p role="status">Đang tải trình soạn thảo…</p>
+          </>
+        }
+      >
+        <MarkdownEditor
+          name={field.name}
+          label={field.label}
+          initialValue={String(selected[field.name] || "")}
+        />
+      </Suspense>
+    ) : field.type === "image" ? (
+      <ImageField
+        key={field.name}
+        name={field.name}
+        label={field.label}
+        initialValue={inputValue(field, selected[field.name])}
+      />
+    ) : (
+      <div key={field.name} className="ad-field">
+        {field.type === "select" ? (
+          <span>{field.label}</span>
+        ) : (
+          <label htmlFor={`ad-module-${field.name}`}>{field.label}</label>
+        )}
+        {field.type === "checkbox" ? (
+          <input
+            className="ml-3"
+            id={`ad-module-${field.name}`}
+            type="checkbox"
+            name={field.name}
+            defaultChecked={
+              Boolean(selected[field.name] ?? (field.name === "active"))
+            }
+          />
+        ) : field.type === "select" ? (
+          <CustomSelect
+            id={`ad-module-${field.name}`}
+            name={field.name}
+            ariaLabel={field.label}
+            searchable={Boolean(field.resource)}
+            searchPlaceholder={`Tìm ${field.label.toLowerCase()}…`}
+            required={field.required}
+            defaultValue={String(
+              selected[field.name] ?? field.options?.[0]?.value ?? "",
+            )}
+            buttonClassName="ad-input cursor-pointer"
+            options={[
+              ...(field.resource ? [{ value: "", label: "Chọn…" }] : []),
+              ...(field.options ?? []).map((option) => ({
+                value: String(option.value),
+                label: option.label,
+              })),
+              ...(options[field.resource || ""] || [])
+                .filter(
+                  (row) =>
+                    !["rooms", "departures"].includes(resource) ||
+                    field.name !== "product_id" ||
+                    row.type === (resource === "rooms" ? "hotel" : "tour"),
+                )
+                .map((row) => ({
+                  value: String(row.id),
+                  label: String(row.title || row.name || row.id),
+                })),
+            ]}
+          />
+        ) : ["textarea", "json"].includes(field.type || "") ? (
+          <textarea
+            id={`ad-module-${field.name}`}
+            className="ad-input min-h-28"
+            name={field.name}
+            required={field.required}
+            readOnly={resource === "contacts" && field.name === "message"}
+            defaultValue={inputValue(field, selected[field.name])}
+          />
+        ) : (
+          <input
+            id={`ad-module-${field.name}`}
+            className="ad-input"
+            name={field.name}
+            type={field.type || "text"}
+            required={field.required}
+            readOnly={resource === "contacts" && field.name !== "status"}
+            min={field.type === "number" ? 0 : undefined}
+            step={field.step}
+            defaultValue={inputValue(field, selected[field.name])}
+          />
+        )}
+      </div>
+    );
+  if (resource !== "articles") return fields.map(renderField);
+  const group = (...names: string[]) =>
+    names.map((name) =>
+      renderField(fields.find((field) => field.name === name)!),
+    );
+  return (
+    <div className="ad-article-form">
+      <ArticleTitle selected={selected} />
+      {group("excerpt", "body", "image")}
+      <div className="ad-create-fields">
+        {group("category_id", "locale")}
+        {Boolean(selected.id) && group("status")}
+      </div>
+      <details>
+        <summary>Cài đặt SEO</summary>
+        <div className="ad-article-meta">
+          {group("seo_title", "seo_description")}
+        </div>
+      </details>
+    </div>
+  );
+}
+
+function ArticleTitle({ selected }: { selected: Row }) {
+  const [slug, setSlug] = useState(String(selected.slug || ""));
+  const [custom, setCustom] = useState(Boolean(selected.id));
+  return (
+    <>
+      <label className="ad-article-title">
+        Tiêu đề
+        <input
+          className="ad-input"
+          name="title"
+          required
+          maxLength={300}
+          defaultValue={String(selected.title || "")}
+          onChange={(e) => {
+            if (!custom)
+              setSlug(
+                e.target.value
+                  .toLowerCase()
+                  .normalize("NFD")
+                  .replace(/\p{M}/gu, "")
+                  .replace(/đ/g, "d")
+                  .replace(/[^a-z0-9]+/g, "-")
+                  .slice(0, 160)
+                  .replace(/^-|-$/g, ""),
+              );
+          }}
+        />
+      </label>
+      <label>
+        Đường dẫn
+        <div className="ad-slug">
+          <span>/blog/</span>
+          <input
+            aria-label="Đường dẫn"
+            className="ad-input"
+            name="slug"
+            required
+            maxLength={160}
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            title="Dùng chữ thường, số và dấu gạch ngang"
+            value={slug}
+            onChange={(e) => {
+              setCustom(true);
+              setSlug(e.target.value);
+            }}
+          />
+        </div>
+      </label>
+    </>
+  );
+}

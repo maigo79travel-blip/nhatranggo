@@ -9,5 +9,5 @@ export const getAdminPageUser = cache(adminUser);
 
 export function canOpenAdminPage(user: AdminUser, href: string) {
   const page = adminPage(href);
-  return Boolean(page && canAccess(user, page.resource));
+  return Boolean(page && canAccess(user, page.resource, page.product));
 }

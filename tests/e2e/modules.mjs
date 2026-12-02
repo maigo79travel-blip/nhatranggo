@@ -6,9 +6,11 @@ import sharp from "sharp";
 import assert from "node:assert/strict";
 const baseURL = process.env.TEST_URL || "http://localhost:3001";
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-const credentials = await fs.readFile(".local/admin-access.txt", "utf8");
-const username = credentials.match(/^Username: (.+)$/m)[1];
-const password = credentials.match(/^Password: (.+)$/m)[1];
+const credentials = process.env.TEST_ADMIN_USER && process.env.TEST_ADMIN_PASSWORD
+  ? ""
+  : await fs.readFile(".local/admin-access.txt", "utf8");
+const username = process.env.TEST_ADMIN_USER || credentials.match(/^Username: (.+)$/m)[1];
+const password = process.env.TEST_ADMIN_PASSWORD || credentials.match(/^Password: (.+)$/m)[1];
 const anonymous = await request.newContext({ baseURL }),
   admin = await request.newContext({ baseURL });
 const stamp = Date.now().toString(),
@@ -242,6 +244,8 @@ try {
     await call(admin, "PATCH", "/api/admin/products", {
       ...product,
       price: 500000,
+      supply_verified: true,
+      price_verified: true,
       original_price: null,
       destination_id: destination.id,
       partner_id: null,
@@ -259,6 +263,8 @@ try {
     product_id: product.id,
     title: tag,
     price: 750000,
+    supply_verified: true,
+    price_verified: true,
     capacity: 4,
     active: true,
   });
@@ -282,14 +288,19 @@ try {
   await call(admin, "PATCH", "/api/admin/products", {
     ...tour,
     price: 250000,
+    supply_verified: true,
+    price_verified: true,
     original_price: null,
     active: true,
   });
-  await create("departures", {
+  const departure = await create("departures", {
     product_id: tour.id,
     date: "2099-12-01",
+    supply_verified: true,
     notes: "Lịch trình QA",
     active: true,
+    capacity: 3,
+    price_override: 325000,
   });
   await call(
     anonymous,
@@ -297,6 +308,181 @@ try {
     "/api/bookings",
     { productId: tour.id, name: tag, phone, date: "2099-12-02", guests: 2 },
     400,
+  );
+  const posted = await call(anonymous, "GET", "/api/products/" + tour.id);
+  assert.equal(posted.tourScheduled, true);
+  assert.deepEqual(posted.departures, [
+    {
+      id: departure.id,
+      date: "2099-12-01",
+      price_override: 325000,
+      remaining_seats: 3,
+    },
+  ]);
+  const catalog = `/api/products?type=tour&q=${encodeURIComponent(tour.title)}&date=2099-12-01`;
+  assert.equal((await call(anonymous, "GET", catalog)).data[0].price, 325000);
+  assert.deepEqual(
+    (await call(anonymous, "GET", catalog + "&guests=4")).data,
+    [],
+  );
+  await call(admin, "POST", "/api/admin/departures", departure, 409);
+  const batch = await call(
+    admin,
+    "POST",
+    "/api/admin/departures",
+    {
+      product_id: tour.id,
+      date: "2099-12-01",
+      end_date: "2099-12-03",
+      supply_verified: true,
+      capacity: 8,
+      active: true,
+    },
+    201,
+  );
+  assert.equal(batch.saved, 2);
+  assert.equal(batch.skipped, 1);
+  const clone = (
+    await call(
+      admin,
+      "POST",
+      "/api/admin/products",
+      {
+        title: "Bản sao tour " + tag,
+        type: "tour",
+        cloneId: tour.id,
+      },
+      201,
+    )
+  ).data;
+  created.products.push(clone.id);
+  assert.equal(clone.active, false);
+  assert.equal(
+    (await call(admin, "GET", "/api/admin/departures?tour=" + clone.id)).data
+      .length,
+    0,
+  );
+  await call(
+    admin,
+    "POST",
+    "/api/admin/products",
+    {
+      title: "Bản sao sai loại " + tag,
+      type: "hotel",
+      cloneId: tour.id,
+    },
+    404,
+  );
+
+  const seatsRequest = {
+    productId: tour.id,
+    date: departure.date,
+    guests: 2,
+    name: tag,
+    phone,
+  };
+  const concurrent = await Promise.all(
+    [seatsRequest, seatsRequest].map((data) =>
+      anonymous.post("/api/bookings", { data }),
+    ),
+  );
+  assert.deepEqual(
+    concurrent.map((response) => response.status()).sort(),
+    [201, 409],
+  );
+  const first = await concurrent
+    .find((response) => response.status() === 201)
+    .json();
+  const tourBooking = await call(
+    anonymous,
+    "GET",
+    `/api/bookings?id=${first.id}&phone=${phone}`,
+  );
+  assert.equal(tourBooking.unit_price, 325000);
+  assert.deepEqual(
+    (await call(anonymous, "GET", catalog + "&guests=2")).data,
+    [],
+  );
+  await call(
+    admin,
+    "PATCH",
+    "/api/admin/departures",
+    { ...departure, capacity: 1 },
+    409,
+  );
+  await call(
+    admin,
+    "PATCH",
+    "/api/admin/departures",
+    { ...departure, date: "2099-12-08" },
+    409,
+  );
+  const edited = (
+    await call(admin, "PATCH", "/api/admin/departures", {
+      ...departure,
+      price_override: 350000,
+    })
+  ).data;
+  await call(
+    admin,
+    "PATCH",
+    "/api/admin/departures",
+    { ...departure, price_override: 330000 },
+    409,
+  );
+  assert.equal(
+    (
+      await call(
+        anonymous,
+        "GET",
+        `/api/bookings?id=${first.id}&phone=${phone}`,
+      )
+    ).unit_price,
+    325000,
+  );
+
+  await call(admin, "PATCH", "/api/admin/bookings", {
+    id: first.id,
+    status: "cancelled",
+  });
+  const replacement = await call(
+    anonymous,
+    "POST",
+    "/api/bookings",
+    { ...seatsRequest, guests: 3 },
+    201,
+  );
+  await call(
+    admin,
+    "PATCH",
+    "/api/admin/bookings",
+    { id: first.id, status: "pending" },
+    409,
+  );
+  await call(admin, "PATCH", "/api/admin/bookings", {
+    id: replacement.id,
+    status: "cancelled",
+  });
+  const inventory = await call(
+    admin,
+    "GET",
+    "/api/admin/departures?tour=" + tour.id,
+  );
+  assert.equal(inventory.data.length, 3);
+  assert.equal(inventory.data[0].revision, edited.revision);
+  for (const row of inventory.data)
+    await call(admin, "DELETE", "/api/admin/departures", {
+      id: row.id,
+      revision: row.revision,
+    });
+  assert.deepEqual(
+    (await call(anonymous, "GET", "/api/products/" + tour.id)).departures,
+    [],
+  );
+  assert.deepEqual((await call(anonymous, "GET", catalog)).data, []);
+  await call(anonymous, "POST", "/api/bookings", seatsRequest, 400);
+  console.log(
+    "PASS tour operations: batch scheduling, cloning, date pricing, concurrent seats, cancellation, stale edit and closed schedule",
   );
   await call(
     anonymous,
@@ -353,12 +539,16 @@ try {
   await call(admin, "PATCH", "/api/admin/bookings", {
     id: booking.id,
     status: "confirmed",
+    assignee: username,
+    availability_checked: true,
+    confirmed_total: 1500000,
     partner_id: partner.id,
     internal_notes: "Phân tài xế QA",
   });
   await call(admin, "PATCH", "/api/admin/bookings", {
     id: booking.id,
     status: "completed",
+    confirmed_total: 1500000,
     partner_id: partner.id,
     internal_notes: "Hoàn tất QA",
   });
@@ -409,27 +599,27 @@ try {
     arrival_at: "2099-12-01T10:00:00+07:00",
     nationality: "VN",
   };
-  const visa = await call(
-    anonymous,
-    "POST",
-    "/api/requests",
-    { ...requestData, kind: "evisa" },
-    201,
-  );
-  created.requests = [visa.id];
-  await call(
+  const fastTrack = await call(
     anonymous,
     "POST",
     "/api/requests",
     { ...requestData, kind: "fast-track" },
+    201,
+  );
+  created.requests = [fastTrack.id];
+  await call(
+    anonymous,
+    "POST",
+    "/api/requests",
+    { ...requestData, kind: "evisa" },
     400,
   );
-  const retiredPage = await anonymous.get("/fast-track", { maxRedirects: 0 });
-  assert.equal(retiredPage.status(), 308);
-  assert.equal(retiredPage.headers().location, "/e-visa");
+  const retiredPage = await anonymous.get("/e-visa", { maxRedirects: 0 });
+  assert.equal(retiredPage.status(), 307);
+  assert.equal(retiredPage.headers().location, "/fast-track?via=legacy");
   const retired = (
     await db.query(
-      "INSERT INTO service_requests(id,kind,name,phone,email,airport,arrival_at,nationality) VALUES(gen_random_uuid(),'fast-track',$1,$2,$3,$4,$5,$6) RETURNING id",
+      "INSERT INTO service_requests(id,kind,name,phone,email,airport,arrival_at,nationality) VALUES(gen_random_uuid(),'evisa',$1,$2,$3,$4,$5,$6) RETURNING id",
       [
         requestData.name,
         requestData.phone,
@@ -441,6 +631,14 @@ try {
     )
   ).rows[0];
   created.requests.push(retired.id);
+  const handled = await call(admin, "PATCH", "/api/admin/requests", {
+    ...requestData,
+    id: fastTrack.id,
+    kind: "fast-track",
+    status: "confirmed",
+    notes: "Đã xác nhận với khách",
+  });
+  assert.equal(handled.data.status, "confirmed");
   await call(
     admin,
     "PATCH",
@@ -448,25 +646,20 @@ try {
     {
       ...requestData,
       id: retired.id,
-      kind: "evisa",
+      kind: "fast-track",
       status: "pending",
     },
     404,
   );
-  await call(
-    admin,
-    "GET",
-    "/api/admin/requests?kind=fast-track",
-    undefined,
-    400,
-  );
+  await call(admin, "GET", "/api/admin/requests?kind=fast-track");
+  await call(admin, "GET", "/api/admin/requests?kind=evisa", undefined, 400);
   assert.equal(
     (
       await db.query("SELECT kind FROM service_requests WHERE id=$1", [
         retired.id,
       ])
     ).rows[0].kind,
-    "fast-track",
+    "evisa",
   );
   const contact = await call(
     anonymous,
@@ -500,7 +693,8 @@ try {
   const translated = await (
     await anonymous.get("/khach-san?destination=" + destination.id)
   ).text();
-  assert.ok(translated.includes("Translated " + tag));
+  assert.ok(translated.includes(published.title));
+  assert.ok(!translated.includes("Translated " + tag));
   assert.ok(translated.includes('lang="en"'));
   await call(anonymous, "POST", "/api/locale", { locale: "vi" });
   for (const role of ["booking", "editor"]) {
@@ -562,6 +756,21 @@ try {
     400,
   );
   assert.equal((await anonymous.get("/api/favorites")).status(), 404);
+  for (const path of ["/admin/tour/them-moi", "/admin/khach-san/them-moi"]) {
+    const protectedPage = await anonymous.get(path, { maxRedirects: 0 });
+    assert.equal(protectedPage.status(), 307);
+    const login = new URL(protectedPage.headers().location, baseURL);
+    assert.equal(login.pathname, "/admin/dang-nhap");
+    assert.equal(login.searchParams.get("next"), path);
+  }
+  await call(
+    admin,
+    "GET",
+    "/api/admin/products?" +
+      new URLSearchParams({ type: "hotel", template: tour.id }),
+    undefined,
+    404,
+  );
   assert.equal(
     (
       await anonymous.post("/api/subscribe", {
@@ -580,6 +789,124 @@ try {
   });
   const ui = await context.newPage();
   ui.setDefaultTimeout(10000);
+  await ui.goto(baseURL + "/admin/phan-quyen");
+  await ui.getByRole("link", { name: "Thêm nhân viên" }).click();
+  const staffForm = ui.locator("main form");
+  await expect(ui).toHaveURL(/\/admin\/phan-quyen\/them-moi$/);
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
+  await staffForm.getByLabel("Tên đăng nhập").fill(tag + "-staff");
+  const staffPassword = "StaffQA!" + stamp;
+  await staffForm
+    .getByLabel("Mật khẩu (để trống khi không đổi)")
+    .fill(staffPassword);
+  await staffForm.getByLabel("Khách sạn và loại phòng").check();
+  await staffForm.getByLabel("Bài viết và chuyên mục").check();
+  const [savedStaff] = await Promise.all([
+    ui.waitForResponse(
+      (res) =>
+        res.url().endsWith("/api/admin/users") &&
+        res.request().method() === "POST",
+    ),
+    staffForm
+      .getByRole("button", { name: "Lưu thay đổi", exact: true })
+      .click(),
+  ]);
+  assert.equal(savedStaff.status(), 201);
+  const staff = (await savedStaff.json()).data;
+  created.users.push(staff.id);
+  assert.equal(staff.role, "staff");
+  assert.deepEqual(staff.permissions.sort(), ["articles", "hotel"]);
+  const staffClient = await request.newContext({ baseURL });
+  await call(staffClient, "POST", "/api/admin/session", {
+    username: staff.username,
+    password: staffPassword,
+  });
+  const staffBrowser = await browser.newContext({
+    storageState: await staffClient.storageState(),
+  });
+  try {
+    const staffPage = await staffBrowser.newPage();
+    await staffPage.goto(baseURL + "/admin");
+    const menu = staffPage.getByRole("navigation", {
+      name: "Điều hướng quản trị",
+    });
+    await expect(
+      menu.getByRole("link", { name: "Khách sạn", exact: true }),
+    ).toBeVisible();
+    await expect(
+      menu.getByRole("link", { name: "Blog & Tin tức", exact: true }),
+    ).toBeVisible();
+    await expect(
+      menu.getByRole("link", { name: "Tour du lịch", exact: true }),
+    ).toHaveCount(0);
+    await menu.getByRole("link", { name: "Khách sạn", exact: true }).click();
+    await staffPage.getByRole("link", { name: "Thêm khách sạn" }).click();
+    await expect(
+      staffPage.getByLabel("Tên khách sạn", { exact: true }),
+    ).toBeVisible();
+    for (const path of [
+      "/admin/tour",
+      "/admin/tour/them-moi",
+      "/admin/phan-quyen/them-moi",
+    ]) {
+      await staffPage.goto(baseURL + path);
+      await expect(
+        staffPage.getByText("Không tìm thấy trang", { exact: true }),
+      ).toBeVisible();
+    }
+    const catalog = await call(staffClient, "GET", "/api/admin/products");
+    assert.ok(
+      catalog.data.length && catalog.data.every((row) => row.type === "hotel"),
+    );
+    await call(staffClient, "GET", "/api/admin/rooms");
+    await call(staffClient, "GET", "/api/admin/articles");
+    await call(
+      staffClient,
+      "GET",
+      "/api/admin/products?type=tour",
+      undefined,
+      403,
+    );
+    await call(staffClient, "GET", "/api/admin/users", undefined, 403);
+    await call(staffClient, "GET", "/api/admin/bookings", undefined, 403);
+    await call(staffClient, "GET", "/api/admin/partners", undefined, 403);
+    await call(staffClient, "GET", "/api/admin/partners?lookup=1");
+    await expect(staffForm).not.toBeVisible();
+    await ui
+      .getByRole("row")
+      .filter({ hasText: staff.username })
+      .getByRole("button", { name: "Phân quyền" })
+      .click();
+    const staffEdit = ui.getByRole("dialog");
+    await staffEdit.getByLabel("Khách sạn và loại phòng").uncheck();
+    await staffEdit.getByLabel("Bài viết và chuyên mục").uncheck();
+    await staffEdit.getByLabel("Đặt chỗ và xuất danh sách đơn").check();
+    await staffEdit
+      .getByRole("button", { name: "Lưu thay đổi", exact: true })
+      .click();
+    await expect(staffEdit).not.toBeVisible();
+    await call(staffClient, "GET", "/api/admin/session", undefined, 401);
+    await call(staffClient, "POST", "/api/admin/session", {
+      username: staff.username,
+      password: staffPassword,
+    });
+    await call(staffClient, "GET", "/api/admin/bookings");
+    await call(staffClient, "GET", "/api/admin/products?bookable=1");
+    await call(staffClient, "GET", "/api/admin/rooms", undefined, 403);
+    await call(
+      staffClient,
+      "GET",
+      "/api/admin/products?type=hotel",
+      undefined,
+      403,
+    );
+  } finally {
+    await staffClient.dispose();
+    await staffBrowser.close();
+  }
+  console.log(
+    "PASS per-employee assignments, module navigation, scoped hotel catalog and permission changes",
+  );
   const errors = [];
   const failedStyles = [];
   ui.on("pageerror", (e) => errors.push(e.message));
@@ -606,8 +933,8 @@ try {
     nav.getByRole("link", { name: "Khách sạn", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(
-    ui.getByRole("button", { name: "Thêm khách sạn", exact: true }),
-  ).toBeVisible();
+    ui.getByRole("link", { name: "Thêm khách sạn", exact: true }),
+  ).toHaveAttribute("href", "/admin/khach-san/them-moi");
   await ui
     .getByRole("navigation", { name: "Mục liên quan" })
     .getByRole("link", { name: "Loại phòng" })
@@ -622,9 +949,93 @@ try {
   await ui.reload();
   await expect(ui.getByRole("heading", { level: 1 })).toHaveText("Loại phòng");
 
+  await nav.getByRole("link", { name: "Khách sạn", exact: true }).click();
+  await ui.getByRole("link", { name: "Thêm khách sạn", exact: true }).click();
+  await expect(ui).toHaveURL(/\/admin\/khach-san\/them-moi$/);
+  await expect(ui.getByRole("heading", { level: 1 })).toHaveText(
+    "Thêm khách sạn",
+  );
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
+  await ui.setViewportSize({ width: 390, height: 844 });
+  assert.equal(
+    await ui.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+    false,
+  );
+  const hotelName = "Khách sạn nháp " + tag;
+  await ui.getByLabel("Tên khách sạn", { exact: true }).fill(hotelName);
+  await ui.getByLabel("Giá từ / đêm (VND)", { exact: true }).fill("630000");
+  await ui
+    .getByLabel("Mô tả khách sạn", { exact: true })
+    .fill("Mô tả khách sạn QA.");
+  const [hotelDraftResponse] = await Promise.all([
+    ui.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/admin/products") &&
+        response.request().method() === "POST",
+    ),
+    ui.getByRole("button", { name: "Lưu bản nháp", exact: true }).click(),
+  ]);
+  assert.equal(hotelDraftResponse.status(), 201);
+  const hotelDraft = (await hotelDraftResponse.json()).data;
+  created.products.push(hotelDraft.id);
+  assert.equal(hotelDraft.type, "hotel");
+  assert.equal(hotelDraft.price, 630000);
+  assert.equal(hotelDraft.description, "Mô tả khách sạn QA.");
+  assert.equal(hotelDraft.active, false);
+  assert.equal(
+    (await anonymous.get("/api/products/" + hotelDraft.id)).status(),
+    404,
+  );
+  await ui.getByRole("link", { name: "Quản lý loại phòng" }).click();
+  await expect(ui).toHaveURL(/\/admin\/khach-san\/loai-phong$/);
+
+  await ui.setViewportSize({ width: 1440, height: 1000 });
+  await nav.getByRole("link", { name: "Khách sạn", exact: true }).click();
+  await ui.getByRole("link", { name: "Thêm khách sạn", exact: true }).click();
+  await ui
+    .getByRole("button", { name: "Chọn khách sạn mẫu", exact: true })
+    .click();
+  await ui.getByRole("option", { name: published.title, exact: true }).click();
+  await ui.getByRole("button", { name: "Áp dụng mẫu", exact: true }).click();
+  await expect(
+    ui.getByLabel("Giá từ / đêm (VND)", { exact: true }),
+  ).toHaveValue("500000");
+  await ui
+    .getByLabel("Tên khách sạn", { exact: true })
+    .fill("Khách sạn đăng mới " + tag);
+  await ui.locator('input[name="supply_verified"]').check();
+  await ui.locator('input[name="price_verified"]').check();
+  const [hotelPublishResponse] = await Promise.all([
+    ui.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/admin/products") &&
+        response.request().method() === "POST",
+    ),
+    ui.getByRole("button", { name: "Đăng khách sạn", exact: true }).click(),
+  ]);
+  assert.equal(hotelPublishResponse.status(), 201);
+  const publishedHotel = (await hotelPublishResponse.json()).data;
+  created.products.push(publishedHotel.id);
+  assert.equal(publishedHotel.type, "hotel");
+  assert.equal(publishedHotel.active, true);
+  assert.equal(publishedHotel.price, 500000);
+  const publicHotel = await call(
+    anonymous,
+    "GET",
+    "/api/products/" + publishedHotel.id,
+  );
+  assert.deepEqual(publicHotel.rooms, []);
+  await expect(
+    ui.getByRole("heading", { name: "Đã đăng khách sạn" }),
+  ).toBeVisible();
+  console.log(
+    "PASS dedicated hotel creation: access, drafts, hotel templates, publication and room management link",
+  );
+
   await ui.goto(baseURL + "/admin/combo");
-  await ui.getByRole("button", { name: "Thêm combo", exact: true }).click();
-  const draft = ui.getByRole("dialog", { name: "Thêm combo", exact: true });
+  await ui.getByRole("link", { name: "Thêm combo", exact: true }).click();
+  const draft = ui.locator("main form");
+  await expect(ui).toHaveURL(/\/admin\/combo\/them-moi$/);
   await draft
     .getByLabel("Tên combo", { exact: true })
     .fill("Combo nháp " + tag);
@@ -634,23 +1045,211 @@ try {
         response.url().endsWith("/api/admin/products") &&
         response.request().method() === "POST",
     ),
-    draft.getByRole("button", { name: "Tạo bản nháp", exact: true }).click(),
+    draft.getByRole("button", { name: "Lưu bản nháp", exact: true }).click(),
   ]);
   assert.equal(createCombo.status(), 201);
   const newCombo = (await createCombo.json()).data;
   (created.products ??= []).push(newCombo.id);
   assert.equal(newCombo.type, "combo");
   assert.equal(newCombo.active, false);
+  await expect(ui.getByRole("status")).toContainText("Đã lưu bản nháp");
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
+  await ui.goto(baseURL + "/admin/tour");
+  const statusFilter = ui.getByRole("button", {
+    name: "Lọc danh sách",
+    exact: true,
+  });
+  await statusFilter.click();
+  const statusMenu = ui.getByRole("listbox", {
+    name: "Lọc danh sách",
+    exact: true,
+  });
+  await expect(statusMenu).toBeVisible();
+  const [filterBounds, menuBounds] = await Promise.all([
+    statusFilter.boundingBox(),
+    statusMenu.boundingBox(),
+  ]);
+  assert.ok(Math.abs(menuBounds.x - filterBounds.x) < 8);
+  assert.ok(Math.abs(menuBounds.width - filterBounds.width) < 16);
+  await ui.keyboard.press("Escape");
+  await ui.getByRole("link", { name: "Thêm tour", exact: true }).click();
+  await expect(ui).toHaveURL(/\/admin\/tour\/them-moi$/);
+  await expect(ui.getByRole("heading", { level: 1 })).toHaveText("Thêm tour");
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
+  await ui.setViewportSize({ width: 390, height: 844 });
+  assert.equal(
+    await ui.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+    false,
+  );
+  const draftTourName = "Tour nháp " + tag;
+  await ui.getByLabel("Tên tour", { exact: true }).fill(draftTourName);
+  await ui.getByLabel("Giá bán / khách (VND)", { exact: true }).fill("520000");
+  await ui
+    .getByLabel("Giá gốc (VND, bỏ trống để ẩn)", { exact: true })
+    .fill("500000");
+  await ui.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
+  await expect(ui.locator("#ad-record-form").getByRole("alert")).toHaveText(
+    "Giá gốc phải lớn hơn hoặc bằng giá bán",
+  );
+  await ui
+    .getByLabel("Giá gốc (VND, bỏ trống để ẩn)", { exact: true })
+    .fill("");
+  await ui
+    .getByLabel("Mô tả tour", { exact: true })
+    .fill("Mô tả tour lưu trực tiếp từ trang tạo.");
+  const [savedDraftTour] = await Promise.all([
+    ui.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/admin/products") &&
+        response.request().method() === "POST",
+    ),
+    ui.getByRole("button", { name: "Lưu bản nháp", exact: true }).click(),
+  ]);
+  assert.equal(savedDraftTour.status(), 201);
+  const draftTour = (await savedDraftTour.json()).data;
+  created.products.push(draftTour.id);
+  assert.equal(draftTour.active, false);
+  assert.equal(draftTour.price, 520000);
+  assert.equal(draftTour.description, "Mô tả tour lưu trực tiếp từ trang tạo.");
+  assert.equal(
+    (await anonymous.get("/api/products/" + draftTour.id)).status(),
+    404,
+  );
   await expect(
-    ui.getByRole("dialog", { name: "Chỉnh sửa dịch vụ", exact: true }),
+    ui.getByRole("link", { name: "Thêm lịch khởi hành" }),
+  ).toHaveAttribute(
+    "href",
+    "/admin/tour/lich-khoi-hanh/them-moi?tour=" + draftTour.id,
+  );
+  await ui.setViewportSize({ width: 1440, height: 1000 });
+  await ui.getByRole("link", { name: "Danh sách tour", exact: true }).click();
+  await ui.getByRole("link", { name: "Thêm tour", exact: true }).click();
+  await ui.getByRole("button", { name: "Chọn tour mẫu", exact: true }).click();
+  await ui.getByRole("option", { name: tour.title, exact: true }).click();
+  await ui.getByRole("button", { name: "Áp dụng mẫu", exact: true }).click();
+  await expect(
+    ui.getByLabel("Giá bán / khách (VND)", { exact: true }),
+  ).toHaveValue("250000");
+  await ui.getByLabel("Tên tour", { exact: true }).fill("Tour đăng mới " + tag);
+  await ui.locator('input[name="supply_verified"]').check();
+  await ui.locator('input[name="price_verified"]').check();
+  const [publishedTourResponse] = await Promise.all([
+    ui.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/admin/products") &&
+        response.request().method() === "POST",
+    ),
+    ui.getByRole("button", { name: "Đăng tour", exact: true }).click(),
+  ]);
+  assert.equal(publishedTourResponse.status(), 201);
+  const publishedTour = (await publishedTourResponse.json()).data;
+  created.products.push(publishedTour.id);
+  assert.equal(publishedTour.active, true);
+  assert.equal(publishedTour.price, 250000);
+  await expect(ui.getByRole("heading", { name: "Đã đăng tour" })).toBeVisible();
+  assert.equal(
+    (await anonymous.get("/api/products/" + publishedTour.id)).status(),
+    200,
+  );
+  assert.equal(
+    (await call(admin, "GET", "/api/admin/departures?tour=" + publishedTour.id))
+      .data.length,
+    0,
+  );
+  await ui.getByRole("link", { name: "Danh sách tour", exact: true }).click();
+  console.log(
+    "PASS dedicated tour creation: access, draft validation, templates and publication",
+  );
+
+  await ui.getByLabel("Tìm dữ liệu", { exact: true }).fill(tour.title);
+  await ui.getByRole("link", { name: "Quản lý lịch " + tour.title }).click();
+  await expect(ui).toHaveURL(
+    new RegExp(`/admin/tour/lich-khoi-hanh\\?tour=${tour.id}$`),
+  );
+  await expect(ui.getByRole("heading", { level: 1 })).toHaveText(
+    "Lịch khởi hành tour",
+  );
+  await ui.setViewportSize({ width: 320, height: 844 });
+  await ui.getByRole("button", { name: "Khoảng lịch", exact: true }).click();
+  await expect(
+    ui.getByRole("option", { name: "Sắp tới", exact: true }),
   ).toBeVisible();
   await ui.keyboard.press("Escape");
+  await ui.setViewportSize({ width: 1440, height: 1000 });
+  await ui.getByRole("link", { name: "Thêm lịch", exact: true }).click();
+  const departureEditor = ui.locator("main form");
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    departureEditor.getByRole("button", { name: "Tour", exact: true }),
+  ).toContainText(tour.title);
+  await departureEditor
+    .getByLabel("Ngày khởi hành", { exact: true })
+    .fill("2099-12-10");
+  await departureEditor.getByLabel("Sức chứa (chỗ)", { exact: true }).fill("8");
+  await departureEditor
+    .getByLabel("Giá riêng / khách (VND)", { exact: true })
+    .fill("450000");
+  await departureEditor.locator('input[name="supply_verified"]').check();
+  await departureEditor
+    .getByRole("button", { name: "Lưu lịch khởi hành", exact: true })
+    .click();
+  await expect(ui.getByRole("status")).toContainText(
+    "Đã thêm 1 ngày khởi hành",
+  );
+  await ui.getByRole("link", { name: "Quay lại danh sách" }).click();
+  const newDeparture = ui.getByRole("row").filter({ hasText: "10/12/2099" });
+  await expect(newDeparture).toContainText("450.000");
+  await expect(newDeparture).toContainText("Còn 8 chỗ");
+  await newDeparture.getByRole("button", { name: /Sửa lịch/ }).click();
+  const editDeparture = ui.getByRole("dialog", {
+    name: "Chỉnh sửa lịch khởi hành",
+  });
+  await editDeparture.getByLabel("Mở bán lịch này", { exact: true }).uncheck();
+  await editDeparture
+    .getByRole("button", { name: "Lưu thay đổi", exact: true })
+    .click();
+  await expect(newDeparture).toContainText("Đóng bán");
+  await newDeparture.getByRole("button", { name: /Sửa lịch/ }).click();
+  await editDeparture.getByLabel("Mở bán lịch này", { exact: true }).check();
+  await editDeparture
+    .getByRole("button", { name: "Lưu thay đổi", exact: true })
+    .click();
+  await expect(newDeparture).toContainText("Đang mở bán");
+  await create("departures", {
+    product_id: tour.id,
+    date: "2099-12-11",
+    supply_verified: true,
+    active: true,
+  });
+  await ui.setViewportSize({ width: 390, height: 844 });
+  assert.equal(
+    await ui.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+    false,
+  );
+  await ui.setViewportSize({ width: 1440, height: 1000 });
+  await ui.goto(
+    baseURL +
+      "/tour-hang-ngay?date=2099-12-10&q=" +
+      encodeURIComponent(tour.title),
+  );
+  await ui
+    .locator(`[data-service-id="${tour.id}"]`)
+    .getByRole("button", { name: "Đặt tour", exact: true })
+    .click();
+  const tourDialog = ui.getByRole("dialog");
+  await expect(tourDialog).toContainText("450.000");
+  await tourDialog.locator('select[name="date"]').selectOption("2099-12-11");
+  await expect(tourDialog).toContainText("250.000");
 
   for (const [path, label] of [
     ["bai-viet", "Blog & Tin tức"],
+    ["bai-viet/chuyen-muc", "Chuyên mục bài viết"],
+    ["khach-san/loai-phong", "Loại phòng"],
+    ["xe-dua-don", "Bảng giá xe"],
+    ["diem-den", "Điểm đến"],
     ["tour/lich-khoi-hanh", "Lịch khởi hành tour"],
     ["xe-dua-don/tuyen-xe", "Tuyến xe"],
-    ["e-visa", "E-Visa"],
+    ["fast-track", "Fast-track"],
     ["khach-hang", "Khách hàng"],
     ["doi-tac", "Đối tác & Tài xế"],
     ["lien-he", "Liên hệ & Hỗ trợ"],
@@ -660,27 +1259,35 @@ try {
   ]) {
     await ui.goto(baseURL + "/admin/" + path);
     await expect(ui.getByRole("heading", { level: 1 })).toHaveText(label);
-    if (path !== "lien-he")
+    if (path !== "lien-he") {
+      await ui.locator(`main a[href="/admin/${path}/them-moi"]`).click();
+      await expect(ui).toHaveURL(baseURL + "/admin/" + path + "/them-moi");
+      await expect(ui.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(ui.getByRole("dialog")).toHaveCount(0);
       await expect(
-        ui.getByRole("button", {
-          name: path === "bai-viet" ? "Viết bài mới" : "Thêm mới",
-          exact: true,
-        }),
-      ).toBeEnabled();
+        ui.getByRole("link", { name: "Quay lại danh sách" }),
+      ).toHaveAttribute("href", "/admin/" + path);
+    }
   }
   await expect(
     nav.getByRole("link", { name: "Fast-track", exact: true }),
+  ).toBeVisible();
+  await expect(
+    nav.getByRole("link", { name: "E-Visa", exact: true }),
   ).toHaveCount(0);
-  assert.equal(
-    (await ui.request.get(baseURL + "/admin/fast-track")).status(),
-    404,
-  );
+  const retiredAdminPage = await ui.request.get(baseURL + "/admin/e-visa", {
+    maxRedirects: 0,
+  });
+  assert.equal(retiredAdminPage.status(), 307);
+  assert.equal(retiredAdminPage.headers().location, "/admin/fast-track");
   const records = await call(admin, "GET", "/api/admin/requests");
-  assert.ok(records.data.some((row) => row.id === visa.id));
-  assert.ok(records.data.every((row) => row.kind === "evisa"));
-  await ui.goto(baseURL + "/admin/e-visa");
+  assert.ok(records.data.some((row) => row.id === fastTrack.id));
+  assert.ok(records.data.every((row) => row.kind === "fast-track"));
+  await ui.goto(baseURL + "/admin/fast-track");
   const requestRow = ui.getByRole("row").filter({ hasText: tag });
   await expect(requestRow).toHaveCount(1);
+  await expect(requestRow).toContainText("Đã xác nhận");
+  await expect(requestRow).toContainText("01/12/2099");
   await requestRow.getByRole("button", { name: "Xử lý" }).click();
   await expect(ui.getByRole("dialog")).toBeVisible();
   await expect(
@@ -688,12 +1295,12 @@ try {
   ).toHaveCount(0);
   await ui.keyboard.press("Escape");
   await ui.goto(baseURL + "/admin/ban-dich");
-  const createTranslation = ui.getByRole("button", {
+  const createTranslation = ui.getByRole("link", {
     name: "Thêm mới",
     exact: true,
   });
   await createTranslation.click();
-  const translationForm = ui.getByRole("dialog");
+  const translationForm = ui.locator("main form");
   await translationForm
     .getByLabel("Cần dịch", { exact: true })
     .selectOption("product");
@@ -719,18 +1326,18 @@ try {
       .click(),
   ]);
   assert.equal(savedTranslation.status(), 201);
-  (created.translations ??= []).push((await savedTranslation.json()).data.id);
+  const savedTranslationData = (await savedTranslation.json()).data;
+  (created.translations ??= []).push(savedTranslationData.id);
+  assert.equal(savedTranslationData.value.title, translatedTitle);
   await expect(translationForm).toHaveCount(0);
   const locale = await request.newContext({ baseURL });
   try {
     await call(locale, "POST", "/api/locale", { locale: "ru" });
-    assert.ok(
-      (
-        await (
-          await locale.get("/khach-san?destination=" + destination.id)
-        ).text()
-      ).includes(translatedTitle),
-    );
+    const russianListing = await (
+      await locale.get("/khach-san?destination=" + destination.id)
+    ).text();
+    assert.ok(russianListing.includes(published.title));
+    assert.ok(!russianListing.includes(translatedTitle));
   } finally {
     await locale.dispose();
   }
@@ -755,19 +1362,19 @@ try {
   await ui.setViewportSize({ width: 1440, height: 1000 });
 
   await nav.getByRole("link", { name: "Đặt chỗ", exact: true }).click();
-  await ui
-    .getByRole("button", { name: "Tạo đơn thủ công", exact: true })
-    .click();
-  const manual = ui.getByRole("dialog");
+  await ui.getByRole("link", { name: "Tạo đơn thủ công", exact: true }).click();
+  const manual = ui.getByRole("main");
   await manual.getByLabel("Dịch vụ", { exact: true }).click();
   await manual.getByRole("option", { name: tour.title }).click();
   await manual.getByLabel("Họ và tên").fill(`Thủ công ${tag}`);
   await manual.getByLabel("Số điện thoại").fill(phone);
-  await manual.getByLabel("Ngày sử dụng").fill("2099-12-01");
+  await manual.locator('select[name="date"]').selectOption("2099-12-10");
+  await expect(manual).toContainText("450.000");
   await manual
     .getByRole("button", { name: "Tạo đơn đặt chỗ", exact: true })
     .click();
-  await expect(manual).toHaveCount(0);
+  await expect(manual.getByRole("status")).toContainText("Đã tạo đơn");
+  await ui.getByRole("link", { name: "Quay lại danh sách" }).click();
   await ui.getByLabel("Tìm dữ liệu").fill(`Thủ công ${tag}`);
   await ui.getByRole("button", { name: "Lọc đơn", exact: true }).click();
   await ui
@@ -794,10 +1401,74 @@ try {
       .filter({ has: ui.getByRole("cell", { name: tag, exact: true }) })
       .getByRole("cell", { name: "Đã đăng", exact: true }),
   ).toBeVisible();
-  await ui.getByRole("button", { name: "Viết bài mới", exact: true }).click();
-  await expect(ui.getByRole("dialog")).toBeVisible();
+  await ui.getByRole("link", { name: "Viết bài mới", exact: true }).click();
+  await expect(ui).toHaveURL(/\/admin\/bai-viet\/them-moi$/);
+  await ui.reload();
+  await expect(ui.getByRole("dialog")).toHaveCount(0);
+  const writerTitle = "Đi biển " + tag;
+  const writerSlug = "di-bien-" + tag;
+  await ui.getByLabel("Tiêu đề", { exact: true }).fill(writerTitle);
+  await expect(ui.getByLabel("Đường dẫn", { exact: true })).toHaveValue(
+    writerSlug,
+  );
+  const bodyEditor = ui.getByRole("textbox", { name: "Nội dung bài viết" });
+  await bodyEditor.fill("Lịch trình");
+  await ui.getByLabel("Kiểu đoạn văn").selectOption("2");
+  await bodyEditor.press("End");
+  await bodyEditor.press("Enter");
+  await ui.getByRole("button", { name: "In đậm", exact: true }).click();
+  await ui.keyboard.insertText("Buổi sáng");
+  await expect(bodyEditor.locator("strong")).toHaveText("Buổi sáng");
+  await ui.getByRole("button", { name: "Chèn liên kết", exact: true }).click();
+  await ui.getByLabel("Văn bản liên kết").fill("Xem tour");
+  await ui.getByLabel("Địa chỉ liên kết").fill("/tour-hang-ngay");
+  await ui.getByRole("button", { name: "Chèn vào bài" }).click();
+  await ui.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    ui.getByRole("button", { name: "Xem trước", exact: true }),
+  ).toBeVisible();
+  assert.ok(
+    await ui.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
   await ui.getByRole("button", { name: "Xem trước", exact: true }).click();
-  await ui.keyboard.press("Escape");
+  await expect(ui.locator(".ad-writing-preview h2")).toHaveText("Lịch trình");
+  await expect(ui.locator(".ad-writing-preview strong")).toHaveText(
+    "Buổi sáng",
+  );
+  await ui.setViewportSize({ width: 1440, height: 900 });
+  const savedDraft = ui.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/admin/articles") &&
+      r.request().method() === "POST",
+  );
+  await ui.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
+  const savedArticle = (await (await savedDraft).json()).data;
+  created.articles.push(savedArticle.id);
+  assert.equal(savedArticle.status, "draft");
+  assert.equal((await anonymous.get("/blog/" + writerSlug)).status(), 404);
+  const writerRow = ui
+    .getByRole("row")
+    .filter({ has: ui.getByRole("cell", { name: writerTitle, exact: true }) });
+  await writerRow.getByRole("button", { name: "Sửa", exact: true }).click();
+  await expect(bodyEditor.locator("strong")).toHaveText("Buổi sáng");
+  await ui
+    .getByRole("dialog")
+    .getByLabel("Trạng thái", { exact: true })
+    .click();
+  await ui.getByRole("option", { name: "Đã đăng", exact: true }).click();
+  await ui
+    .getByRole("dialog")
+    .getByRole("button", { name: "Lưu thay đổi" })
+    .click();
+  await expect(writerRow).toContainText("Đã đăng");
+  const articleTab = await ui.context().newPage();
+  await articleTab.goto(baseURL + "/blog/" + writerSlug);
+  await expect(articleTab.locator("article h2")).toHaveText("Lịch trình");
+  await expect(articleTab.locator("article strong")).toHaveText("Buổi sáng");
+  await expect(
+    articleTab.getByRole("link", { name: "Xem tour", exact: true }),
+  ).toHaveAttribute("href", "/tour-hang-ngay");
+  await articleTab.close();
   await fs.mkdir("test-results/modules", { recursive: true });
   await ui.screenshot({ path: "test-results/modules/admin-blog.png" });
   assert.equal(
@@ -812,7 +1483,7 @@ try {
     for (const path of [
       "/khach-san?q=Bãi%20Dài",
       "/blog",
-      "/e-visa",
+      "/fast-track",
       "/lien-he",
       "/tra-cuu",
       "/blog/" + article.slug,
@@ -896,39 +1567,46 @@ try {
     .getByRole("link", { name: "Blog" })
     .click();
   await expect(ui).toHaveURL(/\/blog$/);
-  await ui.goto(baseURL + "/e-visa");
-  await ui.screenshot({ path: "test-results/modules/e-visa-mobile.png" });
+  await ui.goto(baseURL + "/fast-track");
+  await ui.screenshot({ path: "test-results/modules/fast-track-mobile.png" });
   await ui
-    .getByRole("link", { name: "Gửi yêu cầu tư vấn", exact: true })
+    .getByRole("link", { name: "Nhận báo giá", exact: true })
     .click();
-  await expect(ui).toHaveURL(/#yeu-cau-e-visa$/);
-  const visaForm = ui.locator("#yeu-cau-e-visa form");
-  await visaForm.getByLabel("Họ và tên").fill(tag + " visa");
-  await visaForm.getByLabel("Điện thoại").fill(phone);
-  await visaForm.getByLabel("Email").fill("visa-qa@example.test");
-  await visaForm
+  await expect(ui).toHaveURL(/#yeu-cau-fast-track$/);
+  const fastTrackForm = ui.locator("#yeu-cau-fast-track form");
+  await fastTrackForm.getByLabel("Họ và tên").fill(tag + " fast-track");
+  await fastTrackForm.getByLabel("Điện thoại").fill(phone);
+  await fastTrackForm.getByLabel("Email").fill("fast-track-qa@example.test");
+  await fastTrackForm
     .getByLabel("Ngày giờ đến (giờ Việt Nam)")
     .fill("2099-12-01T10:00");
-  await visaForm.getByLabel("Sân bay đến").fill("Cam Ranh");
-  await visaForm.getByLabel("Quốc tịch").fill("Hàn Quốc");
-  const [visaResponse] = await Promise.all([
+  await fastTrackForm.getByLabel("Sân bay đến").fill("Cam Ranh");
+  await fastTrackForm.getByLabel("Quốc tịch").fill("Hàn Quốc");
+  const [fastTrackResponse] = await Promise.all([
     ui.waitForResponse(
       (response) =>
         response.url().endsWith("/api/requests") &&
         response.request().method() === "POST",
     ),
-    visaForm.getByRole("button", { name: "Gửi yêu cầu", exact: true }).click(),
+    fastTrackForm
+      .getByRole("button", { name: "Gửi yêu cầu", exact: true })
+      .click(),
   ]);
-  assert.equal(visaResponse.status(), 201);
-  const visaRequest = await visaResponse.json();
-  created.requests.push(visaRequest.id);
-  await expect(visaForm.getByRole("status")).toContainText(visaRequest.id);
-  const storedVisa = (
+  assert.equal(fastTrackResponse.status(), 201);
+  const fastTrackRequest = await fastTrackResponse.json();
+  created.requests.push(fastTrackRequest.id);
+  await expect(fastTrackForm.getByRole("status")).toContainText(
+    fastTrackRequest.id,
+  );
+  const storedFastTrack = (
     await db.query("SELECT kind,airport FROM service_requests WHERE id=$1", [
-      visaRequest.id,
+      fastTrackRequest.id,
     ])
   ).rows[0];
-  assert.deepEqual(storedVisa, { kind: "evisa", airport: "Cam Ranh" });
+  assert.deepEqual(storedFastTrack, {
+    kind: "fast-track",
+    airport: "Cam Ranh",
+  });
   await ui.goto(baseURL + "/tra-cuu");
   await ui.getByLabel("Mã booking", { exact: true }).fill(booking.id);
   await ui.getByLabel("Số điện thoại đã đặt", { exact: true }).fill(phone);

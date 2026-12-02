@@ -4,11 +4,11 @@ import type { Locale } from "@/lib/locale";
 import type { Product } from "@/lib/types";
 import {
   publicProductFields,
-  publicProductPrice,
   publicProductWhere,
   publicRouteDestinations,
 } from "./product-visibility";
 import { normalizeSearch } from "./search";
+import { tourBookedGuests } from "./tour-availability";
 import {
   homeHotelTerms,
   homeProductLimits,
@@ -17,8 +17,8 @@ import {
 
 const sortOrders = {
   recommended: "p.position,p.id",
-  price: `${publicProductPrice} NULLS LAST,p.id`,
-  "price-desc": `${publicProductPrice} DESC NULLS LAST,p.id`,
+  price: "price NULLS LAST,p.id",
+  "price-desc": "price DESC NULLS LAST,p.id",
   rating: "p.position,p.id",
 } as const;
 
@@ -38,7 +38,7 @@ export async function listHomeProducts(locale: Locale) {
     `SELECT card.*
      FROM unnest($2::text[], $3::int[]) AS section(type, size)
      CROSS JOIN LATERAL (
-       SELECT ${publicProductFields},p.featured
+       SELECT ${publicProductFields()},p.featured
        FROM products p LEFT JOIN translations t
          ON t.entity='product' AND t.entity_key=p.id AND t.locale=$1
        WHERE p.type=section.type AND p.active AND p.supply_verified
@@ -125,10 +125,13 @@ export async function listPublicProducts({
       `${categorySearch} LIKE ANY(${bind(homeHotelTerms[homeHotelFilter].map(pattern))}::text[])`,
     );
   }
-  if (date) {
-    where.push(`(p.type<>'tour' OR NOT EXISTS (SELECT 1 FROM departures d WHERE d.product_id=p.id AND d.active AND d.supply_verified)
-      OR EXISTS (SELECT 1 FROM departures d WHERE d.product_id=p.id AND d.active AND d.supply_verified AND d.date=${bind(date)}::date))`);
-  }
+  const departureJoin = date
+    ? `LEFT JOIN departures d ON p.type='tour' AND d.product_id=p.id AND d.supply_verified AND d.date=${bind(date)}::date`
+    : "";
+  if (date)
+    where.push(`(p.type<>'tour'
+      OR (d.id IS NULL AND NOT EXISTS (SELECT 1 FROM departures other WHERE other.product_id=p.id AND other.supply_verified))
+      OR (d.active AND (d.capacity IS NULL OR d.capacity-${tourBookedGuests}>=${bind(guests ?? 1)})))`);
   if (guests) {
     const capacity = bind(guests);
     where.push(`(p.type<>'hotel' OR NOT EXISTS (SELECT 1 FROM rooms r WHERE r.product_id=p.id AND r.active AND r.supply_verified)
@@ -137,11 +140,15 @@ export async function listPublicProducts({
       WHERE v.code=split_part(p.id,'-',3) AND v.passenger_capacity>=${capacity}))`);
   }
 
+  const fields = date
+    ? publicProductFields("COALESCE(d.price_override,p.price)")
+    : publicProductFields();
   return (
     await db.query<Product>(
-      `SELECT ${publicProductFields},p.featured
+      `SELECT ${fields},p.featured
        FROM products p LEFT JOIN translations t
          ON t.entity='product' AND t.entity_key=p.id AND t.locale=$1
+       ${departureJoin}
        WHERE ${where.join(" AND ")}
        ORDER BY ${featuredFirst ? "p.featured DESC," : ""}${sortOrders[sort]} LIMIT ${bind(limit ?? null)} OFFSET ${bind(offset)}`,
       values,

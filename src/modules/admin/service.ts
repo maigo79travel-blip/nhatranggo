@@ -10,8 +10,13 @@ export async function listRecords(resource: string) {
   const definition = resources[resource];
   if (!definition) throw new AppError("Không tìm thấy module", 404);
   const columns =
-    resource === "users" ? "id,username,role,active,created_at" : resource === "inquiries" ? "id,kind,title,name,phone,departure_date::text,return_date::text,departure_time,return_time,guests,details,assignee,status,confirmed_total,availability_checked,needs_followup,admin_notes,created_at" : "*";
-  const requestScope = resource === "requests" ? " WHERE kind='evisa'" : "";
+    resource === "users"
+      ? "id,username,role,permissions,active,created_at"
+      : resource === "inquiries"
+        ? "id,kind,title,name,phone,departure_date::text,return_date::text,departure_time,return_time,guests,details,assignee,status,confirmed_total,availability_checked,needs_followup,admin_notes,created_at"
+        : "*";
+  const requestScope =
+    resource === "requests" ? " WHERE kind='fast-track'" : "";
   const order =
     resource === "articles"
       ? "updated_at DESC,id"
@@ -40,6 +45,12 @@ export async function saveRecord(
     await client.query("BEGIN");
     if (resource === "users") {
       await client.query("LOCK TABLE admin_users IN SHARE ROW EXCLUSIVE MODE");
+      const owner = await client.query(
+        "SELECT 1 FROM admin_users WHERE id=$1 AND active AND role='super_admin'",
+        [actor.id],
+      );
+      if (!owner.rowCount)
+        throw new AppError("Chỉ quản trị viên mới được phân quyền", 403);
       if (!recordId && !values.password)
         throw new AppError("Tài khoản mới cần mật khẩu từ 12 ký tự");
       if (
@@ -57,6 +68,7 @@ export async function saveRecord(
         if (count.rows[0].n < 1)
           throw new AppError("Phải giữ ít nhất một quản trị cao nhất");
       }
+      if (values.role !== "staff") values.permissions = [];
       if (values.password)
         values.password_hash = passwordHash(String(values.password));
       delete values.password;
@@ -127,11 +139,12 @@ export async function saveRecord(
           "Tuyến đã có bảng giá; hãy tạo tuyến mới khi đổi điểm đón trả",
         );
     }
-    if (resource === "rooms" || resource === "departures") {
-      const p = await client.query("SELECT type FROM products WHERE id=$1", [
-        values.product_id,
-      ]);
-      if (p.rows[0]?.type !== (resource === "rooms" ? "hotel" : "tour"))
+    if (resource === "rooms") {
+      const p = await client.query(
+        "SELECT type FROM products WHERE id=$1 FOR SHARE",
+        [values.product_id],
+      );
+      if (p.rows[0]?.type !== "hotel")
         throw new AppError("Loại dịch vụ không phù hợp");
     }
     const columns = Object.keys(values);
@@ -143,7 +156,7 @@ export async function saveRecord(
     let result;
     if (recordId)
       result = await client.query(
-        `UPDATE ${definition.table} SET ${columns.map((key, index) => `${key}=$${index + 1}`).join(",")}${["articles", "information_pages"].includes(definition.table) ? ",updated_at=now()" : ""} WHERE id=$${columns.length + 1}${resource === "requests" ? " AND kind='evisa'" : ""} RETURNING *`,
+        `UPDATE ${definition.table} SET ${columns.map((key, index) => `${key}=$${index + 1}`).join(",")}${["articles", "information_pages"].includes(definition.table) ? ",updated_at=now()" : ""} WHERE id=$${columns.length + 1}${resource === "requests" ? " AND kind='fast-track'" : ""} RETURNING *`,
         [...params, recordId],
       );
     else

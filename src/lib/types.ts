@@ -1,4 +1,5 @@
 import type { Locale } from "./locale";
+import type { StaffSection } from "@/modules/admin/staff-permissions";
 import type { Messages } from "./i18n/types";
 
 export type ContentEntry = {
@@ -80,7 +81,8 @@ export type Booking = {
 export type AdminUser = {
   id: string;
   username: string;
-  role: "super_admin" | "booking" | "editor";
+  role: "super_admin" | "booking" | "editor" | "staff";
+  permissions: StaffSection[];
 };
 
 export type AdminOverviewData = {

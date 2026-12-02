@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import type { BookingDraft } from "@/modules/travel/search";
+import type { TourDeparture } from "@/modules/travel/tour-departure-types";
 import { nextDate } from "@/modules/travel/search";
 import type { Product } from "@/lib/types";
-import { formatMoney } from "@/lib/i18n/format";
+import { formatMoney, intlLocaleFor } from "@/lib/i18n/format";
 import { useSiteData, useT } from "@/components/content";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { RequestReceipt } from "@/modules/support/request-receipt";
@@ -57,22 +58,36 @@ export function BookingDialogContent({
       price: number | null;
       capacity: number;
     }[];
-    departures: { date: string }[];
+    departures: TourDeparture[];
+    tourScheduled?: boolean;
+    basePrice?: number | null;
     maxGuests?: number;
   }>({ rooms: [], departures: [] });
   const [loading, setLoading] = useState(initialValues.maxGuests == null);
   const [detailError, setDetailError] = useState("");
+  const [detailsRevision, setDetailsRevision] = useState(0);
   const rooms = submitBooking === submitPublicBooking ? details.rooms : details.rooms.filter((item) => item.price != null);
   const room = rooms.find((item) => item.id === roomId);
+  const departure = details.departures.find((item) => item.date === date);
+  const dateFormatter = new Intl.DateTimeFormat(intlLocaleFor(locale), {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  const scheduled = Boolean(details.tourScheduled);
   const maxGuests =
-    initialValues.maxGuests ?? details.maxGuests ?? room?.capacity;
+    initialValues.maxGuests ??
+    room?.capacity ??
+    details.maxGuests ??
+    Math.min(departure?.remaining_seats ?? 100, 100);
   const route = product.id.split("-")[1];
   const direction = transferRoutes.find((item) => item.code === route);
   const reverse = direction ? direction.dropoff + "_" + direction.pickup : route;
   const outbound = product.price == null ? null : transferLegPrice(route, product.price, pickupTime);
   const inbound = roundTrip && transferLegPrice(reverse, initialValues.returnPrice!, inboundTime);
-  const referencePrice = product.type === "transfer" && outbound ? outbound.total + (inbound ? inbound.total : 0) :
-    (room ? room.price : product.price);
+  const basePrice = details.basePrice === undefined ? product.price : details.basePrice;
+  const referencePrice = product.type === "transfer" && outbound
+    ? outbound.total + (inbound ? inbound.total : 0)
+    : room ? room.price : departure?.price_override ?? basePrice;
   useEffect(() => {
     if (initialValues.maxGuests != null) return;
     const controller = new AbortController();
@@ -94,11 +109,11 @@ export function BookingDialogContent({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [product.id, initialValues.maxGuests]);
+  }, [product.id, initialValues.maxGuests, detailsRevision]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy || loading || detailError) return;
+    if (busy || loading || detailError || (scheduled && !departure)) return;
     setBusy(true);
     try {
       const values = Object.fromEntries(
@@ -110,6 +125,8 @@ export function BookingDialogContent({
       setSuccess(result.id);
     } catch (e) {
       onError((e as Error).message);
+      if (product.type === "tour")
+        setDetailsRevision((previous) => previous + 1);
     } finally {
       setBusy(false);
     }
@@ -193,25 +210,59 @@ export function BookingDialogContent({
             required
             pattern="(0|\+84)[0-9]{9,10}"
           />
-          {!!details.departures.length && (
-            <p className="text-body-md">
-              {t.booking.departures} {details.departures.map((d) => d.date).join(", ")}
+          {scheduled && !details.departures.length && (
+            <p className="text-error text-body-sm" role="status">
+              {t.errors.tourNoOpenDates}
             </p>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <DialogField
-              label={
-                product.type === "hotel" ? t.booking.checkIn : t.booking.useDate
-              }
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              name="date"
-              type="date"
-              required
-              min={new Date().toLocaleDateString("sv-SE", {
-                timeZone: "Asia/Ho_Chi_Minh",
-              })}
-            />
+            {scheduled ? (
+              <div className="min-w-0">
+                <label
+                  htmlFor="booking-departure-date"
+                  className="block text-body-sm"
+                >
+                  {t.booking.useDate}
+                </label>
+                <select
+                  id="booking-departure-date"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-border-default bg-white p-2 text-body-sm"
+                  name="date"
+                  value={departure?.date ?? ""}
+                  onChange={(event) => setDate(event.target.value)}
+                  required
+                  disabled={!details.departures.length}
+                >
+                  <option value="" disabled>
+                    {t.booking.selectDeparture}
+                  </option>
+                  {details.departures.map((item) => (
+                    <option key={item.id} value={item.date}>
+                      {dateFormatter.format(new Date(item.date))}
+                      {item.remaining_seats !== null
+                        ? ` · ${t.booking.tourSeatsLeft.replace("{count}", String(item.remaining_seats))}`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <DialogField
+                label={
+                  product.type === "hotel"
+                    ? t.booking.checkIn
+                    : t.booking.useDate
+                }
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                name="date"
+                type="date"
+                required
+                min={new Date().toLocaleDateString("sv-SE", {
+                  timeZone: "Asia/Ho_Chi_Minh",
+                })}
+              />
+            )}
             {product.type === "hotel" && (
               <DialogField
                 label={t.booking.checkOut}
@@ -239,7 +290,7 @@ export function BookingDialogContent({
                 defaultValue={initialValues.guests ?? 2}
                 required
                 min="1"
-                max={maxGuests ?? 100}
+                max={maxGuests}
               />
             </div>
           </div>
@@ -291,7 +342,12 @@ export function BookingDialogContent({
               : t.booking.adminHint}
           </p>
           <button
-            disabled={busy || loading || Boolean(detailError)}
+            disabled={
+              busy ||
+              loading ||
+              Boolean(detailError) ||
+              (scheduled && !departure)
+            }
             className="w-full py-3 rounded-xl bg-primary text-white font-bold disabled:opacity-50"
           >
             {busy

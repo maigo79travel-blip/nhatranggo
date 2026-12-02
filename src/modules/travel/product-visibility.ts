@@ -32,10 +32,11 @@ export const publicFareFrom = `
 export const publicFareWhere = `f.active AND p.active AND ${publicRouteWhere}`;
 
 // Public views never select internal relationships, timestamps or future columns.
-export const publicProductPrice = "CASE WHEN p.type='transfer' OR p.price_verified THEN p.price END";
+export const publicProductPrice = (price = "p.price") =>
+  `CASE WHEN p.type='transfer' OR p.price_verified THEN ${price} END`;
 
-export const publicProductFields = `
-  p.id,p.type,${publicProductPrice} AS price,p.image,0 AS rating,p.active,
+export const publicProductFields = (price = "p.price") => `
+  p.id,p.type,${publicProductPrice(price)} AS price,p.image,0 AS rating,p.active,
   p.position,p.collection_id,p.template_id,p.destination_id,
   concat_ws(' ',p.title,p.location,p.verified_details) AS search_text,
   CASE WHEN p.type='transfer' THEN COALESCE(t.value->>'title',p.title) ELSE p.title END AS title,

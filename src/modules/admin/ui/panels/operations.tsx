@@ -11,7 +11,8 @@ import { Icon } from "../primitives/admin-icon";
 import { OverviewPanel } from "./overview-panel";
 import { BookingEditor } from "./booking-editor";
 import { BookingsPanel } from "./bookings-panel";
-import { ManualBooking } from "./manual-booking";
+import Link from "next/link";
+import { adminCreateHref } from "../../routes";
 
 export function AdminOverview({
   canManageBookings,
@@ -71,7 +72,6 @@ export function AdminOverview({
 
 export function AdminBookings({ description }: { description?: string }) {
   const [selected, setSelected] = useState<Row | null>(null);
-  const [creating, setCreating] = useState(false);
   const [version, setVersion] = useState(0);
   const [saving, setSaving] = useState(false);
   const { notice, notify, clearNotice } = useAdminNotice();
@@ -94,16 +94,12 @@ export function AdminBookings({ description }: { description?: string }) {
   return (
     <>
       <AdminPageHeading title="Đặt chỗ" description={description}>
-        <button
-          type="button"
+        <Link
+          href={adminCreateHref("/admin/dat-cho")}
           className="ad-button ad-button-primary"
-          onClick={() => {
-            clearNotice();
-            setCreating(true);
-          }}
         >
           <Icon name="add" /> Tạo đơn thủ công
-        </button>
+        </Link>
       </AdminPageHeading>
       <BookingsPanel
         version={version}
@@ -126,21 +122,6 @@ export function AdminBookings({ description }: { description?: string }) {
         )}
         {selected && (
           <BookingEditor row={selected} busy={saving} onSave={save} />
-        )}
-      </EditorDrawer>
-      <EditorDrawer
-        open={creating}
-        title="Tạo đơn đặt chỗ thủ công"
-        onClose={() => setCreating(false)}
-      >
-        {creating && (
-          <ManualBooking
-            onSaved={(id) => {
-              setCreating(false);
-              setVersion((value) => value + 1);
-              notify(`Đã tạo đơn ${id}.`);
-            }}
-          />
         )}
       </EditorDrawer>
       {!(selected && notice?.error) && (

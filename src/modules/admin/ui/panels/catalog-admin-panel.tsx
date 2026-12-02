@@ -1,11 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { money, type Product } from "@/lib/types";
 import { normalizeSearch } from "@/modules/travel/search";
-import { CustomSelect } from "@/components/ui/custom-select";
-import type { ContentScope, ProductSection } from "../../routes";
-import { api, rowKey, typeLabels, type Row } from "../api";
+import {
+  adminCreateHref,
+  type ContentScope,
+  type ProductSection,
+} from "../../routes";
+import { api, rowKey, type Row } from "../api";
 import { ContentEditor, Field, ProductEditor, Save } from "../editors";
 import { AdminNotice, useAdminNotice } from "../primitives/admin-notice";
 import { AdminPageHeading } from "../primitives/admin-page-heading";
@@ -14,9 +18,10 @@ import { Icon } from "../primitives/admin-icon";
 import { Empty } from "../primitives/admin-empty";
 import { EditorDrawer } from "../primitives/editor-drawer";
 import { ResourceTable } from "./resource-table";
-import { FareCreate } from "./fare-create";
 
 type CatalogPage = {
+  listHref: string;
+  createTitle?: string;
   resource: "products" | "content" | "fares";
   title: string;
   description?: string;
@@ -45,6 +50,8 @@ const fareLabel = (route: unknown, row?: Row) =>
   String(row?.route_title || route);
 
 export function CatalogAdminPanel({
+  listHref,
+  createTitle,
   resource,
   title,
   description,
@@ -53,7 +60,6 @@ export function CatalogAdminPanel({
 }: CatalogPage) {
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState<Row | null>(null);
-  const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(1);
@@ -151,15 +157,7 @@ export function CatalogAdminPanel({
             ["attributes", "Ảnh và liên kết"],
             ["settings", "Cấu hình"],
           ];
-  const createLabel =
-    resource === "fares"
-      ? "Thêm mức giá"
-      : product === "hotel"
-        ? "Thêm khách sạn"
-        : product === "tour"
-          ? "Thêm tour"
-          : "Thêm combo";
-  const drawerNotice = notice?.error && (selected || creating);
+  const drawerNotice = notice?.error && selected;
   const open = (row: Row) => {
     clearNotice();
     setSelected(row);
@@ -168,19 +166,14 @@ export function CatalogAdminPanel({
   return (
     <>
       <AdminPageHeading title={title} description={description}>
-        {resource !== "content" && (
-          <button
-            type="button"
+        {createTitle && (
+          <Link
+            href={adminCreateHref(listHref)}
             className="ad-button ad-button-primary"
-            disabled={loading}
-            onClick={() => {
-              clearNotice();
-              setCreating(true);
-            }}
           >
             <Icon name="add" />
-            {createLabel}
-          </button>
+            {createTitle}
+          </Link>
         )}
       </AdminPageHeading>
       {resource === "fares" && <details className="ad-panel p-4">
@@ -194,7 +187,7 @@ export function CatalogAdminPanel({
         </ul>
       </details>}
       <section className="ad-panel" aria-busy={loading}>
-        <div className="ad-toolbar">
+        <div className="ad-toolbar ad-catalog-toolbar">
           <label className="ad-search">
             <Icon name="search" />
             <input
@@ -243,6 +236,7 @@ export function CatalogAdminPanel({
               section={resource}
               rows={visible}
               loading={loading}
+              tourCatalog={product === "tour"}
               onEdit={open}
               routeLabel={fareLabel}
             />
@@ -404,94 +398,6 @@ export function CatalogAdminPanel({
               </button>
             </form>
           ))}
-      </EditorDrawer>
-      <EditorDrawer
-        open={creating}
-        title={createLabel}
-        onClose={() => setCreating(false)}
-        busy={saving}
-      >
-        {drawerNotice && creating && (
-          <p className="ad-form-error" role="alert">
-            {notice.text}
-          </p>
-        )}
-        {creating && resource === "fares" && (
-          <FareCreate
-            onSaved={() => {
-              setCreating(false);
-              notify("Đã thêm mức giá xe.");
-              void load();
-            }}
-          />
-        )}
-        {creating && product && (
-          <form
-            className="ad-editor space-y-4"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const form = new FormData(event.currentTarget);
-              setSaving(true);
-              clearNotice();
-              try {
-                const { data } = await api("products", "POST", {
-                  title: form.get("title"),
-                  cloneId: form.get("cloneId") || undefined,
-                  type: product,
-                });
-                setRows((previous) => [data, ...previous]);
-                setCreating(false);
-                setQuery("");
-                setFilter("all");
-                setPage(1);
-                setSelected(data);
-                notify(
-                  "Đã tạo bản nháp. Bật hiển thị sau khi hoàn thiện thông tin.",
-                );
-              } catch (error) {
-                notify((error as Error).message, true);
-              } finally {
-                setSaving(false);
-              }
-            }}
-          >
-            <Field
-              label={`Tên ${typeLabels[product].toLowerCase()}`}
-              name="title"
-              required
-              minLength={2}
-              maxLength={300}
-            />
-            {rows.some((row) => row.template_id) && (
-              <label className="ad-field">
-                Sao chép từ dịch vụ có sẵn (tùy chọn)
-                <CustomSelect
-                  name="cloneId"
-                  ariaLabel="Sao chép từ dịch vụ có sẵn"
-                  searchable
-                  defaultValue=""
-                  buttonClassName="ad-input cursor-pointer"
-                  options={[
-                    { value: "", label: "Tạo mới" },
-                    ...rows
-                      .filter((row) => row.template_id)
-                      .map((row) => ({
-                        value: String(row.id),
-                        label: String(row.title),
-                      })),
-                  ]}
-                />
-              </label>
-            )}
-            <button
-              className="ad-button ad-button-primary"
-              type="submit"
-              disabled={saving}
-            >
-              {saving ? "Đang tạo…" : "Tạo bản nháp"}
-            </button>
-          </form>
-        )}
       </EditorDrawer>
       {!drawerNotice && <AdminNotice notice={notice} dismiss={clearNotice} />}
     </>
