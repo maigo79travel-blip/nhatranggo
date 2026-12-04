@@ -10,6 +10,7 @@ export type AdminTourDeparture = Omit<TourDeparture, "remaining_seats"> & {
   title: string;
   notes: string;
   active: boolean;
+  supply_verified: boolean;
   capacity: number | null;
   booked_guests: number;
   base_price: number;

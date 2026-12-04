@@ -1,4 +1,7 @@
+import { inquiryCopy } from "@/modules/support/inquiry-copy";
+import { EmptySearchMetric } from "./empty-search-metric";
 import {
+  requestSearchHref,
   serviceSearchHref,
   type ServiceSearchParams,
   type ServiceType,
@@ -17,6 +20,8 @@ import { PublicEmptyState, PublicIcon } from "@/components/site/public-ui";
 import { CatalogProvider } from "@/components/catalog";
 import { listPublicProducts } from "./public-products";
 import { ServiceCards } from "./catalog-list";
+import { TransferSearchResults } from "./transfer-search-results";
+import { hotelSearchChoices } from "./search-places";
 import { ServiceFilters } from "./service-filters";
 import { bookingDraft, vietnamToday } from "./search";
 import { TourCards } from "./tour-cards";
@@ -39,6 +44,10 @@ export async function ServiceSearchResults({
   );
   const draft = bookingDraft(params);
   const locale = await getPublicLocale();
+  if (type === "transfer" && (!params.q || params.pickup || params.dropoff))
+    return (
+      <TransferSearchResults locale={locale} params={params} draft={draft} />
+    );
   const t = getMessages(locale);
   const categories =
     type === "tour" ? tourCategories : type === "hotel" ? hotelCategories : {};
@@ -50,11 +59,14 @@ export async function ServiceSearchResults({
   const page =
     z.coerce.number().int().min(1).max(1000).safeParse(params.page).data ?? 1;
   const pageSize = 24;
-  const [rows, destinations] = await Promise.all([
+  const [rows, destinations, choices] = await Promise.all([
     listPublicProducts({
       locale,
       types: [type],
-      query: params.q,
+      productId: type === "hotel" ? params.productId : undefined,
+      area: type === "hotel" ? params.area : undefined,
+      query:
+        type === "hotel" && (params.productId || params.area) ? "" : params.q,
       categoryTerms,
       destination: destination.data,
       sort: sort.data,
@@ -64,6 +76,7 @@ export async function ServiceSearchResults({
       offset: (page - 1) * pageSize,
     }),
     getPublicDestinations(),
+    type === "hotel" ? hotelSearchChoices() : [],
   ]);
   const products = rows.slice(0, pageSize);
   const isTourCatalog = type === "tour" || type === "combo";
@@ -84,6 +97,7 @@ export async function ServiceSearchResults({
           key={filterKey}
           {...filterProps}
           type={type}
+          choices={choices}
           resetHref={serviceSearchHref(type)}
         />
       )}
@@ -112,9 +126,9 @@ export async function ServiceSearchResults({
                 )}
           </p>
         </div>
-        {isTourCatalog && <TourSortSelect type={type} params={params} />}
+        {isTourCatalog && products.some(p => p.price != null) && <TourSortSelect type={type} params={params} />}
       </div>
-      {(draft.date || draft.guests) && (
+      {(type === "hotel" || draft.date || draft.guests) && (
         <p className="text-sm text-on-surface-variant leading-relaxed mb-6 flex items-start gap-2">
           <PublicIcon name="info" className="text-lg shrink-0 mt-0.5" />
           {t.serviceSearch.draftNote}
@@ -142,7 +156,14 @@ export async function ServiceSearchResults({
       )}
       {!products.length && (
         <PublicEmptyState heading={t.common.emptySelect}>
+          <EmptySearchMetric type={type} />
           {t.serviceSearch.emptyHint}
+          <Link
+            className="public-primary-button mt-3"
+            href={requestSearchHref(type, params)}
+          >
+            {inquiryCopy[locale].title}
+          </Link>
         </PublicEmptyState>
       )}
     </PublicPage>

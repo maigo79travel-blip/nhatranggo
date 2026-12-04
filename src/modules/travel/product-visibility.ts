@@ -8,7 +8,7 @@ export const publicRouteDestinations =
 
 export const publicProductWhere = `
   p.active AND (
-    p.type <> 'transfer' OR EXISTS (
+    (p.type <> 'transfer' AND p.supply_verified) OR (p.type='transfer' AND EXISTS (
       SELECT 1
       FROM transfer_fares f
       JOIN transfer_routes r ON r.code=f.route
@@ -18,7 +18,7 @@ export const publicProductWhere = `
         AND f.active
         AND p.id='transfer-'||f.route||'-'||f.vehicle
         AND ${publicRouteWhere}
-    )
+    ))
   )
 `;
 
@@ -32,25 +32,15 @@ export const publicFareFrom = `
 export const publicFareWhere = `f.active AND p.active AND ${publicRouteWhere}`;
 
 // Public views never select internal relationships, timestamps or future columns.
-export const publicProductFields = (
-  price = "p.price",
-  originalPrice = "p.original_price",
-) => `
-  p.id,p.type,${price} AS price,p.image,p.rating,${originalPrice} AS original_price,p.active,
+export const publicProductPrice = (price = "p.price") =>
+  `CASE WHEN p.type='transfer' OR p.price_verified THEN ${price} END`;
+
+export const publicProductFields = (price = "p.price") => `
+  p.id,p.type,${publicProductPrice(price)} AS price,p.image,0 AS rating,p.active,
   p.position,p.collection_id,p.template_id,p.destination_id,
-  concat_ws(
-    ' ',
-    p.title,
-    p.location,
-    p.description,
-    (
-      SELECT string_agg(entry.value->>'value', ' ')
-      FROM jsonb_each(COALESCE(p.content, '{}'::jsonb)) AS entry
-      WHERE entry.value->>'kind' = 'text'
-    )
-  ) AS search_text,
-  COALESCE(t.value->>'title',p.title) AS title,
-  COALESCE(t.value->>'description',p.description) AS description,
-  COALESCE(t.value->>'location',p.location) AS location,
-  p.content || COALESCE(t.value->'content','{}'::jsonb) AS content
+  concat_ws(' ',p.title,p.location,p.verified_details) AS search_text,
+  CASE WHEN p.type='transfer' THEN COALESCE(t.value->>'title',p.title) ELSE p.title END AS title,
+  CASE WHEN p.type='transfer' THEN COALESCE(t.value->>'description',p.description) ELSE p.verified_details END AS description,
+  CASE WHEN p.type='transfer' THEN COALESCE(t.value->>'location',p.location) ELSE p.location END AS location,
+  '{}'::jsonb AS content
 `;

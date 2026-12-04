@@ -104,19 +104,13 @@ export function ResourceTable({
                         </div>
                       </td>
                       <td>
-                        {row.original_price &&
-                        Number(row.original_price) > Number(row.price) ? (
-                          <small className="ad-old-price">
-                            {money(Number(row.original_price))}
-                          </small>
-                        ) : null}
                         <strong className="ad-price">
-                          {money(Number(row.price))}
+                          {row.price_verified ? money(Number(row.price)) : "Nhận báo giá"}
                         </strong>
                       </td>
                       <td>
-                        <Badge tone={row.active ? "green" : "neutral"}>
-                          {row.active ? "Đang hiển thị" : "Bản nháp / Ẩn"}
+                        <Badge tone={row.active && row.supply_verified ? "green" : "neutral"}>
+                          {!row.supply_verified ? "Chờ xác minh" : row.active ? "Đang hiển thị" : "Bản nháp / Ẩn"}
                         </Badge>
                       </td>
                       <td className="ad-cell-muted">
@@ -211,6 +205,9 @@ export function ResourceTable({
                             onClick={() => onEdit(row)}
                           >
                             {routeLabel(row.route, row)}
+                            {row.partner_cost == null && <small>Chờ xác minh đối tác</small>}
+                            {row.partner_cost != null && Number(row.price) < Number(row.partner_cost) && <small>Giá công khai thấp hơn giá nhận</small>}
+                            {row.captured_price != null && Number(row.price) !== Number(row.captured_price) && <small>Khác mức giá web khi đối chiếu</small>}
                           </button>
                         </div>
                       </td>

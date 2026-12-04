@@ -25,6 +25,9 @@ export const bookingSchema = z.object({
   returnDate: z.iso.date().optional(),
   departureTime: bookingTime.optional(),
   returnTime: bookingTime.optional(),
+  pickupAddress: z.string().trim().min(1).max(300).optional(),
+  dropoffAddress: z.string().trim().min(1).max(300).optional(),
+  bags: z.coerce.number().int().min(0).max(100).optional(),
   flightNumber: z
     .string()
     .trim()

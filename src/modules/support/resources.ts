@@ -2,6 +2,61 @@ import { z } from "zod";
 import type { ResourceDefinition } from "../admin/types";
 import { title, text, phone, status } from "@/lib/validation";
 export const supportResources: Record<string, ResourceDefinition> = {
+  inquiries: {
+    table: "travel_inquiries",
+    label: "Yêu cầu báo giá",
+    icon: "forum",
+    roles: ["booking"],
+    columns: ["title", "name", "assignee", "status", "created_at"],
+    schema: z
+      .object({
+        assignee: z.string().trim().max(120),
+        status,
+        confirmed_total: z.preprocess(
+          (v) => (v === "" || v == null ? null : Number(v)),
+          z.number().int().min(0).max(2000000000).nullable(),
+        ),
+        availability_checked: z.boolean(),
+        needs_followup: z.boolean(),
+        admin_notes: text,
+      })
+      .refine(
+        (v) =>
+          !["confirmed", "completed"].includes(v.status) ||
+          (v.assignee && v.availability_checked && v.confirmed_total != null),
+        "Cần người phụ trách, tổng giá và xác minh nguồn cung trước khi xác nhận.",
+      ),
+    fields: [
+      { name: "assignee", label: "Người phụ trách" },
+      {
+        name: "confirmed_total",
+        label: "Tổng giá đã thỏa thuận (đ)",
+        type: "number",
+      },
+      {
+        name: "availability_checked",
+        label: "Đã xác minh khả năng cung cấp",
+        type: "checkbox",
+      },
+      {
+        name: "needs_followup",
+        label: "Đã cần hỏi lại khách để bổ sung thông tin",
+        type: "checkbox",
+      },
+      {
+        name: "status",
+        label: "Trạng thái",
+        type: "select",
+        options: [
+          { value: "pending", label: "Đang xử lý" },
+          { value: "confirmed", label: "Đã xác nhận" },
+          { value: "completed", label: "Hoàn tất" },
+          { value: "cancelled", label: "Đã hủy" },
+        ],
+      },
+      { name: "admin_notes", label: "Ghi chú nội bộ", type: "textarea" },
+    ],
+  },
   requests: {
     table: "service_requests",
     label: "Fast-track",

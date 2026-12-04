@@ -12,13 +12,15 @@ export async function listRecords(resource: string) {
   const columns =
     resource === "users"
       ? "id,username,role,permissions,active,created_at"
-      : "*";
+      : resource === "inquiries"
+        ? "id,kind,title,name,phone,departure_date::text,return_date::text,departure_time,return_time,guests,details,assignee,status,confirmed_total,availability_checked,needs_followup,admin_notes,created_at"
+        : "*";
   const requestScope =
     resource === "requests" ? " WHERE kind='fast-track'" : "";
   const order =
     resource === "articles"
       ? "updated_at DESC,id"
-      : resource === "requests" || resource === "contacts"
+      : ["requests", "contacts", "inquiries"].includes(resource)
         ? "created_at DESC,id"
         : "id";
   return (
@@ -35,6 +37,7 @@ export async function saveRecord(
 ) {
   const definition = resources[resource];
   if (!definition) throw new AppError("Không tìm thấy module", 404);
+  if (resource === "inquiries" && !recordId) throw new AppError("Yêu cầu được tạo từ biểu mẫu tư vấn.");
   const values = definition.schema.parse(body) as Record<string, unknown>;
   if (recordId) z.uuid().parse(recordId);
   const client = await db.connect();
@@ -193,7 +196,7 @@ export async function removeRecord(
   z.uuid().parse(id);
   const definition = resources[resource];
   if (!definition) throw new AppError("Không tìm thấy module", 404);
-  if (resource === "requests")
+  if (resource === "requests" || resource === "inquiries")
     throw new AppError(
       "Yêu cầu dịch vụ phải giữ lịch sử; hãy chuyển trạng thái Đã hủy",
     );

@@ -79,6 +79,8 @@ export function bookingDraft(
     params.returnDate! > draft.date
   )
     draft.returnDate = params.returnDate;
+  if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(params.departureTime || ""))
+    draft.departureTime = params.departureTime;
   const guests = Number(params.guests);
   if (Number.isInteger(guests) && guests >= 1 && guests <= 100)
     draft.guests = guests;

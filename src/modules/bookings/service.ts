@@ -21,12 +21,15 @@ export async function createBooking(
     await client.query("BEGIN");
     const product = (
       await client.query(
-        `SELECT p.price,p.type FROM products p WHERE p.id=$1 AND ${publicProductWhere} FOR SHARE OF p`,
+        `SELECT p.price,p.price_verified,p.type FROM products p WHERE p.id=$1 AND ${publicProductWhere} FOR SHARE OF p`,
         [input.productId],
       )
     ).rows[0];
     if (!product) throw new AppError(t.errors.productNotFound, 404);
+    if (product.type !== "transfer" && !product.price_verified)
+      throw new AppError(t.common.requestQuote, 409);
     let price = product.price;
+    let transferQuote = null;
     let returnPrice: number | null = null;
     if (
       product.type === "hotel" &&
@@ -35,7 +38,7 @@ export async function createBooking(
       throw new AppError(t.errors.checkOutAfterCheckIn);
     if (
       product.type !== "transfer" &&
-      (input.departureTime || input.returnTime || input.flightNumber)
+      (input.departureTime || input.returnTime || input.flightNumber || input.pickupAddress || input.dropoffAddress || input.bags != null)
     )
       throw new AppError(t.errors.transferDetailsInvalid);
     if (
@@ -58,18 +61,21 @@ export async function createBooking(
       const offer = await getTransferFareForProduct(
         input.productId,
         roundTrip,
-        client,
+        client, input.departureTime, input.returnTime,
       );
       if (!offer) throw new AppError(t.errors.transferUnavailable, 404);
       if (input.guests > offer.maxGuests)
         throw new AppError(
           t.transfers.maxGuestsTemplate.replace(
-            "{count}",
+            "{n}",
             String(offer.maxGuests),
           ),
         );
       if (roundTrip && offer.returnPrice == null)
         throw new AppError(t.transfers.missingReturnFare);
+      if (!input.pickupAddress || !input.dropoffAddress || input.bags == null)
+        throw new AppError([t.transfers.pickupAddress, t.transfers.dropoffAddress, t.transfers.bags].join(" · "));
+      transferQuote = {basePrice: offer.basePrice, nightSurcharge: offer.nightSurcharge, returnBasePrice: offer.returnBasePrice, returnNightSurcharge: offer.returnNightSurcharge, total: offer.total};
       price = offer.price;
       returnPrice = offer.returnPrice;
     }
@@ -78,7 +84,7 @@ export async function createBooking(
         throw new AppError(t.errors.roomTypeInvalid);
       const room = (
         await client.query(
-          "SELECT price,capacity FROM rooms WHERE id=$1 AND product_id=$2 AND active=true FOR SHARE",
+          "SELECT price,capacity FROM rooms WHERE id=$1 AND product_id=$2 AND active AND supply_verified AND price_verified FOR SHARE",
           [input.roomId, input.productId],
         )
       ).rows[0];
@@ -88,7 +94,7 @@ export async function createBooking(
     }
     if (product.type === "hotel" && !input.roomId) {
       const rooms = await client.query(
-        "SELECT 1 FROM rooms WHERE product_id=$1 AND active LIMIT 1",
+        "SELECT 1 FROM rooms WHERE product_id=$1 AND active AND supply_verified LIMIT 1",
         [input.productId],
       );
       if (rooms.rowCount) throw new AppError(t.errors.roomRequired);
@@ -103,7 +109,7 @@ export async function createBooking(
         )) ?? price;
     const bookingId = randomUUID();
     await client.query(
-      "INSERT INTO bookings(id,product_id,customer_name,phone,departure_date,guests,unit_price,notes,return_date,departure_time,room_id,return_time,return_unit_price,flight_number) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
+      "INSERT INTO bookings(id,product_id,customer_name,phone,departure_date,guests,unit_price,notes,return_date,departure_time,room_id,return_time,return_unit_price,flight_number,transfer_quote,pickup_address,dropoff_address,bags) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)",
       [
         bookingId,
         input.productId,
@@ -118,7 +124,7 @@ export async function createBooking(
         input.roomId ?? null,
         input.returnTime ?? null,
         returnPrice,
-        input.flightNumber || null,
+        input.flightNumber || null, transferQuote, input.pickupAddress ?? null, input.dropoffAddress ?? null, input.bags ?? null,
       ],
     );
     await client.query(
@@ -152,7 +158,7 @@ export async function getBookingByIdAndPhone(
   phone: string,
 ): Promise<Booking | null> {
   const { rows } = await db.query(
-    "SELECT b.id,b.status,b.departure_date::text AS departure_date,b.return_date::text AS return_date,b.departure_time,b.return_time,b.return_unit_price,b.flight_number,b.guests,b.unit_price,b.notes,p.title FROM bookings b JOIN products p ON p.id=b.product_id WHERE b.id=$1 AND b.phone=$2",
+    "SELECT b.id,b.status,b.departure_date::text AS departure_date,b.return_date::text AS return_date,b.departure_time,b.return_time,b.return_unit_price,b.transfer_quote,CASE WHEN b.status IN ('confirmed','completed') THEN b.confirmed_total END AS confirmed_total,b.pickup_address,b.dropoff_address,b.bags,b.flight_number,b.guests,b.unit_price,b.notes,p.title FROM bookings b JOIN products p ON p.id=b.product_id WHERE b.id=$1 AND b.phone=$2",
     [id, phone],
   );
   return rows[0] || null;

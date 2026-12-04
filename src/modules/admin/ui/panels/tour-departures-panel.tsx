@@ -36,6 +36,7 @@ const statusOptions = [
 
 function departureStatus(row: AdminTourDeparture, today: string) {
   if (!row.active) return <Badge>Đóng bán</Badge>;
+  if (!row.supply_verified) return <Badge>Chờ xác minh</Badge>;
   if (row.date < today) return <Badge>Đã qua</Badge>;
   if (!row.product_active) return <Badge>Tour đang ẩn</Badge>;
   if (row.capacity !== null && row.booked_guests >= row.capacity)
@@ -220,6 +221,7 @@ export function TourDeparturesPanel({
                           <small>Không giới hạn</small>
                         ) : (
                           row.active &&
+                            row.supply_verified &&
                           row.product_active &&
                           row.date >= today && (
                             <small>

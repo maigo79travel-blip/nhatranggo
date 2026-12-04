@@ -2,6 +2,7 @@ import type { Messages } from "./types";
 
 export const messagesVi: Messages = {
   common: {
+    requestQuote: "Nhận báo giá",
     searchPlaceholder: "Tìm kiếm…",
     emptySelect: "Không tìm thấy kết quả",
     close: "Đóng",
@@ -37,12 +38,16 @@ export const messagesVi: Messages = {
   footer: {
     servicesTitle: "Dịch vụ",
     aboutTitle: "Về chúng tôi",
-    contactTitle: "Liên hệ",
+    supportTitle: "Hỗ trợ & Thông tin",
+    contactTitle: "Liên hệ trực tiếp",
     hotlinePrefix: "Hotline hỗ trợ:",
+    internationalPrefix: "Quốc tế:",
     services: {
       hotels: "Khách sạn",
-      tours: "Tour du lịch",
+      tours: "Tour hằng ngày",
       transfers: "Xe đưa đón",
+      evisa: "E-Visa",
+      fastTrack: "Fast-track sân bay",
       combos: "Combo du lịch",
       deals: "Ưu đãi & khuyến mãi",
     },
@@ -165,7 +170,7 @@ export const messagesVi: Messages = {
       "zero-deposit": "Thanh toán linh hoạt / Giữ chỗ 0đ",
     },
     perNight: "/đêm",
-    viewRoomsBook: "Xem phòng & Đặt ngay",
+    viewRoomsBook: "Hỏi phòng trống",
     ratingAriaPrefix: "Điểm đánh giá",
     ratingAriaOutOf: "trên 5",
     maxPriceLabel: "Mức giá tối đa mỗi đêm",
@@ -279,8 +284,8 @@ export const messagesVi: Messages = {
     searchSubmit: "Tra cứu giá & Đặt xe ngay",
     fleetLabel: "Dòng xe phục vụ",
     suggestedRoute: "Tuyến đề xuất",
-    roundTripNote: "Giá một chiều · Lượt về sẽ được tư vấn",
-    oneWayNote: "Giá trọn gói một chiều",
+    roundTripNote: "Tổng hai chiều",
+    oneWayNote: "Giá một chiều",
     contactForQuote: "Tuyến này cần liên hệ để báo giá.",
     quickZalo: "Đặt nhanh qua Zalo",
     airportPriceLabel: "Giá tuyến sân bay",
@@ -290,8 +295,17 @@ export const messagesVi: Messages = {
     bookCol: "Đặt xe",
     bookBtn: "Đặt xe",
     contactBtn: "Liên hệ",
-    fareNote:
-      "Giá bao gồm cầu đường và phí vào cổng sân bay. Đón/tiễn từ 21:00 đến 06:00 phụ thu 50.000đ/xe/chiều.",
+    baseFare: "Giá cơ bản",
+    nightFee: "Phụ thu đêm",
+    pickupAddress: "Địa chỉ đón cụ thể",
+    dropoffAddress: "Địa chỉ trả cụ thể",
+    bags: "Số kiện hành lý",
+    airportTerms: "Đã gồm VAT, phí sân bay và cầu đường. Miễn phí chờ. Điểm dừng thêm theo thỏa thuận.",
+    localTerms: "Đã gồm VAT và cầu đường. Vé tham quan tính riêng.",
+    intercityTerms: "Đã gồm phí sân bay và cầu đường. Chưa gồm VAT.",
+    unverifiedTerms: "Điều hành sẽ xác nhận giá và điều kiện trước khi chốt.",
+    nightTerms: "21:00–05:59 cộng 50.000đ mỗi xe, mỗi chiều.",
+    fareNote: "Giá tham khảo mỗi xe, mỗi chiều. Điều hành xác nhận trước khi chốt.",
     fareUpdateLink: "Cập nhật bảng giá",
     vehicles: {
       "4cho": {
@@ -322,12 +336,12 @@ export const messagesVi: Messages = {
     routeGroupAria: "Nhóm tuyến đường",
     fareTableAria: "Bảng giá xe theo lộ trình",
     fareAccent: "& Liên Tỉnh Niêm Yết",
-    fareDescTemplate: "Bảng giá bán lẻ đề xuất {brand}, tính theo chặng và loại xe.",
+    fareDescTemplate: "Giá công khai của {brand} theo chặng và loại xe.",
     scrollHint: "Cuộn ngang để xem giá từng loại xe.",
     routes: {
       airport: { label: "Đưa đón Sân bay Cam Ranh", tableLabel: "Xe đưa đón Sân bay" },
       intercity: { label: "Xe Liên Tỉnh (Đà Lạt – Phú Yên)", tableLabel: "Xe Liên Tỉnh (Đà Lạt – Phú Yên)" },
-      local: { label: "Thuê xe theo ngày / City Tour", tableLabel: "Thuê xe theo ngày / City Tour" },
+      local: { label: "Trong tỉnh Khánh Hòa", tableLabel: "Trong tỉnh Khánh Hòa" },
     },
     benefits: {
       airportTitle: "Đón xe sân bay\nnhanh chóng – tiện lợi",

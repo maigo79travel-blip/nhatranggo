@@ -1,31 +1,17 @@
 import Link from "next/link";
 import { getCurrentMessages } from "@/lib/i18n";
 import { CatalogCard, ProductField } from "@/components/catalog";
-import { PriceStack, ProductDiscount } from "@/components/price-stack";
+import { PriceStack } from "@/components/price-stack";
 import type { Product } from "@/lib/types";
 import {
-  serviceRoutes,
   serviceSearchHref,
 } from "@/modules/travel/service-routes";
-import { HomeHeading, HomeSectionLink } from "./home-heading";
+import { HomeSectionLink } from "./home-heading";
 import { HomeCardRating } from "./home-card-rating";
 
 export async function HomeFlashDeals({ products }: { products: Product[] }) {
   const t = await getCurrentMessages();
   const combos = products.filter((product) => product.type === "combo");
-  const offers = [
-    {
-      type: "hotel",
-      title: t.home.offerHotelTitle,
-      action: t.home.offerHotelAction,
-    },
-    {
-      type: "tour",
-      title: t.home.offerTourTitle,
-      action: t.home.offerTourAction,
-    },
-  ] as const;
-
   return (
     <section
       id="combo"
@@ -47,11 +33,12 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
 
       {!!combos.length && (
         <>
-          <HomeHeading contentKey="home.text-080">
+          <div className="home-heading mb-6 flex items-center justify-between">
+            <h2 className="text-2xl font-bold">{t.home.tabs.combo}</h2>
             <HomeSectionLink href={serviceSearchHref("combo")}>
-              {t.home.viewAllDeals}
+              {t.common.viewMore}
             </HomeSectionLink>
-          </HomeHeading>
+          </div>
           <div className="rounded-[28px] bg-gradient-to-b from-primary via-primary via-30% to-brand-light p-4 sm:p-6 lg:p-[30px]">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
               {combos.map((product) => (
@@ -69,10 +56,6 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
                       alt=""
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
-                    />
-                    <ProductDiscount
-                      productId={product.id}
-                      className="absolute top-3 left-4 rounded-full bg-promo-highlight px-4 py-2 text-xs font-extrabold"
                     />
                   </div>
                   <div className="flex flex-1 flex-col gap-3 p-4 lg:px-5">
@@ -97,7 +80,7 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
                         />
                       </PriceStack>
                       <button type="button" className="home-booking-button">
-                        {t.home.bookCombo}
+                        {product.price == null ? t.common.requestQuote : t.home.bookCombo}
                       </button>
                     </div>
                   </div>
@@ -108,44 +91,6 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
         </>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2">
-        {offers.map(({ type, title, action }) => {
-          const product = products.find((item) => item.type === type);
-          if (!product) return null;
-          return (
-            <Link
-              key={type}
-              href={serviceRoutes[type]}
-              className="group relative isolate flex min-h-[148px] flex-col items-start justify-between overflow-hidden rounded-[22px] bg-on-surface p-5 text-white sm:p-7 lg:min-h-[199px]"
-            >
-              <ProductField
-                id={product.id}
-                field="image"
-                tag="img"
-                alt=""
-                loading="lazy"
-                className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 -z-10 bg-gradient-to-r from-on-surface/95 via-on-surface/50 to-on-surface/5"
-              />
-              <h3 className="max-w-[17ch] text-xl font-extrabold leading-snug">
-                {title}
-              </h3>
-              <span className="text-sm font-bold">{action}</span>
-              <span
-                className="absolute right-5 bottom-5 grid h-11 w-11 place-items-center rounded-full bg-white text-on-surface sm:right-7 sm:bottom-7"
-                aria-hidden="true"
-              >
-                <span className="material-symbols-outlined text-[20px]">
-                  arrow_forward
-                </span>
-              </span>
-            </Link>
-          );
-        })}
-      </div>
     </section>
   );
 }

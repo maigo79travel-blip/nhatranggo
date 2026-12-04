@@ -67,7 +67,7 @@ export function HomeTours() {
                     />
                   </PriceStack>
                   <button type="button" className="home-booking-button">
-                    {t.home.bookTour}
+                    {tour.price == null ? t.common.requestQuote : t.home.bookTour}
                   </button>
                 </div>
               </div>

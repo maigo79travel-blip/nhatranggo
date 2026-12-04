@@ -3,9 +3,12 @@ import { useState } from "react";
 import { DialogField } from "@/components/catalog/dialog-field";
 import Link from "next/link";
 import { PublicIcon } from "@/components/site/public-ui";
-import { useT } from "@/components/content";
+import { formatMoney } from "@/lib/i18n/format";
+import { inquiryCopy } from "./inquiry-copy";
+import { useSiteData, useT } from "@/components/content";
 import { SupportGuide } from "./support-guide";
-export function BookingLookup() {
+export function BookingLookup({ initialId }: { initialId?: string }) {
+  const { locale } = useSiteData();
   const t = useT();
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState("");
@@ -31,7 +34,7 @@ export function BookingLookup() {
               const result = await fetch("/api/bookings?" + params);
               const body = await result.json();
               if (!result.ok) throw Error(body.error);
-              setData(body);
+              setData({ ...body, id: params.get("id") });
             } catch (err) {
               setError((err as Error).message);
             } finally {
@@ -45,7 +48,12 @@ export function BookingLookup() {
             </div>
             <h2 className="text-2xl font-bold">{t.support.lookupTitle}</h2>
           </div>
-          <DialogField label={t.support.bookingCode} name="id" required />
+          <DialogField
+            label={t.support.bookingCode}
+            name="id"
+            defaultValue={initialId}
+            required
+          />
           <DialogField
             label={t.support.bookingPhone}
             name="phone"
@@ -81,9 +89,14 @@ export function BookingLookup() {
                 pending: t.support.status.pending,
               }[String(data.status)] || String(data.status)}
             </span>
-            <p>{t.booking.useDate}: {String(data.departure_date)}</p>
+            <p>
+              {t.booking.useDate}: {String(data.departure_date)}
+            </p>
             {!!data.departure_time && (
-              <p>{t.booking.pickupTime}: {String(data.departure_time).slice(0, 5)}</p>
+              <p>
+                {t.booking.pickupTime}:{" "}
+                {String(data.departure_time).slice(0, 5)}
+              </p>
             )}
             {!!data.return_date && (
               <p>
@@ -95,12 +108,22 @@ export function BookingLookup() {
               </p>
             )}
             {!!data.flight_number && (
-              <p>{t.booking.flightNumber}: {String(data.flight_number)}</p>
+              <p>
+                {t.booking.flightNumber}: {String(data.flight_number)}
+              </p>
             )}
-            <p>{t.booking.guests}: {String(data.guests)}</p>
+            <p>
+              {t.booking.guests}: {String(data.guests)}
+            </p>
+            {data.confirmed_total != null && (
+              <p>
+                {inquiryCopy[locale].total}:{" "}
+                {formatMoney(Number(data.confirmed_total), locale)}
+              </p>
+            )}
             <Link
               className="inline-flex min-h-11 items-center text-primary font-bold underline underline-offset-4"
-              href="/lien-he"
+              href={"/lien-he?code=" + encodeURIComponent(String(data.id))}
             >
               {t.support.sendSupportRequest}
             </Link>

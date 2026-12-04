@@ -97,10 +97,8 @@ try {
   await contact.click();
   await check("/lien-he");
   await expect(contact).toHaveAttribute("aria-current", "page");
-  await page
-    .locator("header")
-    .getByRole("link", { name: "Tra cứu", exact: true })
-    .click();
+  await expect(page.locator('header a[href="/tra-cuu"]')).toHaveCount(0);
+  await page.locator('footer a[href="/tra-cuu"]').first().click();
   await check("/tra-cuu");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Mở menu", exact: true }).click();
@@ -122,6 +120,7 @@ try {
   assert.ok(
     !mobileHrefs.some((href) => /^\/(?:dich-vu|e-visa)(?:[/?#]|$)/.test(href)),
   );
+  assert.ok(!mobileHrefs.includes("/tra-cuu"));
   for (const href of [
     "/khach-san",
     "/tour-hang-ngay",

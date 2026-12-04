@@ -2,6 +2,7 @@ import type { Messages } from "./types";
 
 export const messagesZh: Messages = {
   common: {
+    requestQuote: "获取报价",
     searchPlaceholder: "搜索…",
     emptySelect: "未找到结果",
     close: "关闭",
@@ -37,12 +38,16 @@ export const messagesZh: Messages = {
   footer: {
     servicesTitle: "热门服务",
     aboutTitle: "关于我们",
-    contactTitle: "联系方式",
+    supportTitle: "支持与信息",
+    contactTitle: "直接联系",
     hotlinePrefix: "客服热线：",
+    internationalPrefix: "国际电话：",
     services: {
       hotels: "酒店预订",
       tours: "精品一日游",
       transfers: "机场接送",
+      evisa: "电子签证",
+      fastTrack: "机场快速通道",
       combos: "自由行套餐",
       deals: "特惠活动",
     },
@@ -165,7 +170,7 @@ export const messagesZh: Messages = {
       "zero-deposit": "灵活付款 / 0元预订",
     },
     perNight: "/晚",
-    viewRoomsBook: "查看房型并立即预订",
+    viewRoomsBook: "查询空房",
     ratingAriaPrefix: "评分",
     ratingAriaOutOf: "/ 5",
     maxPriceLabel: "每晚最高价格",
@@ -276,8 +281,8 @@ export const messagesZh: Messages = {
     searchSubmit: "查询价格并立即预订",
     fleetLabel: "车型选择",
     suggestedRoute: "当前路线",
-    roundTripNote: "单程价格 · 返程由客服为您安排",
-    oneWayNote: "单程一口价",
+    roundTripNote: "往返总价",
+    oneWayNote: "单程价格",
     contactForQuote: "该路线请联系客服获取报价。",
     quickZalo: "Zalo 快速预订",
     airportPriceLabel: "机场路线起价",
@@ -287,8 +292,17 @@ export const messagesZh: Messages = {
     bookCol: "预订",
     bookBtn: "预订",
     contactBtn: "联系客服",
-    fareNote:
-      "费用已包含过路费及机场进出费。夜间（21:00–06:00）需加收 50,000 VND/车/程。",
+    baseFare: "基础车费",
+    nightFee: "夜间附加费",
+    pickupAddress: "详细上车地址",
+    dropoffAddress: "详细下车地址",
+    bags: "行李件数",
+    airportTerms: "含增值税、机场费及路桥费。免费等候。额外停靠另议。",
+    localTerms: "含增值税及路桥费，门票另计。",
+    intercityTerms: "含机场费及路桥费，增值税另计。",
+    unverifiedTerms: "调度人员将在确认预订前核实价格和条件。",
+    nightTerms: "21:00至次日05:59每辆车每程加收50,000越南盾。",
+    fareNote: "参考价按每辆车每程计算，最终价格由调度人员确认。",
     fareUpdateLink: "咨询最新价格",
     vehicles: {
       "4cho": {
@@ -319,12 +333,12 @@ export const messagesZh: Messages = {
     routeGroupAria: "路线分类",
     fareTableAria: "路线价格表",
     fareAccent: "& 跨城官方定价",
-    fareDescTemplate: "{brand} 推荐零售价目表，按行程与车型计算。",
+    fareDescTemplate: "{brand}按路线和车型公布的车费。",
     scrollHint: "横向滑动查看各车型价格。",
     routes: {
       airport: { label: "金兰机场接送", tableLabel: "机场接送专车" },
       intercity: { label: "跨城专车（大叻 – 富安）", tableLabel: "跨城专车（大叻 – 富安）" },
-      local: { label: "包天用车 / 市区游", tableLabel: "包天用车 / 市区游" },
+      local: { label: "庆和省内", tableLabel: "庆和省内" },
     },
     benefits: {
       airportTitle: "机场接机\n快捷 – 省心",

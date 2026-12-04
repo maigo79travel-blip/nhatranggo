@@ -1,5 +1,6 @@
 export interface Messages {
   common: {
+    requestQuote: string;
     searchPlaceholder: string;
     emptySelect: string;
     close: string;
@@ -35,12 +36,16 @@ export interface Messages {
   footer: {
     servicesTitle: string;
     aboutTitle: string;
+    supportTitle: string;
     contactTitle: string;
     hotlinePrefix: string;
+    internationalPrefix: string;
     services: {
       hotels: string;
       tours: string;
       transfers: string;
+      evisa: string;
+      fastTrack: string;
       combos: string;
       deals: string;
     };
@@ -256,6 +261,16 @@ export interface Messages {
     bookCol: string;
     bookBtn: string;
     contactBtn: string;
+    baseFare: string;
+    nightFee: string;
+    pickupAddress: string;
+    dropoffAddress: string;
+    bags: string;
+    airportTerms: string;
+    localTerms: string;
+    intercityTerms: string;
+    unverifiedTerms: string;
+    nightTerms: string;
     fareNote: string;
     fareUpdateLink: string;
     vehicles: {

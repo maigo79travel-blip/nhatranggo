@@ -89,6 +89,10 @@ export const adminPages: Record<string, PageInfo> = {
     description: "Xác nhận, phân công và theo dõi các đơn xe, phòng và tour.",
     publicHref: "/tra-cuu",
   },
+  "/admin/yeu-cau-bao-gia": {
+    label: "Yêu cầu báo giá", icon: "forum", resource: "inquiries",
+    description: "Tiếp nhận lịch trình, phân công nhân viên và xác nhận giá với khách.",
+  },
   "/admin/khach-hang": {
     createTitle: "Thêm khách hàng",
     label: "Khách hàng",
@@ -272,6 +276,7 @@ export const adminNav = [
     label: "Vận hành",
     paths: [
       "/admin/dat-cho",
+      "/admin/yeu-cau-bao-gia",
       "/admin/khach-hang",
       "/admin/fast-track",
       "/admin/lien-he",

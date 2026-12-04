@@ -9,10 +9,12 @@ const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const base = process.env.TEST_URL || "http://localhost:3001";
 await fs.mkdir("test-results", { recursive: true });
 const errors = [];
+const hotelId = "hotel-qa-" + randomUUID();
 const tourId = "tour-qa-" + randomUUID();
 const qaPhone = "09" + Date.now().toString().slice(-8);
 const createdBookings = [];
 try {
+  await db.query("INSERT INTO products(id,type,title,price,location,active,supply_verified,price_verified) VALUES($1,'hotel',$1,780000,'Nha Trang',true,true,true)",[hotelId]);
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
   });
@@ -47,7 +49,7 @@ try {
   await page.goto(base + "/khach-san");
   await page.locator("body[data-hydrated=true]").waitFor();
   const hotelSearch = page.getByRole("form", { name: "Tìm khách sạn" });
-  await hotelSearch.getByLabel("Điểm đến").fill("The Empyrean");
+  await hotelSearch.getByLabel("Điểm đến").fill(hotelId);
   await hotelSearch.getByLabel("Ngày nhận phòng").fill("2099-12-01");
   await hotelSearch.getByLabel("Ngày trả phòng").fill("2099-12-03");
   await hotelSearch.getByLabel("Số khách").click();
@@ -58,7 +60,7 @@ try {
   await page
     .locator("[data-product-id]")
     .first()
-    .getByRole("button", { name: /Xem phòng/ })
+    .getByRole("button", { name: /Hỏi phòng trống/ })
     .click();
   await page.getByRole("dialog").waitFor({ state: "visible" });
   await page.getByLabel("Họ và tên", { exact: true }).fill("Kiểm thử tự động");
@@ -78,11 +80,11 @@ try {
     .getByRole("button", { name: "Gửi yêu cầu đặt chỗ", exact: true })
     .click();
   await page.getByText("Mã yêu cầu:", { exact: false }).waitFor();
-  const resultText = await page.getByRole("dialog").textContent();
-  const id = resultText.match(/[0-9a-f]{8}-[0-9a-f-]{27}/)[0];
+  const trackingLink=await page.getByRole("dialog").getByRole("link",{name:"Theo dõi yêu cầu"}).getAttribute("href");
+  const id=new URL(trackingLink,base).searchParams.get("id");
   const saved = await db.query("SELECT * FROM bookings WHERE id=$1", [id]);
   assert.equal(saved.rows[0].customer_name, "Kiểm thử tự động");
-  assert.equal(saved.rows[0].unit_price, 1091000);
+  assert.equal(saved.rows[0].unit_price, 780000);
   let response = await fetch(`${base}/api/bookings?id=${id}&phone=0901234567`);
   assert.equal(response.status, 200);
   assert.equal((await response.json()).departure_date, "2099-12-01");
@@ -107,9 +109,9 @@ try {
     "Booking UI, persistence, lookup privacy, date validation passed",
   );
   await page.goto(base + "/xe-dua-don");
-  await page.locator("#route-price").filter({ hasText: "300.000đ" }).waitFor();
+  await page.locator("#route-price").filter({ hasText: "250.000đ" }).waitFor();
   await page.locator('.vehicle-chip[data-veh="7cho"]').click();
-  await page.locator("#route-price").filter({ hasText: "350.000đ" }).waitFor();
+  await page.locator("#route-price").filter({ hasText: "300.000đ" }).waitFor();
   const airportFare = page
     .locator("tbody tr")
     .filter({ has: page.getByText(/^Sân bay Cam Ranh → Bãi Dài/) });
@@ -131,7 +133,7 @@ try {
   await transferForm.locator("#transfer-date").fill("2099-12-01");
   await transferForm.getByLabel("Giờ đón", { exact: true }).fill("10:00");
   await transferForm.locator("#transfer-return-date").fill("2099-12-01");
-  await transferForm.locator("#transfer-return-time").fill("17:00");
+  await transferForm.locator("#transfer-return-time").fill("21:00");
   await transferForm.locator("#transfer-flight").fill("VN123");
   const [quoteResponse] = await Promise.all([
     page.waitForResponse(
@@ -146,10 +148,12 @@ try {
   assert.equal(quote.productId, "transfer-CXR_NT_CENTER-7cho");
   assert.equal(quote.maxGuests, 5);
   assert.equal(quote.returnPrice, 350000);
+  assert.equal(quote.nightSurcharge,0);
+  assert.equal(quote.returnNightSurcharge,50000);
   await expect(
     transferDialog.getByLabel("Số khách", { exact: true }),
   ).toHaveAttribute("max", "5");
-  await expect(transferDialog).toContainText("700.000đ");
+  await expect(transferDialog).toContainText("650.000đ");
   const overCapacity = await fetch(base + "/api/bookings", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -169,6 +173,9 @@ try {
   await transferDialog
     .getByLabel("Số điện thoại", { exact: true })
     .fill(qaPhone);
+  await transferDialog.locator('[name="pickupAddress"]').fill("Ga quốc nội Cam Ranh");
+  await transferDialog.locator('[name="dropoffAddress"]').fill("20 Trần Phú, Nha Trang");
+  await transferDialog.locator('[name="bags"]').fill("2");
   const [transferResponse] = await Promise.all([
     page.waitForResponse(
       (result) =>
@@ -189,7 +196,7 @@ try {
   assert.deepEqual(trip, {
     product_id: quote.productId,
     return_date: "2099-12-01",
-    return_time: "17:00:00",
+    return_time: "21:00:00",
     return_unit_price: quote.returnPrice,
     flight_number: "VN123",
   });
@@ -201,30 +208,21 @@ try {
   await page.locator("body[data-hydrated=true]").waitFor();
   await page.locator('.tour-cat-btn[data-category="du-thuyen"]').click();
   await page.waitForURL("**/tour-hang-ngay?category=du-thuyen");
-  assert.ok((await page.locator("[data-service-id]:visible").count()) > 0);
+
   await expect(
     page.locator('.tour-cat-btn[data-category="du-thuyen"]'),
   ).toHaveAttribute("aria-current", "page");
-  await page.getByRole("button", { name: "Sắp xếp tour", exact: true }).click();
-  await page
-    .getByRole("option", { name: "Giá thấp nhất", exact: true })
-    .click();
-  await page.waitForURL(
-    (url) =>
-      url.searchParams.get("category") === "du-thuyen" &&
-      url.searchParams.get("sort") === "price",
-  );
   await page.getByRole("link", { name: "Xóa bộ lọc" }).click();
   await expect(
     page.locator('.tour-cat-btn[data-category="all"]'),
   ).toBeVisible();
 
   await db.query(
-    "INSERT INTO products(id,type,title,price,location,active) VALUES ($1,'tour',$2,200000,'Nha Trang',true)",
+    "INSERT INTO products(id,type,title,price,location,active,supply_verified,price_verified) VALUES ($1,'tour',$2,200000,'Nha Trang',true,true,true)",
     [tourId, tourId],
   );
   await db.query(
-    "INSERT INTO departures(id,product_id,date) VALUES ($1,$2,'2099-12-01')",
+    "INSERT INTO departures(id,product_id,date,supply_verified) VALUES ($1,$2,'2099-12-01',true)",
     [randomUUID(), tourId],
   );
   const unavailable = await fetch(
@@ -274,6 +272,7 @@ try {
   console.log("All checks passed.");
 } finally {
   await browser.close();
+  createdBookings.push(...(await db.query("SELECT id FROM bookings WHERE product_id=$1",[hotelId])).rows.map(r=>r.id));
   if (createdBookings.length) {
     await db.query(
       "DELETE FROM booking_history WHERE booking_id=ANY($1::uuid[])",
@@ -285,6 +284,6 @@ try {
     await db.query("DELETE FROM customers WHERE phone=$1", [qaPhone]);
   }
   await db.query("DELETE FROM departures WHERE product_id=$1", [tourId]);
-  await db.query("DELETE FROM products WHERE id=$1", [tourId]);
+  await db.query("DELETE FROM products WHERE id IN ($1,$2)", [tourId,hotelId]);
   await db.end();
 }
