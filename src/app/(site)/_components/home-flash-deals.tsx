@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import Link from "next/link";
 import { getCurrentMessages } from "@/lib/i18n";
 import { CatalogCard, ProductField } from "@/components/catalog";
@@ -35,12 +36,7 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
         href="/tra-cuu"
         className="mb-7 inline-flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-3xl bg-white px-4 py-2 text-sm text-on-surface-variant shadow-card hover:text-primary lg:mb-[42px] lg:rounded-full"
       >
-        <span
-          className="material-symbols-outlined text-[19px] text-primary"
-          aria-hidden="true"
-        >
-          bolt
-        </span>
+        <Icon name="bolt" className="text-[19px] text-primary" />
         <span>{t.home.lookupBannerPrefix}</span>
         <strong className="text-primary">{t.home.lookupBannerAction}</strong>
       </Link>
@@ -138,9 +134,7 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
                 className="absolute right-5 bottom-5 grid h-11 w-11 place-items-center rounded-full bg-white text-on-surface sm:right-7 sm:bottom-7"
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[20px]">
-                  arrow_forward
-                </span>
+                <Icon name="arrow_forward" className="text-[20px]" />
               </span>
             </Link>
           );

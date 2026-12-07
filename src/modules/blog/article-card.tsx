@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PublicIcon } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 import { isPublicImageUrl } from "@/lib/content-attributes";
 import { getCurrentMessages, getPublicLocale } from "@/lib/i18n";
 import { intlLocaleFor } from "@/lib/i18n/format";
@@ -15,7 +15,7 @@ export async function ArticleDate({ date }: { date: Date }) {
   });
   return (
     <span className="inline-flex items-center gap-2 text-sm font-medium text-on-surface-variant">
-      <PublicIcon name="calendar_today" className="text-[18px] text-primary" />
+      <Icon name="calendar_today" className="text-[18px] text-primary" />
       <time dateTime={date.toISOString()}>{dateFormat.format(date)}</time>
     </span>
   );
@@ -51,7 +51,7 @@ export async function ArticleCard({
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
             />
           ) : (
-            <PublicIcon name="article" className="text-4xl text-primary" />
+            <Icon name="article" className="text-4xl text-primary" />
           )}
         </div>
         <div
@@ -76,7 +76,7 @@ export async function ArticleCard({
             className={`mt-auto flex items-center justify-between gap-3 ${compact ? "" : "border-t border-border-subtle pt-3"}`}
           >
             <ArticleDate date={article.updated_at} />
-            <PublicIcon
+            <Icon
               name="arrow_forward"
               className="text-[22px] text-primary transition-transform motion-safe:group-hover:translate-x-1"
             />

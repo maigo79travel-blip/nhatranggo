@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { money } from "@/lib/types";
 import { tourDeparturesPath } from "../../routes";
-import { Icon } from "../primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { Badge, Status } from "../primitives/admin-badge";
 import { typeLabels, scopeLabels, dateLabel, rowKey, type Row } from "../api";
 

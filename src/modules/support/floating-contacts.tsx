@@ -3,8 +3,8 @@
 import { useRef } from "react";
 import { useSiteData, useT } from "@/components/content";
 import { contactInfo } from "@/lib/content-values";
-import { PublicIcon } from "@/components/site/public-ui";
-import { contactChannels } from "./contact-channels";
+import { Icon } from "@/components/ui/icon";
+import { contactChannels, kakaoIcon } from "./contact-channels";
 import { contactCopy } from "./contact-copy";
 
 export function FloatingContacts() {
@@ -28,7 +28,7 @@ export function FloatingContacts() {
               {channel.image ? (
                 <img src={channel.image} alt="" width={48} height={48} />
               ) : (
-                <PublicIcon name="call" className="text-xl" />
+                <Icon name="call" className="text-xl" />
               )}
             </span>
           );
@@ -77,10 +77,10 @@ export function FloatingContacts() {
             aria-label={copy.close}
             onClick={() => dialog.current?.close()}
           >
-            <PublicIcon name="close" />
+            <Icon name="close" />
           </button>
           <img
-            src="/icons/contact/kakao.png"
+            src={kakaoIcon}
             alt=""
             width={56}
             height={56}
@@ -112,7 +112,7 @@ export function FloatingContacts() {
             className="public-primary-button w-full"
             href={`tel:${(contact.telephone || "").replace(/[^\d+]/g, "")}`}
           >
-            <PublicIcon name="call" className="text-lg" />
+            <Icon name="call" className="text-lg" />
             {copy.callNow} {contact.phone || contact.telephone}
           </a>
         </div>

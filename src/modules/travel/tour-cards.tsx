@@ -3,7 +3,7 @@
 import { useCatalog } from "@/components/catalog/catalog-context";
 import { SiteDataProvider, useSiteData, useT } from "@/components/content";
 import { PriceStack } from "@/components/price-stack";
-import { PublicIcon } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 import { isPublicImageUrl } from "@/lib/content-attributes";
 import { formatMoney } from "@/lib/i18n/format";
 import type { Product } from "@/lib/types";
@@ -38,10 +38,7 @@ export function TourCards({
                   className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
                 />
               ) : (
-                <PublicIcon
-                  name="travel_explore"
-                  className="text-4xl text-primary"
-                />
+                <Icon name="travel_explore" className="text-4xl text-primary" />
               )}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5">
@@ -49,10 +46,7 @@ export function TourCards({
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                   {product.rating > 0 && (
                     <span className="inline-flex shrink-0 items-center gap-1 font-extrabold text-sale-price">
-                      <span
-                        aria-hidden="true"
-                        className="h-4 w-4 bg-current [mask:url('/images/figma/icons/star-filled.svg')_center/contain_no-repeat]"
-                      />
+                      <Icon name="star-filled" size={16} />
                       <span className="sr-only">
                         {t.hotels.ratingAriaPrefix}{" "}
                       </span>
@@ -61,7 +55,7 @@ export function TourCards({
                   )}
                   {product.location && (
                     <span className="inline-flex min-w-0 items-center gap-1 text-on-surface-variant">
-                      <PublicIcon
+                      <Icon
                         name="location_on"
                         className="shrink-0 text-base text-primary"
                       />

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSiteData, useT } from "@/components/content";
 import { CustomSelect } from "@/components/ui/custom-select";
@@ -164,17 +165,11 @@ export function HotelsListing({
               className="hotel-button hotel-button-secondary hotel-mobile-filter"
               onClick={() => drawer.current?.showModal()}
             >
-              <span
-                className="material-symbols-outlined text-lg"
-                aria-hidden="true"
-              >
-                tune
-              </span>
+              <Icon name="tune" className="text-lg" />
               {t.hotels.filterMobileBtn}
             </button>
             <CustomSelect
               ariaLabel={t.hotels.sortLabel}
-              align="right"
               buttonClassName="hotel-sort cursor-pointer"
               value={sort}
               onChange={(nextSort) => {
@@ -210,8 +205,9 @@ export function HotelsListing({
         {hotels.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-on-surface-variant">
-              {t.hotels.showingPrefix} {start + 1}–{start + visibleHotels.length}{" "}
-              {t.hotels.ofTotal} {hotels.length} {t.hotels.hotelsNoun}
+              {t.hotels.showingPrefix} {start + 1}–
+              {start + visibleHotels.length} {t.hotels.ofTotal} {hotels.length}{" "}
+              {t.hotels.hotelsNoun}
             </p>
             {pageCount > 1 && (
               <nav
@@ -225,12 +221,7 @@ export function HotelsListing({
                   disabled={currentPage === 1}
                   onClick={() => changePage(currentPage - 1)}
                 >
-                  <span
-                    className="material-symbols-outlined text-lg"
-                    aria-hidden="true"
-                  >
-                    chevron_left
-                  </span>
+                  <Icon name="chevron_left" className="text-lg" />
                 </button>
                 <span className="text-sm font-bold">
                   {currentPage} / {pageCount}
@@ -242,12 +233,7 @@ export function HotelsListing({
                   disabled={currentPage === pageCount}
                   onClick={() => changePage(currentPage + 1)}
                 >
-                  <span
-                    className="material-symbols-outlined text-lg"
-                    aria-hidden="true"
-                  >
-                    chevron_right
-                  </span>
+                  <Icon name="chevron_right" className="text-lg" />
                 </button>
               </nav>
             )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon, type IconName } from "@/components/ui/icon";
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
   ContentLink,
@@ -17,7 +18,6 @@ import {
   transferRoutes,
   transferVehicleOptions,
 } from "./transfer-options";
-import { TransferIcon } from "./transfers-ui";
 import { useTransferVehicle } from "./transfers-vehicle-selection";
 
 const highlights = [
@@ -34,13 +34,13 @@ function QuoteField({
   children,
 }: {
   id: string;
-  icon: string;
+  icon: IconName;
   label: string;
   children: ReactNode;
 }) {
   return (
     <label htmlFor={id} className="transfer-field cursor-pointer">
-      <TransferIcon className="text-primary">{icon}</TransferIcon>
+      <Icon name={icon} className="shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <span className="block text-xs text-on-surface-variant">{label}</span>
         {children}
@@ -184,12 +184,16 @@ export function TransfersHero() {
           className="transfer-hero-heading tracking-tight font-extrabold"
         >
           <span className="block">
-            {label === t.transfers.defaultHeroLabel ? t.transfers.defaultHeroTitle : label}
+            {label === t.transfers.defaultHeroLabel
+              ? t.transfers.defaultHeroTitle
+              : label}
           </span>
           <span className="transfer-accent mt-2 inline-block uppercase">
             <ContentText contentKey="transfers.text-028" />
             <br />
-            {subtitle === t.transfers.defaultHeroSubtitle ? t.transfers.defaultHeroSubtitle : subtitle}
+            {subtitle === t.transfers.defaultHeroSubtitle
+              ? t.transfers.defaultHeroSubtitle
+              : subtitle}
           </span>
         </h1>
 
@@ -228,10 +232,10 @@ export function TransfersHero() {
                       setError("");
                     }}
                   >
-                    <TransferIcon className="text-lg">
-                      {option.icon}
-                    </TransferIcon>
-                    {t.transfers.routes[option.id as keyof typeof t.transfers.routes]?.label ?? option.label}
+                    <Icon name={option.icon} className="shrink-0 text-lg" />
+                    {t.transfers.routes[
+                      option.id as keyof typeof t.transfers.routes
+                    ]?.label ?? option.label}
                   </button>
                 ))}
               </div>
@@ -266,46 +270,44 @@ export function TransfersHero() {
             </div>
 
             <div className="transfer-quote-fields">
-              <div className="transfer-field">
-                <TransferIcon className="text-primary">
-                  location_on
-                </TransferIcon>
-                <div className="min-w-0 flex-1">
-                  <span className="block text-xs text-on-surface-variant">
+              <CustomSelect
+                id="pickup-select"
+                ariaLabel={t.transfers.pickup}
+                searchable
+                required
+                searchPlaceholder={t.transfers.searchPickup}
+                buttonClassName="transfer-field cursor-pointer text-sm font-bold"
+                leadingIcon={
+                  <Icon name="location_on" className="shrink-0 text-primary" />
+                }
+                fieldLabel={
+                  <span className="mb-0.5 block text-xs font-normal text-on-surface-variant">
                     {t.transfers.pickup}
                   </span>
-                  <CustomSelect
-                    id="pickup-select"
-                    ariaLabel={t.transfers.pickup}
-                    searchable
-                    required
-                    searchPlaceholder={t.transfers.searchPickup}
-                    buttonClassName="transfer-control cursor-pointer"
-                    value={pickup}
-                    onChange={setPickup}
-                    options={destinationOptions}
-                  />
-                </div>
-              </div>
-              <div className="transfer-field">
-                <TransferIcon className="text-primary">flag</TransferIcon>
-                <div className="min-w-0 flex-1">
-                  <span className="block text-xs text-on-surface-variant">
+                }
+                value={pickup}
+                onChange={setPickup}
+                options={destinationOptions}
+              />
+              <CustomSelect
+                id="dropoff-select"
+                ariaLabel={t.transfers.dropoff}
+                searchable
+                required
+                searchPlaceholder={t.transfers.searchDropoff}
+                buttonClassName="transfer-field cursor-pointer text-sm font-bold"
+                leadingIcon={
+                  <Icon name="flag" className="shrink-0 text-primary" />
+                }
+                fieldLabel={
+                  <span className="mb-0.5 block text-xs font-normal text-on-surface-variant">
                     {t.transfers.dropoff}
                   </span>
-                  <CustomSelect
-                    id="dropoff-select"
-                    ariaLabel={t.transfers.dropoff}
-                    searchable
-                    required
-                    searchPlaceholder={t.transfers.searchDropoff}
-                    buttonClassName="transfer-control cursor-pointer"
-                    value={dropoff}
-                    onChange={setDropoff}
-                    options={destinationOptions}
-                  />
-                </div>
-              </div>
+                }
+                value={dropoff}
+                onChange={setDropoff}
+                options={destinationOptions}
+              />
               <QuoteField
                 id="transfer-date"
                 icon="calendar_today"
@@ -351,7 +353,7 @@ export function TransfersHero() {
                 type="submit"
                 disabled={price == null || busy}
               >
-                <TransferIcon className="text-lg">search</TransferIcon>
+                <Icon name="search" className="shrink-0 text-lg" />
                 {busy ? t.transfers.searching : t.transfers.searchSubmit}
               </button>
             </div>
@@ -421,9 +423,10 @@ export function TransfersHero() {
 
           <div className="transfer-quote-result">
             <div className="flex items-start gap-3">
-              <TransferIcon className="mt-1 text-lg text-primary">
-                sell
-              </TransferIcon>
+              <Icon
+                name="sell"
+                className="shrink-0 mt-1 text-lg text-primary"
+              />
               <div>
                 <p className="text-sm font-bold">
                   {t.transfers.suggestedRoute} · {pickupName} → {dropoffName}
@@ -474,9 +477,7 @@ export function TransfersHero() {
               key={key}
               className="flex min-w-0 items-center gap-3 text-sm font-bold sm:text-base"
             >
-              <TransferIcon className="transfer-feature-icon">
-                {icon}
-              </TransferIcon>
+              <Icon name={icon} className="shrink-0 transfer-feature-icon" />
               <ContentText contentKey={key} />
             </li>
           ))}

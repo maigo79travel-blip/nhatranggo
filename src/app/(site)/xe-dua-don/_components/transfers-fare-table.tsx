@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import { useState } from "react";
 import Link from "next/link";
 import { useSiteData, useT } from "@/components/content";
@@ -8,7 +9,7 @@ import brand from "@/config/brand.json";
 import { formatMoney } from "@/lib/i18n/format";
 import { transferRoutes, transferVehicleOptions } from "./transfer-options";
 import { useTransferVehicle } from "./transfers-vehicle-selection";
-import { TransferHeading, TransferIcon } from "./transfers-ui";
+import { TransferHeading } from "./transfers-ui";
 
 type RouteCategory = (typeof transferRoutes)[number]["id"];
 
@@ -60,7 +61,7 @@ export function TransfersFareTable() {
               onClick={() => setRouteTab(tab.id)}
               className="transfer-pill"
             >
-              <TransferIcon className="text-lg">{tab.icon}</TransferIcon>
+              <Icon name={tab.icon} className="shrink-0 text-lg" />
               {t.transfers.routes[tab.id].tableLabel}
             </button>
           ))}
@@ -84,9 +85,10 @@ export function TransfersFareTable() {
                   </th>
                   {vehicles.map((vehicle) => (
                     <th scope="col" key={vehicle.id}>
-                      <TransferIcon className="mb-1 block text-lg">
-                        {vehicle.icon}
-                      </TransferIcon>
+                      <Icon
+                        name={vehicle.icon}
+                        className="shrink-0 mb-1 block text-lg"
+                      />
                       <span className="block">
                         {t.transfers.vehicles[vehicle.id].label}
                       </span>
@@ -107,9 +109,7 @@ export function TransfersFareTable() {
               <tbody>
                 {!visibleRows.length && (
                   <tr>
-                    <td colSpan={vehicles.length + 2}>
-                      {t.common.noResults}
-                    </td>
+                    <td colSpan={vehicles.length + 2}>{t.common.noResults}</td>
                   </tr>
                 )}
                 {visibleRows.map((row) => {
@@ -142,9 +142,10 @@ export function TransfersFareTable() {
                     <tr key={row.code}>
                       <td>
                         <div className="flex items-center gap-3">
-                          <TransferIcon className="transfer-feature-icon text-xl">
-                            {routeIcon}
-                          </TransferIcon>
+                          <Icon
+                            name={routeIcon}
+                            className="shrink-0 transfer-feature-icon text-xl"
+                          />
                           <p className="font-bold">{routeTitle}</p>
                         </div>
                       </td>
@@ -165,9 +166,10 @@ export function TransfersFareTable() {
                             }
                           >
                             {t.transfers.bookBtn}{" "}
-                            <TransferIcon className="text-base">
-                              arrow_forward
-                            </TransferIcon>
+                            <Icon
+                              name="arrow_forward"
+                              className="shrink-0 text-base"
+                            />
                           </button>
                         ) : (
                           <Link className="transfer-button" href="/lien-he">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import {
   ContentText,
   ContentElement,
@@ -12,7 +13,7 @@ import {
   transferVehicleOptions,
 } from "./transfer-options";
 import { formatMoney } from "@/lib/i18n/format";
-import { TransferHeading, TransferIcon } from "./transfers-ui";
+import { TransferHeading } from "./transfers-ui";
 import { useTransferVehicle } from "./transfers-vehicle-selection";
 
 const fleetVehicles = [
@@ -115,9 +116,10 @@ export function TransfersFleet() {
                     </li>
                     {item.specs.map((specKey) => (
                       <li key={specKey} className="flex items-start gap-1">
-                        <TransferIcon className="text-sm text-primary">
-                          check
-                        </TransferIcon>
+                        <Icon
+                          name="check"
+                          className="shrink-0 text-sm text-primary"
+                        />
                         <ContentText contentKey={specKey} />
                       </li>
                     ))}

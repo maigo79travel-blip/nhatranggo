@@ -173,6 +173,10 @@ The design system embraces refined rounded curves that mirror ocean waves and va
 
 ## Components
 
+### Biểu tượng
+
+Icon giao diện dùng component `Icon` từ `@/components/ui/icon`. Mỗi icon là một file SVG riêng trong `public/icons/`, ví dụ `search.svg`, `calendar.svg`, `star-filled.svg`. Khi thêm icon, tạo file có `viewBox`, rồi thêm tên file vào `IconName`. Component dùng CSS mask cho icon đơn sắc để nhận màu chữ và dùng ảnh SVG cho logo nhiều màu. Biểu tượng liên hệ dạng PNG nằm trong `public/icons/contact/`.
+
 Kết quả tìm khách sạn, tour, combo, xe đưa đón và các trang Blog, Fast-track, Liên hệ, Tra cứu và nội dung chi tiết dùng chung `PublicPage`, các component trong `src/components/site/public-ui.tsx` và nhóm class `.public-*` tại `src/app/globals.css`. Trang chủ, Khách sạn và Xe đưa đón dùng chung `SitePageFrame`. CSS được tải từ root layout để giữ giao diện khi chuyển trang. Form hỗ trợ và tra cứu dùng chung `SupportGuide`; không dùng class `.ad-*` hoặc component phụ thuộc stylesheet admin. Khung nội dung không giới hạn chiều rộng tối đa và giữ gutter responsive; thẻ ảnh giữ tỷ lệ 16:10 và bộ lọc tự xuống cột trên mobile. Cụm liên hệ dùng thanh nổi ngang trên điện thoại và cụm dọc từ 768px; giữ đủ sáu kênh từ Maigo local. Bộ lọc trong kết quả tìm kiếm dùng thanh tìm kiếm, ngày và số khách. Blog dùng chung `FilterField` và chia sẻ thẻ bài viết với Trang chủ.
 
 ### 1. Buttons

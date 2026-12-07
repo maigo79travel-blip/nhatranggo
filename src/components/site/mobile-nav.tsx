@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/ui/icon";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -75,9 +76,7 @@ export function MobileNav() {
         aria-label={open ? t.nav.mobileMenuClose : t.nav.mobileMenuOpen}
         className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-muted text-on-surface hover:border-primary transition-colors"
       >
-        <span aria-hidden="true" className="material-symbols-outlined">
-          {open ? "close" : "menu"}
-        </span>
+        <Icon name={open ? "close" : "menu"} />
       </button>
       {open && (
         <nav
@@ -106,12 +105,7 @@ export function MobileNav() {
               href="/tra-cuu"
               onClick={() => setOpen(false)}
             >
-              <span
-                className="material-symbols-outlined text-[18px] text-primary"
-                aria-hidden="true"
-              >
-                search
-              </span>
+              <Icon name="search" className="text-[18px] text-primary" />
               <span>{t.nav.lookup}</span>
             </Link>
           )}

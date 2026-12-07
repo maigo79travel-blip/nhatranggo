@@ -2,7 +2,7 @@ import { getPublicPageCopy } from "@/lib/public-page-copy";
 import { PublicForm } from "@/modules/support/public-form";
 import { PublicPage } from "@/components/site/public-page";
 import { getSiteContent } from "@/lib/catalog";
-import { PublicIcon } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 import { contactInfo } from "@/lib/content-values";
 import { contactChannels } from "@/modules/support/contact-channels";
 import { getMessages } from "@/lib/i18n";
@@ -34,14 +34,14 @@ export default async function ContactPage() {
               {channel.image ? (
                 <img src={channel.image} alt="" width={20} height={20} />
               ) : (
-                <PublicIcon name="call" className="text-xl" />
+                <Icon name="call" className="text-xl" />
               )}
               {channel.label}
             </a>
           ))}
         {contact.email && (
           <a className="public-contact-link" href={"mailto:" + contact.email}>
-            <PublicIcon name="mail" className="text-xl" />
+            <Icon name="mail" className="text-xl" />
             Email
           </a>
         )}

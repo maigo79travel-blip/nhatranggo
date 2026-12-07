@@ -2,10 +2,7 @@ import fs from "node:fs/promises";
 import { createHash } from "node:crypto";
 await fs.mkdir("public/fonts", { recursive: true });
 let output = "";
-for (const family of [
-  "Plus+Jakarta+Sans:wght@400;500;600;700;800",
-  "Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200",
-]) {
+for (const family of ["Plus+Jakarta+Sans:wght@400;500;600;700;800"]) {
   const res = await fetch(
     `https://fonts.googleapis.com/css2?family=${family}&display=swap`,
     { headers: { "User-Agent": "Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36" } },
@@ -23,6 +20,4 @@ for (const family of [
   output += css + "\n";
 }
 await fs.writeFile("src/app/fonts.css", output);
-console.log(
-  "Localized Jakarta Sans (including Vietnamese) and Material Symbols",
-);
+console.log("Localized Jakarta Sans (including Vietnamese)");

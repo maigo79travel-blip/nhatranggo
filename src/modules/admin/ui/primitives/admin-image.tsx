@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Icon } from "./admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { isPublicImageUrl } from "@/lib/content-attributes";
 
 export function ImageUpload({

@@ -30,9 +30,10 @@ import {
 } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 import "prosemirror-view/style/prosemirror.css";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { isPublicImageUrl } from "@/lib/content-attributes";
 import { ImageUpload } from "@/modules/admin/ui/primitives/admin-image";
-import { Icon } from "@/modules/admin/ui/primitives/admin-icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { Markdown } from "./markdown";
 import { articleMarkdown } from "./markdown-format";
 
@@ -146,7 +147,7 @@ export function MarkdownEditor({
   }
   function tool(
     label: string,
-    icon: string,
+    icon: IconName,
     command: Command,
     pressed?: boolean,
     disabled = false,
@@ -266,25 +267,28 @@ export function MarkdownEditor({
             role="group"
             aria-label="Định dạng bài viết"
           >
-            <select
-              aria-label="Kiểu đoạn văn"
+            <CustomSelect
+              ariaLabel="Kiểu đoạn văn"
+              buttonClassName="min-h-11 cursor-pointer rounded-lg px-2"
+              className="w-36"
               value={blockStyle}
-              onChange={(e) => {
-                const level = Number(e.target.value);
+              onChange={(value) => {
+                const level = Number(value);
                 run(
                   level
                     ? setBlockType(nodes.heading, { level })
                     : setBlockType(nodes.paragraph),
                 );
               }}
-            >
-              <option value="p">Đoạn văn</option>
-              <option value="2">Tiêu đề 2</option>
-              <option value="3">Tiêu đề 3</option>
-              {Number(blockStyle) > 3 && (
-                <option value={blockStyle}>Tiêu đề {blockStyle}</option>
-              )}
-            </select>
+              options={[
+                { value: "p", label: "Đoạn văn" },
+                { value: "2", label: "Tiêu đề 2" },
+                { value: "3", label: "Tiêu đề 3" },
+                ...(Number(blockStyle) > 3
+                  ? [{ value: blockStyle, label: `Tiêu đề ${blockStyle}` }]
+                  : []),
+              ]}
+            />
             {tool(
               "In đậm",
               "format_bold",

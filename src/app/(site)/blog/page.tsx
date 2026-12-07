@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PublicPage } from "@/components/site/public-page";
-import { PublicIcon } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 import { getCurrentMessages } from "@/lib/i18n";
 import { getPublicPageCopy } from "@/lib/public-page-copy";
 import { ArticleCard } from "@/modules/blog/article-card";
@@ -55,7 +55,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
         )}
         {!articles.length && (
           <div className="public-empty-state">
-            <PublicIcon name="article" className="text-4xl text-primary" />
+            <Icon name="article" className="text-4xl text-primary" />
             <p className="text-lg font-bold">{t.home.noArticlesInLocale}</p>
           </div>
         )}

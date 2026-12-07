@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import Link from "next/link";
 import { ContentText } from "@/components/content";
 import { getCurrentMessages } from "@/lib/i18n";
@@ -29,12 +30,7 @@ export async function HomeOfferBanner() {
               href="/tour-hang-ngay?type=combo"
               className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-center text-sm font-bold text-on-surface hover:bg-surface-muted sm:justify-start"
             >
-              <span
-                className="material-symbols-outlined text-[20px] text-primary"
-                aria-hidden="true"
-              >
-                sell
-              </span>
+              <Icon name="sell" className="text-[20px] text-primary" />
               {t.home.viewDeals}
             </Link>
             <Link

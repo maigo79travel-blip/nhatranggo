@@ -115,58 +115,54 @@ export function TranslationFields({ row }: { row: Row }) {
         </div>
       ) : (
         <>
-          <label className="ad-field">
-            Cần dịch
-            <select
-              className="ad-input"
+          <div className="ad-field">
+            <label htmlFor="ad-translation-entity">Cần dịch</label>
+            <CustomSelect
+              id="ad-translation-entity"
               name="entity"
-              aria-label="Cần dịch"
               value={entity}
-              onChange={(event) => {
-                setEntity(event.target.value);
+              onChange={(value) => {
+                setEntity(value);
                 changeSource();
               }}
-            >
-              <option value="content">Nội dung website</option>
-              <option value="product">Dịch vụ</option>
-            </select>
-          </label>
+              buttonClassName="ad-input cursor-pointer"
+              options={[
+                { value: "content", label: "Nội dung website" },
+                { value: "product", label: "Dịch vụ" },
+              ]}
+            />
+          </div>
           {entity === "content" ? (
-            <label className="ad-field">
-              Trang
-              <select
-                className="ad-input"
+            <div className="ad-field">
+              <label htmlFor="ad-translation-scope">Trang</label>
+              <CustomSelect
+                id="ad-translation-scope"
                 value={scope}
-                onChange={(event) => {
-                  setScope(event.target.value as ContentScope);
+                onChange={(value) => {
+                  setScope(value as ContentScope);
                   changeSource();
                 }}
-              >
-                {scopedContent.map(([key, section]) => (
-                  <option key={key} value={key}>
-                    {section.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                buttonClassName="ad-input cursor-pointer"
+                options={scopedContent.map(([value, section]) => ({
+                  value,
+                  label: section.label,
+                }))}
+              />
+            </div>
           ) : (
-            <label className="ad-field">
-              Loại dịch vụ
-              <select
-                className="ad-input"
+            <div className="ad-field">
+              <label htmlFor="ad-translation-type">Loại dịch vụ</label>
+              <CustomSelect
+                id="ad-translation-type"
                 value={type}
-                onChange={(event) => {
-                  setType(event.target.value as ProductSection);
+                onChange={(value) => {
+                  setType(value as ProductSection);
                   changeSource();
                 }}
-              >
-                {typeOptions.map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                buttonClassName="ad-input cursor-pointer"
+                options={typeOptions}
+              />
+            </div>
           )}
           <div className="ad-field">
             <label htmlFor="ad-translation-source">Mục cần dịch</label>
@@ -200,21 +196,16 @@ export function TranslationFields({ row }: { row: Row }) {
           </div>
         </>
       )}
-      <label className="ad-field">
-        Ngôn ngữ
-        <select
-          className="ad-input"
+      <div className="ad-field">
+        <label htmlFor="ad-translation-locale">Ngôn ngữ</label>
+        <CustomSelect
+          id="ad-translation-locale"
+          buttonClassName="ad-input cursor-pointer"
           name="locale"
-          aria-label="Ngôn ngữ"
           defaultValue={String(row.locale ?? "en")}
-        >
-          {langs.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={langs}
+        />
+      </div>
       {sourceKey &&
         (entity === "product" ? (
           <>

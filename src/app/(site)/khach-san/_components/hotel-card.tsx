@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import type { Product } from "@/lib/types";
 import { ProductField } from "@/components/catalog";
 import { useCatalog } from "@/components/catalog/catalog-context";
@@ -100,12 +101,10 @@ export function HotelCard({
           className="text-xl font-extrabold leading-snug sm:text-2xl"
         />
         <p className="flex items-start gap-1.5 text-sm leading-relaxed text-on-surface-variant">
-          <span
-            aria-hidden="true"
-            className="material-symbols-outlined mt-0.5 shrink-0 text-base text-primary"
-          >
-            location_on
-          </span>
+          <Icon
+            name="location_on"
+            className="mt-0.5 shrink-0 text-base text-primary"
+          />
           {product.location}
         </p>
         {amenities.length > 0 ? (
@@ -115,12 +114,10 @@ export function HotelCard({
                 key={amenity}
                 className="inline-flex items-start gap-1 rounded-md bg-surface-muted px-2 py-1 font-bold"
               >
-                <span
-                  aria-hidden="true"
-                  className="material-symbols-outlined shrink-0 text-base text-primary"
-                >
-                  check
-                </span>
+                <Icon
+                  name="check"
+                  className="shrink-0 text-base text-primary"
+                />
                 {amenity}
               </li>
             ))}

@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/ui/icon";
 import { useEffect, useState } from "react";
 import { HomeHeading, HomeSectionLink } from "./home-heading";
 import {
@@ -161,10 +162,10 @@ export function HomeHotels() {
                     <div className="flex items-center justify-between text-body-sm font-body-sm mb-2 gap-2">
                       <HomeCardRating rating={product.rating} variant="hotel" />
                       <span className="inline-flex items-center gap-1 text-on-surface-variant font-label-sm text-label-sm truncate">
-                        <img
-                          src="/images/figma/icons/pin.svg"
-                          alt=""
-                          className="w-3.5 h-3.5 shrink-0"
+                        <Icon
+                          name="pin"
+                          size={14}
+                          className="shrink-0 text-primary"
                         />
                         <span className="truncate">{shortLocation}</span>
                       </span>
@@ -184,9 +185,10 @@ export function HomeHotels() {
                             key={idx}
                             className="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant"
                           >
-                            <span className="material-symbols-outlined text-[16px] text-primary shrink-0">
-                              {"check"}
-                            </span>
+                            <Icon
+                              name={"check"}
+                              className="text-[16px] text-primary shrink-0"
+                            />
                             <span className="truncate">{item}</span>
                           </div>
                         ))

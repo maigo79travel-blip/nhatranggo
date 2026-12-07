@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getCurrentMessages } from "@/lib/i18n";
-import { PublicIcon } from "./public-ui";
+import { Icon } from "@/components/ui/icon";
 export async function PublicPage({
   title,
   intro,
@@ -31,13 +31,13 @@ export async function PublicPage({
         <div className="public-container relative">
           <nav aria-label={t.nav.breadcrumbLabel} className="public-breadcrumb">
             <Link href="/">{t.nav.home}</Link>
-            <PublicIcon name="chevron_right" />
+            <Icon name="chevron_right" />
             {parentBreadcrumb && (
               <>
                 <Link href={parentBreadcrumb.href}>
                   {parentBreadcrumb.label}
                 </Link>
-                <PublicIcon name="chevron_right" />
+                <Icon name="chevron_right" />
               </>
             )}
             <span aria-current="page">{title}</span>

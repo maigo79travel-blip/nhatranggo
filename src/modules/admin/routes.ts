@@ -1,3 +1,5 @@
+import type { IconName } from "@/components/ui/icon";
+
 export type ProductSection = "hotel" | "tour" | "combo";
 
 export const contentScopes = {
@@ -64,7 +66,7 @@ export const adminCreateHref = (listHref: string) => listHref + "/them-moi";
 
 type PageInfo = {
   label: string;
-  icon: string;
+  icon: IconName;
   resource: string;
   description?: string;
   product?: ProductSection;

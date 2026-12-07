@@ -17,7 +17,7 @@ import { api, dateLabel } from "../api";
 import { Badge } from "../primitives/admin-badge";
 import { Empty } from "../primitives/admin-empty";
 import { Filter } from "../primitives/admin-filter";
-import { Icon } from "../primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { AdminNotice, useAdminNotice } from "../primitives/admin-notice";
 import { AdminPageHeading } from "../primitives/admin-page-heading";
 import { EditorDrawer } from "../primitives/editor-drawer";

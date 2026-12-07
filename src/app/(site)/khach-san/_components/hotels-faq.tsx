@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/ui/icon";
 import { useRef, useState } from "react";
 import { ContentLink, ContentText, useT } from "@/components/content";
 import brand from "@/config/brand.json";
@@ -34,12 +35,10 @@ export function HotelsFaq() {
           {commitments.map((item) => (
             <article key={item.id} className="hotel-commitment">
               <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-surface-muted lg:h-[72px] lg:w-[72px]">
-                <span
-                  aria-hidden="true"
-                  className={`material-symbols-outlined text-[30px] ${item.id === "flexible" ? "text-error" : "text-primary"}`}
-                >
-                  {item.icon}
-                </span>
+                <Icon
+                  name={item.icon}
+                  className={`text-[30px] ${item.id === "flexible" ? "text-error" : "text-primary"}`}
+                />
               </div>
               <div className="grid flex-1 content-end gap-4">
                 <h3 className="text-lg font-extrabold sm:text-xl lg:text-[22px]">

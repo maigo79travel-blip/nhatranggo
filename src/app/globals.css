@@ -39,20 +39,24 @@ body {
   font-family: "Plus Jakarta Sans", sans-serif;
 }
 @layer base {
-  .material-symbols-outlined {
-    font-family: "Material Symbols Outlined";
-    font-weight: normal;
-    font-style: normal;
+  .ui-icon {
+    display: inline-block;
     font-size: 24px;
     line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    display: inline-block;
-    white-space: nowrap;
-    word-wrap: normal;
-    direction: ltr;
-    -webkit-font-smoothing: antialiased;
-    font-feature-settings: "liga";
+  }
+
+  .ui-icon > img,
+  .ui-icon-shape {
+    display: block;
+  }
+  .ui-icon-shape {
+    background-color: currentColor;
+    mask-size: contain;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: contain;
+    -webkit-mask-position: center;
+    -webkit-mask-repeat: no-repeat;
   }
 }
 :focus-visible {
@@ -126,7 +130,7 @@ button {
   .public-breadcrumb [aria-current] {
     @apply truncate;
   }
-  .public-breadcrumb .material-symbols-outlined {
+  .public-breadcrumb .ui-icon {
     @apply text-base shrink-0;
   }
   .public-page-hero h1 {
@@ -373,7 +377,7 @@ button {
   .public-support-heading {
     @apply flex items-center justify-center h-14 w-14 rounded-2xl bg-secondary text-on-secondary;
   }
-  .public-support-heading .material-symbols-outlined {
+  .public-support-heading .ui-icon {
     @apply text-3xl;
   }
   .public-contact-link {

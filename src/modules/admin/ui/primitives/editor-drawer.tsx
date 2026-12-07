@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
-import { Icon } from "./admin-icon";
+import { Icon } from "@/components/ui/icon";
 
 export function EditorDrawer({
   open,
