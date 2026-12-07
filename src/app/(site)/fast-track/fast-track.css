@@ -16,7 +16,7 @@
   @apply space-y-4;
   background-image: none;
 }
-.fast-track-page .public-support-heading .material-symbols-outlined {
+.fast-track-page .public-support-heading .ui-icon {
   @apply text-2xl;
 }
 .fast-track-page .public-form-note {
@@ -51,7 +51,7 @@
 .fast-track-rate-group-heading h3 {
   @apply flex min-w-0 items-center gap-2 text-sm font-extrabold sm:text-base;
 }
-.fast-track-rate-group-heading h3 .material-symbols-outlined {
+.fast-track-rate-group-heading h3 .ui-icon {
   @apply shrink-0 text-xl text-primary;
 }
 .fast-track-rate-currencies {

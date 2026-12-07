@@ -7,7 +7,7 @@ import {
   adminPage,
   scopedContent,
 } from "../routes";
-import { Icon } from "./primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { AdminPageHeading } from "./primitives/admin-page-heading";
 import {
   AdminAccount,

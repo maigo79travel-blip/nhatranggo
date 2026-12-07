@@ -1,5 +1,6 @@
-import { cloneElement, type ReactElement } from "react";
-import { PublicIcon } from "./public-ui";
+import { cloneElement, type ComponentProps, type ReactElement } from "react";
+import { CustomSelect } from "@/components/ui/custom-select";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 export function FilterField({
   label,
@@ -8,17 +9,39 @@ export function FilterField({
   className = "",
 }: {
   label: string;
-  icon: string;
+  icon: IconName;
   children: ReactElement<{ "aria-label"?: string }>;
   className?: string;
 }) {
   return (
     <label className={`catalog-filter-field ${className}`}>
-      <PublicIcon name={icon} className="catalog-filter-icon" />
+      <Icon name={icon} className="catalog-filter-icon" />
       <span className="catalog-filter-body">
         <span className="catalog-filter-label">{label}</span>
         {cloneElement(children, { "aria-label": label })}
       </span>
     </label>
+  );
+}
+
+export function FilterSelect({
+  label,
+  icon,
+  ...props
+}: Omit<
+  ComponentProps<typeof CustomSelect>,
+  "ariaLabel" | "leadingIcon" | "fieldLabel" | "buttonClassName"
+> & {
+  label: string;
+  icon: IconName;
+}) {
+  return (
+    <CustomSelect
+      {...props}
+      ariaLabel={label}
+      leadingIcon={<Icon name={icon} className="catalog-filter-icon" />}
+      fieldLabel={<span className="catalog-filter-label">{label}</span>}
+      buttonClassName="catalog-filter-field cursor-pointer text-left font-medium"
+    />
   );
 }

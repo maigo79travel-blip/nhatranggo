@@ -1,5 +1,5 @@
 import { ContentText } from "@/components/content";
-import { PublicIcon } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 
 const steps = [
   { icon: "travel_explore", title: "tours.text-057", text: "tours.text-058" },
@@ -30,7 +30,7 @@ export function ToursFaq({ stepsTitle }: { stepsTitle: string }) {
               key={title}
               className="flex min-w-0 items-start gap-3 rounded-2xl border border-border-subtle bg-surface p-4"
             >
-              <PublicIcon
+              <Icon
                 name={icon}
                 className="grid h-10 w-10 place-items-center rounded-xl bg-surface-brand text-xl text-primary"
               />
@@ -61,7 +61,7 @@ export function ToursFaq({ stepsTitle }: { stepsTitle: string }) {
             >
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-bold [&::-webkit-details-marker]:hidden">
                 <ContentText contentKey={question} />
-                <PublicIcon
+                <Icon
                   name="expand_more"
                   className="shrink-0 text-xl text-primary group-open:rotate-180"
                 />

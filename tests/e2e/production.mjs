@@ -98,6 +98,28 @@ try {
     await page.goto(baseURL + "/khach-san?q=B%C3%A3i%20D%C3%A0i");
     await page.locator("body[data-hydrated=true]").waitFor();
     await page.evaluate(() => document.fonts.ready);
+    const visibleIcons = page.locator(
+      ".ui-icon:visible .ui-icon-shape, .ui-icon:visible img",
+    );
+    assert.ok((await visibleIcons.count()) > 0);
+    const iconSources = await visibleIcons.evaluateAll((icons) =>
+      icons.map((icon) => {
+        const rect = icon.getBoundingClientRect();
+        if (!rect.width || !rect.height)
+          throw new Error("Icon has no visible size");
+        return icon.tagName === "IMG"
+          ? icon.getAttribute("src")
+          : getComputedStyle(icon).maskImage.match(
+              /url\(["']?(.*?)["']?\)/,
+            )?.[1];
+      }),
+    );
+    for (const source of new Set(iconSources)) {
+      assert.ok(source, "Icon is missing its SVG source");
+      const response = await page.request.get(new URL(source, baseURL).href);
+      assert.equal(response.status(), 200);
+      assert.ok((await response.text()).includes("<svg"));
+    }
     await expect(page.locator("header")).toContainText("NHATRANGGO");
     assert.ok((await page.title()).includes("NhaTrangGo"));
     assert.equal(

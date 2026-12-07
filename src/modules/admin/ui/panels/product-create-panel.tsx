@@ -11,7 +11,7 @@ import {
 } from "../../routes";
 import { api } from "../api";
 import { ProductEditor } from "../editors";
-import { Icon } from "../primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { AdminPageHeading } from "../primitives/admin-page-heading";
 
 const emptyProduct: Omit<Product, "type"> = {

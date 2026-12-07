@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/ui/icon";
 import Link from "next/link";
 import { useSiteData, useT } from "@/components/content";
 import { contactInfo, contentImageUrl } from "@/lib/content-values";
@@ -10,24 +11,24 @@ const socialLinks = [
   {
     key: "facebook",
     label: "Facebook",
-    icon: "/images/figma/icons/social-facebook.svg",
+    icon: "social-facebook",
   },
   {
     key: "instagram",
     label: "Instagram",
-    icon: "/images/figma/icons/social-instagram.svg",
+    icon: "social-instagram",
   },
   {
     key: "youtube",
     label: "YouTube",
-    icon: "/images/figma/icons/social-youtube.svg",
+    icon: "social-youtube",
   },
   {
     key: "tiktok",
     label: "TikTok",
-    icon: "/images/figma/icons/social-tiktok.svg",
+    icon: "social-tiktok",
   },
-];
+] as const;
 
 export function SiteFooter({
   informationLinks,
@@ -38,11 +39,31 @@ export function SiteFooter({
   const t = useT();
   const contact = contactInfo(content);
   const serviceItems = [
-    { href: "/khach-san", textKey: "footer.text-032", label: t.footer.services.hotels },
-    { href: "/tour-hang-ngay", textKey: "footer.text-033", label: t.footer.services.tours },
-    { href: "/xe-dua-don", textKey: "footer.text-034", label: t.footer.services.transfers },
-    { href: "/#combo", textKey: "footer.text-035", label: t.footer.services.combos },
-    { href: "/tour-hang-ngay?type=combo", textKey: "footer.text-036", label: t.footer.services.deals },
+    {
+      href: "/khach-san",
+      textKey: "footer.text-032",
+      label: t.footer.services.hotels,
+    },
+    {
+      href: "/tour-hang-ngay",
+      textKey: "footer.text-033",
+      label: t.footer.services.tours,
+    },
+    {
+      href: "/xe-dua-don",
+      textKey: "footer.text-034",
+      label: t.footer.services.transfers,
+    },
+    {
+      href: "/#combo",
+      textKey: "footer.text-035",
+      label: t.footer.services.combos,
+    },
+    {
+      href: "/tour-hang-ngay?type=combo",
+      textKey: "footer.text-036",
+      label: t.footer.services.deals,
+    },
   ];
   return (
     <footer
@@ -88,7 +109,7 @@ export function SiteFooter({
                     aria-label={item.label}
                     className="grid h-8 w-8 place-items-center rounded-[8px] bg-white p-1 shadow-sm transition-transform hover:-translate-y-0.5"
                   >
-                    <img src={item.icon} alt="" className="h-[22px] w-[22px]" />
+                    <Icon name={item.icon} size={22} />
                   </a>
                 ) : (
                   <Link
@@ -97,7 +118,7 @@ export function SiteFooter({
                     aria-label={item.label}
                     className="grid h-8 w-8 place-items-center rounded-[8px] bg-white p-1 shadow-sm transition-transform hover:-translate-y-0.5"
                   >
-                    <img src={item.icon} alt="" className="h-[22px] w-[22px]" />
+                    <Icon name={item.icon} size={22} />
                   </Link>
                 );
               })}
@@ -106,7 +127,11 @@ export function SiteFooter({
 
           <div className="lg:col-span-3 flex flex-col gap-3">
             <h4 className="text-sm font-extrabold leading-[20px] text-on-surface">
-              {locale === "vi" ? <ContentText contentKey="footer.text-031" /> : t.footer.servicesTitle}
+              {locale === "vi" ? (
+                <ContentText contentKey="footer.text-031" />
+              ) : (
+                t.footer.servicesTitle
+              )}
             </h4>
             <ul className="flex flex-col gap-2.5 text-sm font-medium leading-[20px] text-on-surface-variant">
               {serviceItems.map((item) => (
@@ -128,7 +153,11 @@ export function SiteFooter({
 
           <div className="lg:col-span-2 flex flex-col gap-3">
             <h4 className="text-sm font-extrabold leading-[20px] text-on-surface">
-              {locale === "vi" ? <ContentText contentKey="footer.text-038" /> : t.footer.aboutTitle}
+              {locale === "vi" ? (
+                <ContentText contentKey="footer.text-038" />
+              ) : (
+                t.footer.aboutTitle
+              )}
             </h4>
             <ul className="flex flex-col gap-2.5 text-sm font-medium leading-[20px] text-on-surface-variant">
               {informationLinks}
@@ -145,11 +174,13 @@ export function SiteFooter({
                 tag="a"
                 className="hover:text-primary transition-colors flex items-center gap-2.5"
               >
-                <span className="material-symbols-outlined text-[20px] text-primary">
-                  {"call"}
-                </span>
+                <Icon name={"call"} className="text-[20px] text-primary" />
                 <span>
-                  {locale === "vi" ? <ContentText contentKey="footer.text-027" /> : t.footer.hotlinePrefix}{" "}
+                  {locale === "vi" ? (
+                    <ContentText contentKey="footer.text-027" />
+                  ) : (
+                    t.footer.hotlinePrefix
+                  )}{" "}
                   <strong className="text-on-surface font-semibold">
                     <ContentText contentKey="footer.text-028" />
                   </strong>
@@ -161,18 +192,17 @@ export function SiteFooter({
                   tag="a"
                   className="hover:text-primary transition-colors flex items-center gap-2.5"
                 >
-                  <span className="material-symbols-outlined text-[20px] text-primary">
-                    {"mail"}
-                  </span>
+                  <Icon name={"mail"} className="text-[20px] text-primary" />
                   <span>
                     <ContentText contentKey="footer.text-029" />
                   </span>
                 </ContentElement>
               )}
               <div className="flex items-start gap-2.5">
-                <span className="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5">
-                  {"location_on"}
-                </span>
+                <Icon
+                  name={"location_on"}
+                  className="text-[20px] text-primary shrink-0 mt-0.5"
+                />
                 <span>
                   <ContentText contentKey="footer.text-026" />
                 </span>

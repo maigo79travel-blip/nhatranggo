@@ -19,7 +19,6 @@ export function LanguageSelector({ id = "site-language" }: { id?: string }) {
         options={localeOptions}
         value={locale}
         disabled={busy}
-        align="right"
         buttonClassName="h-10 rounded-full border border-border-subtle bg-surface-muted px-3.5 text-on-surface font-label-md text-label-md hover:border-primary/40 focus:border-focus-ring focus:outline-none"
         onChange={async (nextLocale) => {
           setBusy(true);

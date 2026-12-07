@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Icon } from "../primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { Status } from "../primitives/admin-badge";
 import { Empty } from "../primitives/admin-empty";
 import { money, type AdminOverviewData } from "@/lib/types";
@@ -19,7 +19,7 @@ const quickActions = [
     icon: "airport_shuttle",
     title: "Cập nhật giá xe",
   },
-];
+] as const;
 
 export function OverviewPanel({
   data,

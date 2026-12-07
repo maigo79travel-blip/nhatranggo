@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Icon } from "./admin-icon";
+import { Icon } from "@/components/ui/icon";
 
 export function useAdminNotice() {
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(

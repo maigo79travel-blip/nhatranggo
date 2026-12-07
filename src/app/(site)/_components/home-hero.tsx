@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import { ContentText } from "@/components/content";
 import type { HomeSuggestion } from "./home-navigation";
 import { HomeSearch } from "./home-search";
@@ -7,7 +8,7 @@ const benefits = [
   { icon: "sell", title: "home.text-066", detail: "home.text-067" },
   { icon: "headset_mic", title: "home.text-068", detail: "home.text-069" },
   { icon: "verified_user", title: "home.text-070", detail: "home.text-071" },
-];
+] as const;
 
 export function HomeHero({
   image,
@@ -56,12 +57,10 @@ export function HomeHero({
               key={title}
               className="flex min-w-0 items-center gap-3 lg:justify-center lg:gap-5"
             >
-              <span
-                className="material-symbols-outlined shrink-0 text-[30px] text-brand-deep lg:text-[44px]"
-                aria-hidden="true"
-              >
-                {icon}
-              </span>
+              <Icon
+                name={icon}
+                className="shrink-0 text-[30px] text-brand-deep lg:text-[44px]"
+              />
               <div>
                 <strong className="block text-base font-extrabold text-on-surface lg:text-xl">
                   <ContentText contentKey={title} />

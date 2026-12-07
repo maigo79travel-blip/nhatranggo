@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import { useId } from "react";
 import { ContentLink, useSiteData, useT } from "@/components/content";
 import { formatMoney } from "@/lib/i18n/format";
@@ -60,12 +61,7 @@ export function HotelFilterPanel({
     <div className="grid gap-6">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-extrabold">
-          <span
-            className="material-symbols-outlined text-xl text-primary"
-            aria-hidden="true"
-          >
-            tune
-          </span>
+          <Icon name="tune" className="text-xl text-primary" />
           {t.hotels.filterTitle}
         </h2>
         <button
@@ -103,7 +99,12 @@ export function HotelFilterPanel({
                       aria-hidden="true"
                     >
                       {Array.from({ length: Number(option.id) }, (_, index) => (
-                        <span key={index} className="hotel-filter-star-icon" />
+                        <Icon
+                          key={index}
+                          name="star-filled"
+                          size={10}
+                          className="shrink-0 text-promo-highlight"
+                        />
                       ))}
                     </span>
                     {optionLabels[option.id] ?? option.label}

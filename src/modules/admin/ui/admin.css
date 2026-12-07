@@ -28,7 +28,7 @@
   outline: 2px solid var(--ad-accent);
   outline-offset: 2px;
 }
-.admin-ui .material-symbols-outlined {
+.admin-ui .ui-icon {
   font-size: 18px;
   flex-shrink: 0;
 }
@@ -81,7 +81,7 @@
   border-radius: var(--ad-radius);
   flex-shrink: 0;
 }
-.ad-brand-mark .material-symbols-outlined {
+.ad-brand-mark .ui-icon {
   font-size: 22px;
 }
 .ad-brand strong {
@@ -230,7 +230,7 @@
   font-weight: 600;
   color: var(--ad-heading);
 }
-.ad-breadcrumb .material-symbols-outlined {
+.ad-breadcrumb .ui-icon {
   font-size: 16px;
 }
 .ad-content {
@@ -326,7 +326,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.ad-text-button .material-symbols-outlined {
+.ad-text-button .ui-icon {
   font-size: 16px;
 }
 .ad-full-width {
@@ -341,14 +341,6 @@
 }
 .ad-panel:has([data-select-menu]) {
   overflow: visible;
-}
-.admin-ui [data-select-menu] {
-  width: 100%;
-  max-width: none;
-}
-.admin-ui [data-select-option-label] {
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 .ad-panel-heading,
 .ad-resource-heading {
@@ -455,7 +447,7 @@
   background: var(--ad-bg);
   color: var(--ad-muted);
 }
-.ad-empty > span .material-symbols-outlined {
+.ad-empty > span .ui-icon {
   font-size: 20px;
 }
 .ad-empty h3 {
@@ -520,10 +512,10 @@
 .ad-quick-list a:hover {
   color: var(--ad-accent);
 }
-.ad-quick-list a > .material-symbols-outlined {
+.ad-quick-list a > .ui-icon {
   color: var(--ad-muted);
 }
-.ad-quick-list a > span:not(.material-symbols-outlined) {
+.ad-quick-list a > span:not(.ui-icon) {
   flex: 1;
 }
 .ad-update-list img,
@@ -766,7 +758,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ad-product-cell small .material-symbols-outlined {
+.ad-product-cell small .ui-icon {
   font-size: 13px;
 }
 .ad-row-title {
@@ -858,7 +850,7 @@
   width: 36px;
   height: 36px;
 }
-.ad-edit-button .material-symbols-outlined {
+.ad-edit-button .ui-icon {
   font-size: 15px;
 }
 .ad-table:not(.ad-table-recent) :is(td, th):last-child {
@@ -905,7 +897,7 @@
   color: var(--ad-muted);
   flex-shrink: 0;
 }
-.ad-file-icon .material-symbols-outlined {
+.ad-file-icon .ui-icon {
   font-size: 17px;
 }
 .ad-pagination {
@@ -940,7 +932,7 @@
   background: rgb(var(--color-primary));
   border-color: rgb(var(--color-primary));
 }
-.ad-page-button .material-symbols-outlined {
+.ad-page-button .ui-icon {
   font-size: 16px;
 }
 .ad-skeleton {
@@ -976,14 +968,14 @@
   border-radius: 10px;
   font-size: 13px;
 }
-.ad-toast > .material-symbols-outlined {
+.ad-toast > .ui-icon {
   color: rgb(var(--color-admin-success));
   font-size: 20px;
 }
 .ad-toast-error {
   border-color: rgb(var(--color-error) / 0.25);
 }
-.ad-toast-error > .material-symbols-outlined {
+.ad-toast-error > .ui-icon {
   color: rgb(var(--color-error));
 }
 .ad-drawer {
@@ -1100,9 +1092,6 @@
   font-weight: 400;
   min-height: 105px;
 }
-.ad-editor select {
-  margin-top: 7px;
-}
 .ad-editor .grid {
   gap: 17px;
 }
@@ -1170,7 +1159,7 @@
   border-radius: 8px;
   color: rgb(var(--color-primary));
 }
-.ad-form-note > .material-symbols-outlined {
+.ad-form-note > .ui-icon {
   font-size: 17px;
   margin-top: 1px;
 }
@@ -1263,7 +1252,7 @@
   text-align: left;
   gap: 7px;
 }
-.ad-account-info > p > .material-symbols-outlined {
+.ad-account-info > p > .ui-icon {
   font-size: 16px;
   color: rgb(var(--color-primary));
 }
@@ -1908,16 +1897,6 @@
 }
 .ad-writing-tools {
   border-radius: var(--ad-radius) var(--ad-radius) 0 0;
-}
-.ad-writing-tools select {
-  padding: 0 6px;
-  min-height: 44px;
-  background: transparent;
-  border: 0;
-  font: inherit;
-}
-.ad-editor .ad-writing-tools select {
-  margin-top: 0;
 }
 .ad-write-tool {
   width: 44px;

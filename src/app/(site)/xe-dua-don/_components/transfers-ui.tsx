@@ -1,24 +1,8 @@
 "use client";
 
+import { Icon } from "@/components/ui/icon";
 import type { ReactNode } from "react";
 import { ContentLink, ContentText, useContent } from "@/components/content";
-
-export function TransferIcon({
-  children,
-  className = "",
-}: {
-  children: string;
-  className?: string;
-}) {
-  return (
-    <span
-      className={`material-symbols-outlined shrink-0 ${className}`}
-      aria-hidden="true"
-    >
-      {children}
-    </span>
-  );
-}
 
 export function TransferHeading({
   eyebrow,
@@ -108,7 +92,7 @@ export function TransferZaloLink({
       className="transfer-pill transfer-pill-white"
     >
       {children}
-      <TransferIcon className="text-xl">arrow_forward</TransferIcon>
+      <Icon name="arrow_forward" className="shrink-0 text-xl" />
     </ContentLink>
   );
 }
