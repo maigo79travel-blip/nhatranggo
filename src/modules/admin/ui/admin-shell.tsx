@@ -7,7 +7,7 @@ import type { AdminUser } from "@/lib/types";
 import { adminNav, adminPage } from "../routes";
 import { api, roleLabels } from "./api";
 import { Brand } from "./primitives/admin-brand";
-import { Icon } from "./primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 
 function NavigationStatus() {
   const { pending } = useLinkStatus();

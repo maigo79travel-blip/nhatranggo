@@ -7,7 +7,7 @@ import { CustomSelect } from "@/components/ui/custom-select";
 import { fastTrackRatesKey } from "@/modules/support/fast-track-rates";
 import { api, inputClass, type Row } from "./api";
 import { ImageField } from "./primitives/admin-image";
-import { Icon } from "./primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import type { ProductSection } from "../routes";
 import {
   FastTrackRateFields,

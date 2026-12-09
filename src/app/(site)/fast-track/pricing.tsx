@@ -1,4 +1,4 @@
-import { PublicIcon } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 import { intlLocaleFor } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/locale";
 import { fastTrackPricingCopy } from "@/modules/support/fast-track-pricing-copy";
@@ -46,7 +46,7 @@ export function FastTrackPricing({
         >
           <div className="fast-track-rate-group-heading">
             <h3 id={`fast-track-${key}-title`}>
-              <PublicIcon name={icon} />
+              <Icon name={icon} />
               {copy.groups[key]}
             </h3>
             <div className="fast-track-rate-currencies" aria-hidden="true">

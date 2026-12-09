@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/ui/icon";
 import { getCurrentMessages } from "@/lib/i18n";
 import { CatalogCard, ProductField } from "@/components/catalog";
 import { PriceStack } from "@/components/price-stack";
@@ -21,12 +22,7 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
         href="/tra-cuu"
         className="mb-7 inline-flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-3xl bg-white px-4 py-2 text-sm text-on-surface-variant shadow-card hover:text-primary lg:mb-[42px] lg:rounded-full"
       >
-        <span
-          className="material-symbols-outlined text-[19px] text-primary"
-          aria-hidden="true"
-        >
-          bolt
-        </span>
+        <Icon name="bolt" className="text-[19px] text-primary" />
         <span>{t.home.lookupBannerPrefix}</span>
         <strong className="text-primary">{t.home.lookupBannerAction}</strong>
       </Link>

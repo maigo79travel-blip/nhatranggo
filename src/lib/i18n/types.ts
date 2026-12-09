@@ -1,3 +1,5 @@
+import type { IconName } from "@/components/ui/icon";
+
 export interface Messages {
   common: {
     requestQuote: string;
@@ -192,7 +194,7 @@ export interface Messages {
     viewResultsTemplate: string;
     commitments: {
       id: "price" | "support" | "flexible";
-      icon: string;
+      icon: IconName;
       title: string;
       summary: string;
       detailTitle?: string;
@@ -307,7 +309,10 @@ export interface Messages {
       stillHaveQuestions: string;
       zaloConsult: string;
       contactTeamTemplate: string;
-      tabs: { id: "all" | "rental" | "airport" | "payment" | "other"; label: string }[];
+      tabs: {
+        id: "all" | "rental" | "airport" | "payment" | "other";
+        label: string;
+      }[];
     };
     maxGuestsTemplate: string;
     missingReturnFare: string;

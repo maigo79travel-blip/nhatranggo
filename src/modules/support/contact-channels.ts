@@ -1,3 +1,5 @@
+export const kakaoIcon = "/icons/contact/kakao.png";
+
 export type ContactChannel = {
   key: string;
   label: string;
@@ -34,7 +36,7 @@ export function contactChannels(
       href: contact.whatsapp,
       image: "/icons/contact/whatsapp.png",
     },
-    { key: "kakao", label: "KakaoTalk", image: "/icons/contact/kakao.png" },
+    { key: "kakao", label: "KakaoTalk", image: kakaoIcon },
     {
       key: "facebook",
       label: "Facebook / Messenger",

@@ -11,7 +11,7 @@ import { normalizeSearch } from "@/modules/travel/search";
 import { resources } from "../resources";
 import { api, dateLabel, type Row } from "./api";
 import { EditorDrawer } from "./primitives/editor-drawer";
-import { Icon } from "./primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { Empty } from "./primitives/admin-empty";
 import { Filter } from "./primitives/admin-filter";
 import { staffSectionKeys, staffSections } from "../staff-permissions";

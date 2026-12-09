@@ -8,7 +8,7 @@ import type {
 } from "@/modules/travel/tour-departure-types";
 import { api } from "../api";
 import { Field } from "../editors";
-import { Icon } from "../primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 
 export const formId = "admin-tour-departure-form";
 export function departureHref(path: string, tour: string) {

@@ -7,7 +7,7 @@ import { AccountEditor } from "../editors";
 import { AdminPageHeading } from "../primitives/admin-page-heading";
 import { AdminNotice, useAdminNotice } from "../primitives/admin-notice";
 import { EditorDrawer } from "../primitives/editor-drawer";
-import { Icon } from "../primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { OverviewPanel } from "./overview-panel";
 import { BookingEditor } from "./booking-editor";
 import { BookingsPanel } from "./bookings-panel";

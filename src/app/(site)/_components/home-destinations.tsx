@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import { ContentElement, ContentText } from "@/components/content";
 import { HomeHeading, HomeSectionLink } from "./home-heading";
 import { HomeLink } from "./home-link";
@@ -53,12 +54,10 @@ export function HomeDestinations({
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1 sm:gap-2">
-                  <span
-                    className={`material-symbols-outlined shrink-0 ${featured ? "text-[25px]" : "text-[19px]"}`}
-                    aria-hidden="true"
-                  >
-                    location_on
-                  </span>
+                  <Icon
+                    name="location_on"
+                    className={`shrink-0 ${featured ? "text-[25px]" : "text-[19px]"}`}
+                  />
                   <h3
                     className={`font-extrabold leading-tight ${featured && collage ? "text-2xl lg:text-[32px]" : "text-base sm:text-xl lg:text-2xl"}`}
                   >
@@ -71,9 +70,7 @@ export function HomeDestinations({
                   className="ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-on-surface"
                   aria-hidden="true"
                 >
-                  <span className="material-symbols-outlined text-[20px]">
-                    arrow_forward
-                  </span>
+                  <Icon name="arrow_forward" className="text-[20px]" />
                 </span>
               )}
             </HomeLink>

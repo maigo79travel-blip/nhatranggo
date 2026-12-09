@@ -3,10 +3,9 @@
 import { useState } from "react";
 import Form from "next/form";
 import Link from "next/link";
-import { FilterField } from "@/components/site/filter-field";
-import { PublicIcon } from "@/components/site/public-ui";
+import { FilterField, FilterSelect } from "@/components/site/filter-field";
+import { Icon } from "@/components/ui/icon";
 import { useT } from "@/components/content";
-import { CustomSelect } from "@/components/ui/custom-select";
 import { SearchInput, type SearchChoice } from "./search-input";
 import { nextDate, type BookingDraft } from "./search";
 
@@ -59,35 +58,30 @@ export function ServiceFilters({
             placeholder={t.serviceFilters.keywordPlaceholder}
           />
         </FilterField>
-        <FilterField
+        <FilterSelect
           label={t.serviceFilters.destinationLabel}
           icon="location_on"
           className="catalog-destination-field"
-        >
-          <CustomSelect
-            name="destination"
-            ariaLabel={t.serviceFilters.destinationLabel}
-            searchable
-            searchPlaceholder={t.serviceFilters.searchDestination}
-            defaultValue={params.destination || ""}
-            buttonClassName="catalog-filter-control cursor-pointer"
-            options={[
-              { value: "", label: t.serviceFilters.destinationAll },
-              ...destinations.map((destination) => ({
-                value: destination.id,
-                label: destination.code
-                  ? (t.destinations[destination.code] ?? destination.name)
-                  : destination.name,
-              })),
-            ]}
-          />
-        </FilterField>
+          name="destination"
+          searchable
+          searchPlaceholder={t.serviceFilters.searchDestination}
+          defaultValue={params.destination || ""}
+          options={[
+            { value: "", label: t.serviceFilters.destinationAll },
+            ...destinations.map((destination) => ({
+              value: destination.id,
+              label: destination.code
+                ? (t.destinations[destination.code] ?? destination.name)
+                : destination.name,
+            })),
+          ]}
+        />
         <button
           className="public-primary-button catalog-search-submit"
           type="submit"
           aria-label={t.serviceFilters.submit}
         >
-          <PublicIcon name="search" className="text-xl" />
+          <Icon name="search" className="text-xl" />
           <span className="hidden sm:inline">{t.serviceFilters.submit}</span>
         </button>
       </div>
@@ -132,24 +126,19 @@ export function ServiceFilters({
           </FilterField>
         )}
         {type === "hotel" && (
-          <FilterField
+          <FilterSelect
             label={t.serviceFilters.categoryLabel}
             icon="hotel_class"
-          >
-            <CustomSelect
-              name="category"
-              ariaLabel={t.serviceFilters.categoryLabel}
-              defaultValue={params.category || ""}
-              buttonClassName="catalog-filter-control cursor-pointer"
-              options={[
-                { value: "", label: t.serviceFilters.categoryAll },
-                { value: "3 sao", label: t.hotels.category3Star },
-                { value: "4 sao", label: t.hotels.category4Star },
-                { value: "5 sao", label: t.hotels.category5Star },
-                { value: "resort", label: t.hotels.categoryResort },
-              ]}
-            />
-          </FilterField>
+            name="category"
+            defaultValue={params.category || ""}
+            options={[
+              { value: "", label: t.serviceFilters.categoryAll },
+              { value: "3 sao", label: t.hotels.category3Star },
+              { value: "4 sao", label: t.hotels.category4Star },
+              { value: "5 sao", label: t.hotels.category5Star },
+              { value: "resort", label: t.hotels.categoryResort },
+            ]}
+          />
         )}
         <FilterField
           label={t.booking.guests}
@@ -166,7 +155,7 @@ export function ServiceFilters({
           />
         </FilterField>
         <Link className="catalog-reset" href={resetHref} scroll={false}>
-          <PublicIcon name="restart_alt" className="text-xl" />
+          <Icon name="restart_alt" className="text-xl" />
           {t.serviceFilters.resetFilters}
         </Link>
       </div>

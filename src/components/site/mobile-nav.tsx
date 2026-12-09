@@ -7,6 +7,7 @@ import {
   navigationItems,
 } from "@/lib/navigation";
 import Link from "next/link";
+import { Icon } from "@/components/ui/icon";
 import { useSiteData, useT } from "@/components/content";
 import { LanguageSelector } from "./language-selector";
 import {
@@ -75,9 +76,7 @@ export function MobileNav() {
         aria-label={open ? t.nav.mobileMenuClose : t.nav.mobileMenuOpen}
         className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-muted text-on-surface hover:border-primary transition-colors"
       >
-        <span aria-hidden="true" className="material-symbols-outlined">
-          {open ? "close" : "menu"}
-        </span>
+        <Icon name={open ? "close" : "menu"} />
       </button>
       {open && (
         <nav

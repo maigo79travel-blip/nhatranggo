@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon, type IconName } from "@/components/ui/icon";
 import Form from "next/form";
 import { serviceRoutes } from "@/modules/travel/service-routes";
 import { useState, type ReactNode } from "react";
@@ -19,27 +20,28 @@ const tabs = [
 const inputClass =
   "block w-full min-w-0 bg-transparent text-sm font-bold text-on-surface focus:outline-none";
 
+const searchFieldClass =
+  "flex min-h-[64px] min-w-0 items-center gap-2.5 rounded-2xl bg-surface-muted px-3 py-2.5 focus-within:ring-2 focus-within:ring-focus-ring xl:min-h-[73px]";
+
 function SearchField({
   icon,
   label,
   children,
   wide = false,
 }: {
-  icon: string;
+  icon: IconName;
   label: ReactNode;
   children: ReactNode;
   wide?: boolean;
 }) {
   return (
     <label
-      className={`flex min-h-[64px] min-w-0 items-center gap-2.5 rounded-2xl bg-surface-muted px-3 py-2.5 focus-within:ring-2 focus-within:ring-focus-ring xl:min-h-[73px] ${wide ? "min-[380px]:col-span-2 xl:col-span-1" : ""}`}
+      className={`${searchFieldClass} ${wide ? "min-[380px]:col-span-2 xl:col-span-1" : ""}`}
     >
-      <span
-        className={`material-symbols-outlined shrink-0 text-[25px] text-primary xl:text-[28px] ${wide ? "" : "min-[380px]:max-sm:hidden"}`}
-        aria-hidden="true"
-      >
-        {icon}
-      </span>
+      <Icon
+        name={icon}
+        className={`shrink-0 text-[25px] text-primary xl:text-[28px] ${wide ? "" : "min-[380px]:max-sm:hidden"}`}
+      />
       <span className="min-w-0 flex-1">
         <span className="mb-0.5 block text-xs font-medium text-on-surface">
           {label}
@@ -110,12 +112,10 @@ export function HomeSearch({
                 : "bg-surface-muted text-on-surface hover:bg-surface-tinted"
             }`}
           >
-            <span
-              className="material-symbols-outlined shrink-0 text-[21px] sm:text-[24px]"
-              aria-hidden="true"
-            >
-              {tab.icon}
-            </span>
+            <Icon
+              name={tab.icon}
+              className="shrink-0 text-[21px] sm:text-[24px]"
+            />
             <ContentText contentKey={tab.key} />
           </a>
         ))}
@@ -135,7 +135,7 @@ export function HomeSearch({
           <input type="hidden" name="type" value={type} />
           {type === "transfer" ? (
             <>
-              <SearchField icon="trip_origin" label={t.transfers.pickup} wide>
+              <SearchField icon="location_on" label={t.transfers.pickup} wide>
                 <SearchInput
                   key="pickup"
                   name="pickup"
@@ -145,7 +145,7 @@ export function HomeSearch({
                   placeholder={t.transfers.searchPickup}
                 />
               </SearchField>
-              <SearchField icon="location_on" label={t.transfers.dropoff} wide>
+              <SearchField icon="flag" label={t.transfers.dropoff} wide>
                 <SearchInput
                   key="dropoff"
                   name="dropoff"
@@ -244,32 +244,36 @@ export function HomeSearch({
           </SearchField>
 
           {hotel && (
-            <SearchField icon="hotel_class" label={t.home.search.categoryLabel}>
-              <CustomSelect
-                name="category"
-                defaultValue=""
-                ariaLabel={t.home.search.categoryLabel}
-                buttonClassName={`${inputClass} cursor-pointer`}
-                options={[
-                  { value: "", label: t.home.search.categoryAll },
-                  { value: "5 sao", label: t.home.search.category5Star },
-                  { value: "resort", label: t.home.search.categoryResort },
-                  { value: "4 sao", label: t.home.search.category4Star },
-                ]}
-              />
-            </SearchField>
+            <CustomSelect
+              name="category"
+              defaultValue=""
+              ariaLabel={t.home.search.categoryLabel}
+              buttonClassName={`${searchFieldClass} cursor-pointer text-sm font-bold`}
+              fieldLabel={
+                <span className="mb-0.5 block text-xs font-medium">
+                  {t.home.search.categoryLabel}
+                </span>
+              }
+              leadingIcon={
+                <Icon
+                  name="hotel_class"
+                  className="shrink-0 text-[25px] text-primary min-[380px]:max-sm:hidden xl:text-[28px]"
+                />
+              }
+              options={[
+                { value: "", label: t.home.search.categoryAll },
+                { value: "5 sao", label: t.home.search.category5Star },
+                { value: "resort", label: t.home.search.categoryResort },
+                { value: "4 sao", label: t.home.search.category4Star },
+              ]}
+            />
           )}
 
           <button
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-on-primary transition-colors hover:bg-primary-hover min-[380px]:col-span-2 xl:col-span-1"
             type="submit"
           >
-            <span
-              className="material-symbols-outlined text-[18px]"
-              aria-hidden="true"
-            >
-              search
-            </span>
+            <Icon name="search" className="text-[18px]" />
             {locale === "vi" ? (
               <ContentText contentKey="home.text-058" />
             ) : (

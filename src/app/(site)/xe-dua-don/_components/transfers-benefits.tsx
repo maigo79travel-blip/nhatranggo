@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import { ContentLink, ContentText } from "@/components/content";
 import brand from "@/config/brand.json";
 import { getCurrentMessages } from "@/lib/i18n";
@@ -5,7 +6,6 @@ import { quoteAnchor } from "./transfer-options";
 import {
   TransferCallout,
   TransferHeading,
-  TransferIcon,
   TransferZaloLink,
 } from "./transfers-ui";
 
@@ -36,9 +36,10 @@ export async function TransfersBenefits() {
             <ul className="mt-6 grid gap-x-5 gap-y-6 sm:grid-cols-2 lg:mt-8 lg:gap-y-9">
               {benefits.map(({ id, body, icon }) => (
                 <li key={id} className="flex items-start gap-3">
-                  <TransferIcon className="transfer-feature-icon transfer-benefit-icon">
-                    {icon}
-                  </TransferIcon>
+                  <Icon
+                    name={icon}
+                    className="shrink-0 transfer-feature-icon transfer-benefit-icon"
+                  />
                   <div>
                     <h3 className="font-bold">
                       <ContentText contentKey={`transfers.text-${id}`} />
@@ -71,7 +72,7 @@ export async function TransfersBenefits() {
                 className="transfer-pill transfer-pill-white"
               >
                 {t.transfers.benefits.bookCarNow}{" "}
-                <TransferIcon className="text-lg">arrow_forward</TransferIcon>
+                <Icon name="arrow_forward" className="shrink-0 text-lg" />
               </a>
             </div>
           </div>

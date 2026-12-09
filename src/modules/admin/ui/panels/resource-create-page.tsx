@@ -10,7 +10,7 @@ import {
   readModuleFields,
 } from "../module-fields";
 import { AdminPageHeading } from "../primitives/admin-page-heading";
-import { Icon } from "../primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { DepartureForm, departureHref, useTourOptions } from "./departure-form";
 import { FareCreate } from "./fare-create";
 import { ManualBooking } from "./manual-booking";

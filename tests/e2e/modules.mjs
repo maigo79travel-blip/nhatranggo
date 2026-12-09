@@ -1238,7 +1238,8 @@ try {
     .click();
   const tourDialog = ui.getByRole("dialog");
   await expect(tourDialog).toContainText("450.000");
-  await tourDialog.locator('select[name="date"]').selectOption("2099-12-11");
+  await tourDialog.getByLabel("Ngày sử dụng", { exact: true }).click();
+  await tourDialog.getByRole("option", { name: /11 thg 12, 2099/ }).click();
   await expect(tourDialog).toContainText("250.000");
 
   for (const [path, label] of [
@@ -1301,16 +1302,18 @@ try {
   });
   await createTranslation.click();
   const translationForm = ui.locator("main form");
+  await translationForm.getByLabel("Cần dịch", { exact: true }).click();
   await translationForm
-    .getByLabel("Cần dịch", { exact: true })
-    .selectOption("product");
+    .getByRole("option", { name: "Dịch vụ", exact: true })
+    .click();
   await translationForm.getByLabel("Mục cần dịch").click();
   await translationForm
     .getByRole("option", { name: product.title, exact: true })
     .click();
+  await translationForm.getByLabel("Ngôn ngữ", { exact: true }).click();
   await translationForm
-    .getByLabel("Ngôn ngữ", { exact: true })
-    .selectOption("ru");
+    .getByRole("option", { name: "Русский", exact: true })
+    .click();
   const translatedTitle = "Bản dịch thử " + tag;
   await translationForm
     .getByLabel("Tên dịch vụ", { exact: true })
@@ -1368,7 +1371,8 @@ try {
   await manual.getByRole("option", { name: tour.title }).click();
   await manual.getByLabel("Họ và tên").fill(`Thủ công ${tag}`);
   await manual.getByLabel("Số điện thoại").fill(phone);
-  await manual.locator('select[name="date"]').selectOption("2099-12-10");
+  await manual.getByLabel("Ngày sử dụng", { exact: true }).click();
+  await manual.getByRole("option", { name: /10 thg 12, 2099/ }).click();
   await expect(manual).toContainText("450.000");
   await manual
     .getByRole("button", { name: "Tạo đơn đặt chỗ", exact: true })
@@ -1413,7 +1417,8 @@ try {
   );
   const bodyEditor = ui.getByRole("textbox", { name: "Nội dung bài viết" });
   await bodyEditor.fill("Lịch trình");
-  await ui.getByLabel("Kiểu đoạn văn").selectOption("2");
+  await ui.getByLabel("Kiểu đoạn văn").click();
+  await ui.getByRole("option", { name: "Tiêu đề 2", exact: true }).click();
   await bodyEditor.press("End");
   await bodyEditor.press("Enter");
   await ui.getByRole("button", { name: "In đậm", exact: true }).click();
@@ -1478,6 +1483,37 @@ try {
     "none",
     "Admin content width is capped",
   );
+  for (const width of [1440, 390, 320]) {
+    await ui.setViewportSize({ width, height: 900 });
+    for (const [path, selector] of [
+      ["/xe-dua-don", "#pickup-select.transfer-field"],
+      ["/xe-dua-don", "#dropoff-select.transfer-field"],
+      ["/", '[data-home-search] button[aria-haspopup="listbox"]'],
+      ["/khach-san", "button.hotel-search-field"],
+      ["/tour-hang-ngay", ".tour-search-form button[aria-haspopup='listbox']"],
+    ]) {
+      await ui.goto(baseURL + path);
+      const trigger = ui.locator(selector).first();
+      await trigger.click();
+      const menu = ui.locator("[data-select-menu]");
+      await expect(menu).toBeVisible();
+      const [buttonRect, menuRect] = await Promise.all([
+        trigger.boundingBox(),
+        menu.boundingBox(),
+      ]);
+      assert.ok(
+        Math.abs(menuRect.x - buttonRect.x) <= 1,
+        `${path} menu is offset at ${width}px`,
+      );
+      assert.ok(
+        Math.abs(menuRect.width - buttonRect.width) <= 1,
+        `${path} menu width differs at ${width}px`,
+      );
+      assert.ok(menuRect.x >= 0 && menuRect.x + menuRect.width <= width + 1);
+      await ui.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+    }
+  }
   for (const width of [1920, 1440, 768, 390, 320]) {
     await ui.setViewportSize({ width, height: 900 });
     for (const path of [

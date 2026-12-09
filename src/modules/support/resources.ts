@@ -5,7 +5,7 @@ export const supportResources: Record<string, ResourceDefinition> = {
   inquiries: {
     table: "travel_inquiries",
     label: "Yêu cầu báo giá",
-    icon: "forum",
+    icon: "contact_support",
     roles: ["booking"],
     columns: ["title", "name", "assignee", "status", "created_at"],
     schema: z

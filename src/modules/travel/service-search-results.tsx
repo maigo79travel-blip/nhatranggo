@@ -16,7 +16,8 @@ import {
   tourCategories,
 } from "./search-options";
 import { PublicPage } from "@/components/site/public-page";
-import { PublicEmptyState, PublicIcon } from "@/components/site/public-ui";
+import { PublicEmptyState } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 import { CatalogProvider } from "@/components/catalog";
 import { listPublicProducts } from "./public-products";
 import { ServiceCards } from "./catalog-list";
@@ -130,7 +131,7 @@ export async function ServiceSearchResults({
       </div>
       {(type === "hotel" || draft.date || draft.guests) && (
         <p className="text-sm text-on-surface-variant leading-relaxed mb-6 flex items-start gap-2">
-          <PublicIcon name="info" className="text-lg shrink-0 mt-0.5" />
+          <Icon name="info" className="text-lg shrink-0 mt-0.5" />
           {t.serviceSearch.draftNote}
         </p>
       )}

@@ -2,7 +2,7 @@
 
 import brand from "@/config/brand.json";
 import Link from "next/link";
-import { Icon } from "./admin-icon";
+import { Icon } from "@/components/ui/icon";
 
 export function Brand({ onNavigate }: { onNavigate?: () => void }) {
   return (

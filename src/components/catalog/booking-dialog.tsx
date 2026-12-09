@@ -217,34 +217,26 @@ export function BookingDialogContent({
           )}
           <div className="grid grid-cols-2 gap-3">
             {scheduled ? (
-              <div className="min-w-0">
-                <label
-                  htmlFor="booking-departure-date"
-                  className="block text-body-sm"
-                >
-                  {t.booking.useDate}
-                </label>
-                <select
-                  id="booking-departure-date"
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-border-default bg-white p-2 text-body-sm"
+              <div className="min-w-0 text-body-sm">
+                <span className="mb-1 block">{t.booking.useDate}</span>
+                <CustomSelect
+                  ariaLabel={t.booking.useDate}
+                  buttonClassName="min-h-11 rounded-lg border border-border-default bg-white p-2"
                   name="date"
                   value={departure?.date ?? ""}
-                  onChange={(event) => setDate(event.target.value)}
+                  onChange={setDate}
                   required
                   disabled={!details.departures.length}
-                >
-                  <option value="" disabled>
-                    {t.booking.selectDeparture}
-                  </option>
-                  {details.departures.map((item) => (
-                    <option key={item.id} value={item.date}>
-                      {dateFormatter.format(new Date(item.date))}
-                      {item.remaining_seats !== null
+                  placeholder={t.booking.selectDeparture}
+                  options={details.departures.map((item) => ({
+                    value: item.date,
+                    label:
+                      dateFormatter.format(new Date(item.date)) +
+                      (item.remaining_seats !== null
                         ? ` · ${t.booking.tourSeatsLeft.replace("{count}", String(item.remaining_seats))}`
-                        : ""}
-                    </option>
-                  ))}
-                </select>
+                        : ""),
+                  }))}
+                />
               </div>
             ) : (
               <DialogField

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Icon } from "@/components/ui/icon";
 import { normalizeSearch } from "./search";
 
 export type SearchChoice = { label: string; id?: string; area?: string };
@@ -116,12 +117,10 @@ export function SearchInput({
               choose(item);
             }}
           >
-            <span
-              aria-hidden="true"
-              className="material-symbols-outlined text-base"
-            >
-              {item.id ? "hotel" : "location_on"}
-            </span>
+            <Icon
+              name={item.id ? "hotel" : "location_on"}
+              className="text-base"
+            />
             {item.label}
           </span>
         ))}

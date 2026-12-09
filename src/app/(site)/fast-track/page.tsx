@@ -1,7 +1,7 @@
 import { getPublicPageCopy } from "@/lib/public-page-copy";
 import { PublicForm } from "@/modules/support/public-form";
 import { PublicPage } from "@/components/site/public-page";
-import { PublicIcon } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 import { getCurrentMessages, getMessages, getPublicLocale } from "@/lib/i18n";
 import { getFastTrackRates } from "@/modules/support/service";
 import { fastTrackPricingCopy } from "@/modules/support/fast-track-pricing-copy";
@@ -42,13 +42,13 @@ export default async function FastTrackPage() {
                 href={`#${fastTrackPricingId}`}
                 className="public-contact-link"
               >
-                <PublicIcon name="price_check" className="text-xl" />
+                <Icon name="price_check" className="text-xl" />
                 {fastTrackPricingCopy[locale].viewRates}
               </a>
             )}
             <a href="#yeu-cau-fast-track" className="public-primary-button">
               {rates ? actionLabel : getMessages(locale).common.requestQuote}
-              <PublicIcon name="arrow_downward" className="text-lg" />
+              <Icon name="arrow_downward" className="text-lg" />
             </a>
           </div>
         ),

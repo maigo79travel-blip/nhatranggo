@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Icon } from "@/components/ui/icon";
 import { useSiteData, useT } from "@/components/content";
 import { contactInfo, contentImageUrl } from "@/lib/content-values";
 import { ContentText, ContentElement } from "@/components/content";
@@ -150,12 +151,10 @@ export function SiteFooter({
                   tag="a"
                   className="hover:text-primary transition-colors flex items-center gap-2.5"
                 >
-                  <span
-                    className="material-symbols-outlined text-[20px] text-primary shrink-0"
-                    aria-hidden="true"
-                  >
-                    call
-                  </span>
+                  <Icon
+                    name="call"
+                    className="text-[20px] text-primary shrink-0"
+                  />
                   <span>
                     {locale === "vi" ? (
                       <ContentText contentKey="footer.text-027" />
@@ -173,12 +172,10 @@ export function SiteFooter({
                   href={internationalHref}
                   className="hover:text-primary transition-colors flex items-center gap-2.5"
                 >
-                  <span
-                    className="material-symbols-outlined text-[20px] text-primary shrink-0"
-                    aria-hidden="true"
-                  >
-                    public
-                  </span>
+                  <Icon
+                    name="travel_explore"
+                    className="text-[20px] text-primary shrink-0"
+                  />
                   <span>
                     {t.footer.internationalPrefix}{" "}
                     <strong className="text-on-surface font-semibold">
@@ -193,12 +190,10 @@ export function SiteFooter({
                   tag="a"
                   className="hover:text-primary transition-colors flex items-center gap-2.5"
                 >
-                  <span
-                    className="material-symbols-outlined text-[20px] text-primary shrink-0"
-                    aria-hidden="true"
-                  >
-                    mail
-                  </span>
+                  <Icon
+                    name="mail"
+                    className="text-[20px] text-primary shrink-0"
+                  />
                   <span>
                     <ContentText contentKey="footer.text-029" />
                   </span>
@@ -206,12 +201,10 @@ export function SiteFooter({
               )}
               {hasAddress && (
                 <div className="flex items-start gap-2.5">
-                  <span
-                    className="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  >
-                    location_on
-                  </span>
+                  <Icon
+                    name="location_on"
+                    className="text-[20px] text-primary shrink-0 mt-0.5"
+                  />
                   <span>
                     <ContentText contentKey="footer.text-026" />
                   </span>

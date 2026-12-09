@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { Icon } from "./admin-icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 export function Empty({
   icon,
@@ -8,7 +8,7 @@ export function Empty({
   text,
   children,
 }: {
-  icon: string;
+  icon: IconName;
   title: string;
   text?: string;
   children?: ReactNode;

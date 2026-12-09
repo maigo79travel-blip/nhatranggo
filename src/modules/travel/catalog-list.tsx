@@ -5,7 +5,7 @@ import { useSiteData, useT } from "@/components/content";
 import { formatMoney } from "@/lib/i18n/format";
 import type { BookingDraft } from "./search";
 import type { Product } from "@/lib/types";
-import { PublicIcon } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 export function ServiceCards({
   products,
   initialValues,
@@ -33,7 +33,7 @@ export function ServiceCards({
             {p.image ? (
               <img src={p.image} alt={p.title} loading="lazy" />
             ) : (
-              <PublicIcon
+              <Icon
                 name={
                   p.type === "hotel"
                     ? "hotel"
@@ -51,7 +51,7 @@ export function ServiceCards({
           <div className="public-card-content">
             {p.rating > 0 && (
               <p className="flex items-center gap-1.5 text-sm text-on-surface-variant">
-                <PublicIcon name="star" className="text-promo-ink text-lg" />
+                <Icon name="star" className="text-promo-ink text-lg" />
                 <span className="font-bold">{p.rating}</span>
                 <span>{t.serviceSearch.ratingLabel}</span>
               </p>
@@ -60,7 +60,7 @@ export function ServiceCards({
               {p.title}
             </h2>
             <p className="flex gap-1.5 text-sm text-on-surface-variant leading-relaxed">
-              <PublicIcon
+              <Icon
                 name="location_on"
                 className="text-lg shrink-0 mt-0.5"
               />
@@ -76,7 +76,7 @@ export function ServiceCards({
               </div>
               <button className="public-primary-button w-full mt-4" type="button">
                 {p.type === "hotel" ? t.hotels.viewRoomsBook : p.price == null ? t.common.requestQuote : t.serviceSearch.bookAction}
-                <PublicIcon name="arrow_forward" className="text-lg" />
+                <Icon name="arrow_forward" className="text-lg" />
               </button>
             </div>
           </div>

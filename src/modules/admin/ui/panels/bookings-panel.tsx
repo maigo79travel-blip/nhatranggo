@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { api, type Row } from "../api";
 import { Empty } from "../primitives/admin-empty";
-import { Icon } from "../primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { ResourceTable } from "./resource-table";
 
 type BookingPage = { data: Row[]; total: number; page: number; pages: number };

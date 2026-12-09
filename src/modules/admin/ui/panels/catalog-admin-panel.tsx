@@ -14,7 +14,7 @@ import { ContentEditor, Field, ProductEditor, Save } from "../editors";
 import { AdminNotice, useAdminNotice } from "../primitives/admin-notice";
 import { AdminPageHeading } from "../primitives/admin-page-heading";
 import { Filter } from "../primitives/admin-filter";
-import { Icon } from "../primitives/admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { Empty } from "../primitives/admin-empty";
 import { EditorDrawer } from "../primitives/editor-drawer";
 import { ResourceTable } from "./resource-table";

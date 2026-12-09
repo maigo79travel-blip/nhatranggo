@@ -4,8 +4,8 @@ import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/content";
-import { FilterField } from "@/components/site/filter-field";
-import { PublicIcon } from "@/components/site/public-ui";
+import { FilterField, FilterSelect } from "@/components/site/filter-field";
+import { Icon } from "@/components/ui/icon";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { type BookingDraft } from "./search";
 import {
@@ -66,7 +66,6 @@ export function TourSortSelect({
     <div className="min-w-0 sm:w-52">
       <CustomSelect
         ariaLabel={t.tours.sortLabel}
-        align="right"
         buttonClassName="min-h-11 cursor-pointer rounded-xl border border-border-default bg-surface px-3 text-sm font-bold"
         value={params.sort || "recommended"}
         options={sortOptions}
@@ -138,28 +137,24 @@ export function TourFilters({
             maxLength={150}
           />
         </FilterField>
-        <FilterField
+        <FilterSelect
           label={t.serviceFilters.destinationLabel}
           icon="location_on"
-        >
-          <CustomSelect
-            name="destination"
-            ariaLabel={t.serviceFilters.destinationLabel}
-            defaultValue={params.destination || ""}
-            searchable={destinations.length > 5}
-            searchPlaceholder={t.serviceFilters.searchDestination}
-            buttonClassName="catalog-filter-control cursor-pointer"
-            options={[
-              { value: "", label: t.serviceFilters.destinationAll },
-              ...destinations.map((place) => ({
-                value: place.id,
-                label: place.code
-                  ? (t.destinations[place.code] ?? place.name)
-                  : place.name,
-              })),
-            ]}
-          />
-        </FilterField>
+
+          name="destination"
+          defaultValue={params.destination || ""}
+          searchable={destinations.length > 5}
+          searchPlaceholder={t.serviceFilters.searchDestination}
+          options={[
+            { value: "", label: t.serviceFilters.destinationAll },
+            ...destinations.map((place) => ({
+              value: place.id,
+              label: place.code
+                ? (t.destinations[place.code] ?? place.name)
+                : place.name,
+            })),
+          ]}
+        />
         <FilterField label={t.tours.departureDate} icon="calendar_today">
           <input
             id="tour-departure-date"
@@ -185,7 +180,7 @@ export function TourFilters({
           type="submit"
           className="tour-search-submit public-primary-button rounded-xl"
         >
-          <PublicIcon name="search" className="text-xl" />
+          <Icon name="search" className="text-xl" />
           {formLabel}
         </button>
       </Form>
@@ -221,7 +216,7 @@ export function TourFilters({
               className="catalog-reset"
               scroll={false}
             >
-              <PublicIcon name="restart_alt" className="text-xl" />
+              <Icon name="restart_alt" className="text-xl" />
               {t.serviceFilters.resetFilters}
             </Link>
           )}

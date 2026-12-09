@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/icon";
 import type { ReactNode } from "react";
 import { ContentText } from "@/components/content";
 import { HomeLink } from "./home-link";
@@ -43,12 +44,10 @@ export function HomeSectionLink({
       <span className="underline-offset-4 group-hover:underline">
         {children}
       </span>
-      <span
-        className="material-symbols-outlined text-[22px] transition-transform group-hover:translate-x-0.5"
-        aria-hidden="true"
-      >
-        arrow_forward
-      </span>
+      <Icon
+        name="arrow_forward"
+        className="text-[22px] transition-transform group-hover:translate-x-0.5"
+      />
     </HomeLink>
   );
 }

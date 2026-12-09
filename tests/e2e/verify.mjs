@@ -241,7 +241,13 @@ try {
   const tourDialog = page.getByRole("dialog");
   await expect(
     tourDialog.getByLabel("Ngày sử dụng", { exact: true }),
-  ).toHaveValue("2099-12-01");
+  ).toContainText("1 thg 12, 2099");
+  assert.equal(
+    await tourDialog
+      .locator("form")
+      .evaluate((form) => new FormData(form).get("date")),
+    "2099-12-01",
+  );
   await expect(tourDialog.getByLabel("Số khách", { exact: true })).toHaveValue(
     "4",
   );

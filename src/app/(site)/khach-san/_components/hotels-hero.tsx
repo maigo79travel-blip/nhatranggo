@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon, type IconName } from "@/components/ui/icon";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useT } from "@/components/content";
 import { CustomSelect } from "@/components/ui/custom-select";
@@ -19,19 +20,14 @@ function SearchField({
   children,
   className = "",
 }: {
-  icon: string;
+  icon: IconName;
   label: string;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <label className={`hotel-search-field ${className}`}>
-      <img
-        src={`/images/figma/icons/${icon}.svg`}
-        alt=""
-        width={28}
-        height={28}
-      />
+      <Icon name={icon} size={28} className="shrink-0 text-primary" />
       <span className="min-w-0 flex-1">
         <span className="block text-xs text-on-surface-variant sm:text-[13px]">
           {label}
@@ -119,46 +115,61 @@ export function HotelsHero({
                 }
               />
             </SearchField>
-            <SearchField icon="users" label={t.hotels.guests}>
-              <CustomSelect
-                ariaLabel={t.hotels.guests}
-                buttonClassName="hotel-search-control cursor-pointer"
-                value={draft.guests}
-                onChange={(guests) => setDraft({ ...draft, guests })}
-                options={[
-                  ...Array.from({ length: 6 }, (_, index) => ({
-                    value: String(index + 1),
-                    label: `${index + 1} ${t.hotels.guestUnit}`,
-                  })),
-                  { value: "7", label: t.hotels.guest7Plus },
-                ]}
-              />
-            </SearchField>
-            <SearchField icon="hotel-type" label={t.hotels.category}>
-              <CustomSelect
-                ariaLabel={t.hotels.category}
-                buttonClassName="hotel-search-control cursor-pointer"
-                value={draft.category}
-                onChange={(category) => setDraft({ ...draft, category })}
-                options={[
-                  { value: "all", label: t.hotels.categoryAll },
-                  { value: "5-star", label: t.hotels.category5Star },
-                  { value: "4-star", label: t.hotels.category4Star },
-                  { value: "3-star", label: t.hotels.category3Star },
-                  { value: "resort", label: t.hotels.categoryResort },
-                ]}
-              />
-            </SearchField>
+            <CustomSelect
+              ariaLabel={t.hotels.guests}
+              buttonClassName="hotel-search-field cursor-pointer text-sm font-extrabold"
+              leadingIcon={
+                <Icon
+                  name="users"
+                  size={28}
+                  className="shrink-0 text-primary"
+                />
+              }
+              fieldLabel={
+                <span className="mb-0.5 block text-xs font-normal text-on-surface-variant sm:text-[13px]">
+                  {t.hotels.guests}
+                </span>
+              }
+              value={draft.guests}
+              onChange={(guests) => setDraft({ ...draft, guests })}
+              options={[
+                ...Array.from({ length: 6 }, (_, index) => ({
+                  value: String(index + 1),
+                  label: `${index + 1} ${t.hotels.guestUnit}`,
+                })),
+                { value: "7", label: t.hotels.guest7Plus },
+              ]}
+            />
+            <CustomSelect
+              ariaLabel={t.hotels.category}
+              buttonClassName="hotel-search-field cursor-pointer text-sm font-extrabold"
+              leadingIcon={
+                <Icon
+                  name="hotel-type"
+                  size={28}
+                  className="shrink-0 text-primary"
+                />
+              }
+              fieldLabel={
+                <span className="mb-0.5 block text-xs font-normal text-on-surface-variant sm:text-[13px]">
+                  {t.hotels.category}
+                </span>
+              }
+              value={draft.category}
+              onChange={(category) => setDraft({ ...draft, category })}
+              options={[
+                { value: "all", label: t.hotels.categoryAll },
+                { value: "5-star", label: t.hotels.category5Star },
+                { value: "4-star", label: t.hotels.category4Star },
+                { value: "3-star", label: t.hotels.category3Star },
+                { value: "resort", label: t.hotels.categoryResort },
+              ]}
+            />
             <button
               type="submit"
               className="hotel-button col-span-full xl:col-span-1 xl:self-center"
             >
-              <span
-                aria-hidden="true"
-                className="material-symbols-outlined text-lg"
-              >
-                search
-              </span>
+              <Icon name="search" className="text-lg" />
               {t.hotels.submit}
             </button>
           </div>

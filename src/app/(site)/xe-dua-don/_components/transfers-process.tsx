@@ -1,11 +1,11 @@
 "use client";
+import { Icon } from "@/components/ui/icon";
 import { useState } from "react";
 import { ContentText, useSiteData, useT } from "@/components/content";
 import brand from "@/config/brand.json";
 import {
   TransferCallout,
   TransferHeading,
-  TransferIcon,
   TransferZaloLink,
 } from "./transfers-ui";
 
@@ -42,7 +42,7 @@ const faqItems = [
     category: "other" as FaqCategory,
     titleKey: "transfers.text-178",
   },
-];
+] as const;
 
 const answers = {
   vi: {1:"Trước chuyến đi, điều hành gửi thông tin xe và tài xế. Tài xế liên hệ để thống nhất vị trí đón.",2:"Với tuyến sân bay có trong báo giá MAIGO79, tài xế theo dõi giờ hạ cánh thực tế. Không phụ thu thời gian chờ.",4:"Ghi điểm dừng khi gửi yêu cầu. Điều hành sẽ xác nhận lịch trình và phụ thu, nếu có, trước khi chốt.",5:"Với dịch vụ MAIGO79, khách có thể thanh toán sau chuyến bằng tiền mặt hoặc chuyển khoản VietQR. Điều hành sẽ xác nhận cách thanh toán cho chuyến của bạn."},
@@ -108,15 +108,17 @@ export function TransfersProcess() {
                     onClick={() => setOpenId(expanded ? null : item.id)}
                     className="flex min-h-[72px] w-full items-center gap-4 rounded-[22px] px-4 py-3 text-left [white-space:normal] sm:px-6"
                   >
-                    <TransferIcon className="transfer-feature-icon text-xl">
-                      {item.icon}
-                    </TransferIcon>
+                    <Icon
+                      name={item.icon}
+                      className="shrink-0 transfer-feature-icon text-xl"
+                    />
                     <span className="flex-1">
                       <ContentText contentKey={item.titleKey} />
                     </span>
-                    <TransferIcon className="text-xl text-primary">
-                      {expanded ? "expand_less" : "expand_more"}
-                    </TransferIcon>
+                    <Icon
+                      name={expanded ? "expand_less" : "expand_more"}
+                      className="shrink-0 text-xl text-primary"
+                    />
                   </button>
                 </h3>
                 <p
@@ -134,7 +136,9 @@ export function TransfersProcess() {
         <TransferCallout
           className="mt-8 sm:px-8"
           title={t.transfers.faq.stillHaveQuestions}
-          actions={<TransferZaloLink>{t.transfers.faq.zaloConsult}</TransferZaloLink>}
+          actions={
+            <TransferZaloLink>{t.transfers.faq.zaloConsult}</TransferZaloLink>
+          }
         >
           {t.transfers.faq.contactTeamTemplate.replace("{brand}", brand.name)}
         </TransferCallout>

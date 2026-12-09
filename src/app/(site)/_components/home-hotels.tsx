@@ -13,6 +13,7 @@ import {
   type HomeHotelFilter,
 } from "@/modules/travel/home-catalog-options";
 import type { Product } from "@/lib/types";
+import { Icon } from "@/components/ui/icon";
 import { PriceStack } from "@/components/price-stack";
 import { CatalogCard, ProductField } from "@/components/catalog";
 import { HomeCardRating } from "./home-card-rating";
@@ -149,11 +150,7 @@ export function HomeHotels() {
                     <div className="flex items-center justify-between text-body-sm font-body-sm mb-2 gap-2">
                       <HomeCardRating rating={product.rating} variant="hotel" />
                       <span className="inline-flex items-center gap-1 text-on-surface-variant font-label-sm text-label-sm truncate">
-                        <img
-                          src="/images/figma/icons/pin.svg"
-                          alt=""
-                          className="w-3.5 h-3.5 shrink-0"
-                        />
+                        <Icon name="pin" size={14} className="shrink-0 text-primary" />
                         <span className="truncate">{shortLocation}</span>
                       </span>
                     </div>

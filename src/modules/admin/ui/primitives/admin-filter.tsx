@@ -1,5 +1,5 @@
 "use client";
-import { Icon } from "./admin-icon";
+import { Icon } from "@/components/ui/icon";
 import { CustomSelect } from "@/components/ui/custom-select";
 
 export function Filter({

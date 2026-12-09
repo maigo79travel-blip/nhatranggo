@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { DialogField } from "@/components/catalog/dialog-field";
-import { PublicIcon } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 import { useT } from "@/components/content";
 import { SupportGuide } from "./support-guide";
 export function PublicForm({
@@ -56,7 +56,7 @@ export function PublicForm({
       >
         <div className="public-form-heading">
           {isFastTrack && (
-            <PublicIcon name="flight_land" className="fast-track-form-icon" />
+            <Icon name="flight_land" className="fast-track-form-icon" />
           )}
           <h2 className="text-2xl font-bold">
             {kind === "contact"
@@ -164,7 +164,7 @@ export function PublicForm({
               </label>
             </fieldset>
             <p className="public-form-note">
-              <PublicIcon name="info" className="text-xl shrink-0" />
+              <Icon name="info" className="text-xl shrink-0" />
               <span>{t.support.advisoryNote}</span>
             </p>
           </>
@@ -185,7 +185,7 @@ export function PublicForm({
           type="submit"
         >
           {busy ? t.support.submitting : t.support.submitContact}
-          <PublicIcon name="arrow_forward" className="text-lg" />
+          <Icon name="arrow_forward" className="text-lg" />
         </button>
       </form>
       <SupportGuide fastTrack={isFastTrack} />

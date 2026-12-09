@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { DialogField } from "@/components/catalog/dialog-field";
 import Link from "next/link";
-import { PublicIcon } from "@/components/site/public-ui";
+import { Icon } from "@/components/ui/icon";
 import { formatMoney } from "@/lib/i18n/format";
 import { inquiryCopy } from "./inquiry-copy";
 import { useSiteData, useT } from "@/components/content";
@@ -44,7 +44,7 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
         >
           <div className="public-form-heading">
             <div className="inline-flex p-3 rounded-xl bg-surface-brand text-primary mb-4">
-              <PublicIcon name="manage_search" className="text-3xl" />
+              <Icon name="manage_search" className="text-3xl" />
             </div>
             <h2 className="text-2xl font-bold">{t.support.lookupTitle}</h2>
           </div>
@@ -66,7 +66,7 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
             disabled={busy}
           >
             {busy ? t.support.lookingUp : t.support.lookupSubmit}
-            <PublicIcon name="search" className="text-xl" />
+            <Icon name="search" className="text-xl" />
           </button>
         </form>
         {error && (
