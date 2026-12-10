@@ -9,6 +9,35 @@ import { formatMoney } from "@/lib/i18n/format";
 import type { Product } from "@/lib/types";
 import type { BookingDraft } from "./search";
 
+export function CustomTourButton() {
+  const catalog = useCatalog();
+  const t = useT();
+  return (
+    <button
+      type="button"
+      className="public-contact-link"
+      onClick={() =>
+        catalog.open(
+          {
+            id: "custom-tour-request",
+            type: "tour",
+            title: t.tours.customTourRequest,
+            price: null,
+            image: "",
+            location: "Nha Trang",
+            rating: 0,
+            description: "",
+          },
+          { maxGuests: 100, unpricedTour: true },
+        )
+      }
+    >
+      <Icon name="edit_calendar" className="text-lg text-primary" />
+      {t.tours.customTourRequest}
+    </button>
+  );
+}
+
 export function TourCards({
   products,
   draft,

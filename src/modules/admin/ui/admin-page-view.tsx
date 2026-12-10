@@ -15,6 +15,7 @@ import {
   AdminOverview,
 } from "./panels/operations";
 import { CatalogAdminPanel } from "./panels/catalog-admin-panel";
+import { TelegramSettingsPanel } from "./panels/telegram-settings-panel";
 import { TourDeparturesPanel } from "./panels/tour-departures-panel";
 import { ProductCreatePanel } from "./panels/product-create-panel";
 import { ResourceCreatePage } from "./panels/resource-create-page";
@@ -113,6 +114,8 @@ export function AdminPageView({
   if (resource === "bookings")
     return <AdminBookings description={description} />;
   if (resource === "account") return <AdminAccount user={user} />;
+  if (resource === "telegram")
+    return <TelegramSettingsPanel title={label} description={description} />;
   if (resource === "content" && !scope)
     return (
       <>

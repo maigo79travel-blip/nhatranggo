@@ -13,7 +13,7 @@ export async function listRecords(resource: string) {
     resource === "users"
       ? "id,username,role,permissions,active,created_at"
       : resource === "inquiries"
-        ? "id,kind,title,name,phone,departure_date::text,return_date::text,departure_time,return_time,guests,details,assignee,status,confirmed_total,availability_checked,needs_followup,admin_notes,created_at"
+        ? "id,kind,title,name,phone,departure_date::text,return_date::text,departure_time,return_time,guests,details,pickup_address,dropoff_address,distance_km,vehicle,flight_number,bags,assignee,status,confirmed_total,availability_checked,needs_followup,admin_notes,created_at"
         : "*";
   const requestScope =
     resource === "requests" ? " WHERE kind='fast-track'" : "";

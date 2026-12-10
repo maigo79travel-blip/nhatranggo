@@ -31,7 +31,7 @@ try {
   const checkout = new Date(Date.now() + 4 * 86400000)
     .toISOString()
     .slice(0, 10);
-  for (const type of ["hotel", "transfer"]) {
+  for (const type of ["hotel", "transfer", "tour"]) {
     const q = new URLSearchParams({
       type,
       q: "Bãi Dài",
@@ -46,7 +46,10 @@ try {
     await page.goto("/yeu-cau?" + q);
     await page.waitForSelector("body[data-hydrated=true]");
     assert.equal(await page.locator("header a[href='/tra-cuu']").count(), 0);
-    if (type === "transfer") await page.locator("input[name=bags]").fill("2");
+    if (type === "transfer") {
+      await page.locator("select[name=vehicle]").selectOption("7cho");
+      await page.locator("input[name=bags]").fill("2");
+    }
     await page.locator("input[name=name]").fill("Khách thử nghiệm");
     await page.locator("input[name=phone]").fill("0900000001");
     assert.equal(
@@ -65,6 +68,12 @@ try {
     const response = await responsePromise;
     assert.equal(response.status(), 201);
     const { id } = await response.json();
+    if (type === "tour") {
+      await page.getByRole("heading", {
+        name: "Đã nhận yêu cầu đặt tour. Nhân viên sẽ liên hệ để xác nhận lịch trình và giá cuối cùng.",
+      }).waitFor();
+      await page.getByRole("link", { name: /Đặt qua Zalo/ }).waitFor();
+    }
     const retry = await api.post("/api/inquiries", {
       data: response.request().postDataJSON(),
     });
@@ -74,7 +83,12 @@ try {
     const records = (await (await api.get("/api/admin/inquiries")).json()).data;
     const record = records.find((r) => r.id === id);
     assert.equal(record.guests, 3);
-    if (type === "transfer") assert.match(record.details, /Số vali: 2/);
+    if (type === "transfer") {
+      assert.match(record.details, /Số vali: 2/);
+      assert.equal(record.vehicle, "Xe 7 chỗ");
+      assert.equal(record.pickup_address, "Sân bay Cam Ranh");
+      assert.equal(record.dropoff_address, "Địa chỉ thử nghiệm");
+    }
     const edit = {
       id,
       status: "confirmed",

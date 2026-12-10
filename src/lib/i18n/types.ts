@@ -229,6 +229,7 @@ export interface Messages {
       "10": string;
     };
     sortLabel: string;
+    customTourRequest: string;
     sort: {
       pop: string;
       priceAsc: string;
@@ -266,6 +267,8 @@ export interface Messages {
     baseFare: string;
     nightFee: string;
     pickupAddress: string;
+    distanceLabel: string;
+    distanceUnavailable: string;
     dropoffAddress: string;
     bags: string;
     airportTerms: string;
@@ -317,10 +320,25 @@ export interface Messages {
     maxGuestsTemplate: string;
     missingReturnFare: string;
     returnAfterDepartureError: string;
+    nightSurchargeTitle: string;
+    nightSurchargeRule: string;
+    pickupAddressPlaceholder: string;
+    dropoffAddressPlaceholder: string;
+    addressSuggestionsEmpty: string;
   };
   destinations: Record<string, string>;
   booking: {
     title: string;
+    transferTitle: string;
+    tourTitle: string;
+    transferSubmitted: string;
+    tourSubmitted: string;
+    bookViaZalo: string;
+    copyTripInfo: string;
+    copiedTripInfo: string;
+    callHotline: string;
+    zaloFallbackHint: string;
+    unpricedTransferHint: string;
     refPrice: string;
     unitHotel: string;
     unitTransfer: string;
@@ -345,6 +363,8 @@ export interface Messages {
     adminHint: string;
     submitting: string;
     submitPublic: string;
+    submitTransfer: string;
+    submitTour: string;
     submitAdmin: string;
     requestCode: string;
     saveCodeHint: string;
@@ -386,6 +406,7 @@ export interface Messages {
     callHotlinePrefix: string;
     status: {
       pending: string;
+      contacted: string;
       confirmed: string;
       completed: string;
       cancelled: string;

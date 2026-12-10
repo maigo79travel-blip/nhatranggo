@@ -108,13 +108,27 @@ try {
   console.log(
     "Booking UI, persistence, lookup privacy, date validation passed",
   );
+  const cxrFares = Object.fromEntries(
+    (
+      await db.query(
+        "SELECT route,vehicle,price FROM transfer_fares WHERE route IN ('CXR_NT_CENTER','NT_CENTER_CXR')",
+      )
+    ).rows.map((r) => [`${r.route}:${r.vehicle}`, Number(r.price)]),
+  );
+  const formatVnd = (n) => `${new Intl.NumberFormat("vi-VN").format(n)}đ`;
   await page.goto(base + "/xe-dua-don");
-  await page.locator("#route-price").filter({ hasText: "250.000đ" }).waitFor();
+  await page
+    .locator("#route-price")
+    .filter({ hasText: formatVnd(cxrFares["CXR_NT_CENTER:4cho"]) })
+    .waitFor();
   await page.locator('.vehicle-chip[data-veh="7cho"]').click();
-  await page.locator("#route-price").filter({ hasText: "300.000đ" }).waitFor();
+  await page
+    .locator("#route-price")
+    .filter({ hasText: formatVnd(cxrFares["CXR_NT_CENTER:7cho"]) })
+    .waitFor();
   const airportFare = page
     .locator("tbody tr")
-    .filter({ has: page.getByText(/^Sân bay Cam Ranh → Bãi Dài/) });
+    .filter({ has: page.getByText(/^Sân bay Cam Ranh → .*Bãi Dài/) });
   await airportFare.getByRole("button", { name: /Đặt xe/ }).click();
   const transferDialog = page.getByRole("dialog");
   await transferDialog.waitFor({ state: "visible" });
@@ -128,7 +142,7 @@ try {
     `${base}/api/fares?pickup=CXR&dropoff=DALAT&vehicle=4cho`,
   );
   assert.equal(response.status, 404);
-  const transferForm = page.getByRole("form", { name: "Tra cứu giá xe" });
+  const transferForm = page.getByRole("form", { name: "Đặt xe", exact: true });
   await transferForm.getByText("Khứ hồi (Round-trip)", { exact: true }).click();
   await transferForm.locator("#transfer-date").fill("2099-12-01");
   await transferForm.getByLabel("Giờ đón", { exact: true }).fill("10:00");
@@ -147,13 +161,15 @@ try {
   const quote = await quoteResponse.json();
   assert.equal(quote.productId, "transfer-CXR_NT_CENTER-7cho");
   assert.equal(quote.maxGuests, 5);
-  assert.equal(quote.returnPrice, 350000);
+  assert.equal(quote.returnPrice, cxrFares["NT_CENTER_CXR:7cho"] + 50000);
   assert.equal(quote.nightSurcharge,0);
   assert.equal(quote.returnNightSurcharge,50000);
   await expect(
     transferDialog.getByLabel("Số khách", { exact: true }),
   ).toHaveAttribute("max", "5");
-  await expect(transferDialog).toContainText("650.000đ");
+  await expect(transferDialog).toContainText(
+    formatVnd(cxrFares["CXR_NT_CENTER:7cho"] + cxrFares["NT_CENTER_CXR:7cho"] + 50000),
+  );
   const overCapacity = await fetch(base + "/api/bookings", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -182,7 +198,7 @@ try {
         new URL(result.url()).pathname === "/api/bookings" &&
         result.request().method() === "POST",
     ),
-    transferDialog.getByRole("button", { name: "Gửi yêu cầu đặt chỗ" }).click(),
+    transferDialog.getByRole("button", { name: "Gửi yêu cầu đặt xe" }).click(),
   ]);
   assert.equal(transferResponse.status(), 201);
   const transfer = await transferResponse.json();

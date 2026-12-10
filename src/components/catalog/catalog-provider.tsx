@@ -21,8 +21,12 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const openProduct = useCallback(
     (product: Product, values: BookingDraft = {}) => {
-      if (product.type !== "transfer" && product.price == null) {
-        const type = product.type === "tour" || product.type === "combo" ? product.type : "hotel";
+      if (
+        product.type !== "transfer" &&
+        product.type !== "tour" &&
+        product.price == null
+      ) {
+        const type = product.type === "combo" ? "combo" : "hotel";
         router.push(requestSearchHref(type, {
           q: product.title, productId: product.id, date: values.date ?? "",
           returnDate: values.returnDate ?? "", guests: values.guests ? String(values.guests) : "",
@@ -72,7 +76,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id="catalog-dialog-title" className="text-headline-md">
-            {t.booking.title}
+            {selected?.type === "transfer"
+              ? t.booking.transferTitle
+              : selected?.type === "tour"
+                ? t.booking.tourTitle
+                : t.booking.title}
           </h2>
           <button
             type="button"

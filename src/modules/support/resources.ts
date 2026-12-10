@@ -48,7 +48,8 @@ export const supportResources: Record<string, ResourceDefinition> = {
         label: "Trạng thái",
         type: "select",
         options: [
-          { value: "pending", label: "Đang xử lý" },
+          { value: "pending", label: "Yêu cầu mới" },
+          { value: "contacted", label: "Đã liên hệ" },
           { value: "confirmed", label: "Đã xác nhận" },
           { value: "completed", label: "Hoàn tất" },
           { value: "cancelled", label: "Đã hủy" },
@@ -72,7 +73,7 @@ export const supportResources: Record<string, ResourceDefinition> = {
       airport: title,
       nationality: text,
       notes: text,
-      status,
+      status: status.exclude(["contacted"]),
     }),
     fields: [
       { name: "name", label: "Họ tên", required: true },

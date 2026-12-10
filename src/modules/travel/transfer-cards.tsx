@@ -4,13 +4,19 @@ import type { Product } from "@/lib/types";
 import { formatMoney } from "@/lib/i18n/format";
 import { useT, useSiteData } from "@/components/content";
 import { useCatalog } from "@/components/catalog/catalog-context";
-import { transferLegPrice } from "./transfer-pricing";
+import {
+  transferLegPrice,
+  type TransferRouteCategory,
+} from "./transfer-pricing";
+import type { TransferVehicle } from "@/app/(site)/xe-dua-don/_components/transfer-options";
 import type { BookingDraft } from "./search";
 
 export type TransferResult = Product & {
   route: string;
-  vehicle: string;
+  vehicle: TransferVehicle;
+  category: TransferRouteCategory;
   base_price: number;
+  return_price: number | null;
   capacity: number;
   pickup: string;
   dropoff: string;
@@ -29,11 +35,26 @@ export function TransferCards({
   return (
     <div className="public-card-grid">
       {products.map((product) => {
-        const { total, nightSurcharge } = transferLegPrice(
+        const outbound = transferLegPrice(
           product.route,
           product.base_price,
           draft.departureTime,
+          product.category,
         );
+        const roundTrip = Boolean(draft.returnDate);
+        const inbound =
+          roundTrip && product.return_price != null
+            ? transferLegPrice(
+                product.dropoff + "_" + product.pickup,
+                product.return_price,
+                draft.returnTime,
+                product.category,
+              )
+            : null;
+        const total =
+          roundTrip && !inbound ? null : outbound.total + (inbound?.total ?? 0);
+        const nightSurcharge =
+          outbound.nightSurcharge + (inbound?.nightSurcharge ?? 0);
         return (
           <article
             key={product.id}
@@ -45,22 +66,26 @@ export function TransferCards({
               {t.destinations[product.dropoff] || product.dropoff}
             </h2>
             <p>
-              {t.transfers.vehicles[
-                product.vehicle as keyof typeof t.transfers.vehicles
-              ]?.label || product.title}{" "}
-              ·{" "}
+              {t.transfers.vehicles[product.vehicle]?.label || product.title} ·{" "}
               {t.transfers.maxGuestsTemplate.replace(
                 "{n}",
                 String(product.capacity),
               )}
             </p>
             <p className="mt-3 font-bold text-xl text-primary">
-              {formatMoney(total, locale)}
+              {total == null
+                ? t.common.requestQuote
+                : formatMoney(total, locale)}
+              {" · "}
+              {roundTrip ? t.booking.unitRoundTrip : t.booking.unitTransfer}
             </p>
             {nightSurcharge > 0 && (
               <p className="text-sm">
-                {formatMoney(product.base_price, locale)} +{" "}
-                {t.transfers.nightFee} {formatMoney(nightSurcharge, locale)} (
+                {formatMoney(
+                  outbound.basePrice + (inbound?.basePrice ?? 0),
+                  locale,
+                )}{" "}
+                + {t.transfers.nightFee} {formatMoney(nightSurcharge, locale)} (
                 {draft.departureTime})
               </p>
             )}
@@ -70,7 +95,22 @@ export function TransferCards({
               onClick={() =>
                 catalog.open(
                   { ...product, price: product.base_price },
-                  { ...draft, maxGuests: product.capacity },
+                  {
+                    ...draft,
+                    maxGuests: product.capacity,
+                    pickup: t.destinations[product.pickup] || product.pickup,
+                    dropoff: t.destinations[product.dropoff] || product.dropoff,
+                    pickupCode: product.pickup,
+                    dropoffCode: product.dropoff,
+                    returnPrice: draft.returnDate
+                      ? (product.return_price ?? undefined)
+                      : undefined,
+                    vehicle: product.vehicle,
+                    vehicleLabel:
+                      t.transfers.vehicles[product.vehicle]?.label ||
+                      product.vehicle,
+                    routeCategory: product.category,
+                  },
                 )
               }
             >

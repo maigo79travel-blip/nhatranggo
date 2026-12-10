@@ -38,7 +38,7 @@ export async function createBooking(
       throw new AppError(t.errors.checkOutAfterCheckIn);
     if (
       product.type !== "transfer" &&
-      (input.departureTime || input.returnTime || input.flightNumber || input.pickupAddress || input.dropoffAddress || input.bags != null)
+      (input.departureTime || input.returnTime || input.flightNumber || input.pickupAddress || input.dropoffAddress || input.bags != null || input.distanceKm != null)
     )
       throw new AppError(t.errors.transferDetailsInvalid);
     if (
@@ -109,7 +109,7 @@ export async function createBooking(
         )) ?? price;
     const bookingId = randomUUID();
     await client.query(
-      "INSERT INTO bookings(id,product_id,customer_name,phone,departure_date,guests,unit_price,notes,return_date,departure_time,room_id,return_time,return_unit_price,flight_number,transfer_quote,pickup_address,dropoff_address,bags) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)",
+      "INSERT INTO bookings(id,product_id,customer_name,phone,departure_date,guests,unit_price,notes,return_date,departure_time,room_id,return_time,return_unit_price,flight_number,transfer_quote,pickup_address,dropoff_address,bags,distance_km) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)",
       [
         bookingId,
         input.productId,
@@ -124,7 +124,7 @@ export async function createBooking(
         input.roomId ?? null,
         input.returnTime ?? null,
         returnPrice,
-        input.flightNumber || null, transferQuote, input.pickupAddress ?? null, input.dropoffAddress ?? null, input.bags ?? null,
+        input.flightNumber || null, transferQuote, input.pickupAddress ?? null, input.dropoffAddress ?? null, input.bags ?? null, input.distanceKm ?? null,
       ],
     );
     await client.query(

@@ -143,7 +143,7 @@ export function TransfersFareTable() {
                       <td>
                         <div className="flex items-center gap-3">
                           <Icon name={routeIcon} className="transfer-feature-icon shrink-0 text-xl" />
-                          <div><p className="font-bold">{routeTitle}</p><small>{transferTerms(row.code,t.transfers)}</small></div>
+                          <div><p className="font-bold">{routeTitle}</p><small>{transferTerms(row.code, t.transfers, row.category)}</small></div>
                         </div>
                       </td>
                       {offers.map(({ vehicle, product }) => (
@@ -159,6 +159,13 @@ export function TransfersFareTable() {
                             onClick={() =>
                               catalog.open(booking, {
                                 maxGuests: offer?.vehicle.maxGuests,
+                                pickup: t.destinations[row.pickup] || row.pickup,
+                                dropoff: t.destinations[row.dropoff] || row.dropoff,
+                                pickupCode: row.pickup,
+                                dropoffCode: row.dropoff,
+                                vehicle: offer?.vehicle.id,
+                                vehicleLabel: offer ? t.transfers.vehicles[offer.vehicle.id].label : undefined,
+                                routeCategory: row.category,
                               })
                             }
                           >
@@ -166,9 +173,38 @@ export function TransfersFareTable() {
                             <Icon name="arrow_forward" className="shrink-0 text-base" />
                           </button>
                         ) : (
-                          <Link className="transfer-button" href={{pathname:"/yeu-cau",query:{type:"transfer",pickup:t.destinations[row.pickup] || row.pickup,dropoff:t.destinations[row.dropoff] || row.dropoff,vehicle:selectedVehicle}}}>
-                            {t.common.requestQuote}
-                          </Link>
+                          <button
+                            className="transfer-button"
+                            type="button"
+                            onClick={() =>
+                              catalog.open(
+                                {
+                                  id: `transfer-${row.code}-${selectedVehicle}`,
+                                  type: "transfer",
+                                  title: `${routeTitle} · ${t.transfers.vehicles[selectedVehicle].label}`,
+                                  price: null,
+                                  image: "",
+                                  location: routeTitle,
+                                  rating: 0,
+                                  description: "",
+                                },
+                                {
+                                  maxGuests: offer?.vehicle.maxGuests ?? 15,
+                                  pickup: t.destinations[row.pickup] || row.pickup,
+                                  dropoff: t.destinations[row.dropoff] || row.dropoff,
+                                  pickupCode: row.pickup,
+                                  dropoffCode: row.dropoff,
+                                  vehicle: selectedVehicle,
+                                  vehicleLabel: t.transfers.vehicles[selectedVehicle].label,
+                                  unpricedTransfer: true,
+                                  routeCategory: row.category,
+                                },
+                              )
+                            }
+                          >
+                            {t.transfers.bookBtn}{" "}
+                            <Icon name="arrow_forward" className="shrink-0 text-base" />
+                          </button>
                         )}
                       </td>
                     </tr>
@@ -177,16 +213,21 @@ export function TransfersFareTable() {
               </tbody>
             </table>
           </div>
-          <div className="mt-4 flex flex-wrap justify-between gap-2 rounded-2xl bg-surface-muted px-5 py-4 text-sm text-on-surface-variant">
-            <p>{t.transfers.fareNote}</p>
-            <Link
-              href="/lien-he"
-              className="font-semibold text-primary hover:underline"
-            >
-              {locale === "vi"
-                ? `Cập nhật bảng giá ${brand.name}`
-                : t.transfers.fareUpdateLink}
-            </Link>
+          <div className="mt-4 space-y-2 rounded-2xl bg-surface-muted px-5 py-4 text-sm text-on-surface-variant">
+            <div className="flex flex-wrap justify-between gap-2">
+              <p>{t.transfers.fareNote}</p>
+              <Link
+                href="/lien-he"
+                className="font-semibold text-primary hover:underline"
+              >
+                {locale === "vi"
+                  ? `Cập nhật bảng giá ${brand.name}`
+                  : t.transfers.fareUpdateLink}
+              </Link>
+            </div>
+            <p className="text-xs">
+              <strong>{t.transfers.nightSurchargeTitle}:</strong> {t.transfers.nightSurchargeRule}
+            </p>
           </div>
         </div>
       </div>

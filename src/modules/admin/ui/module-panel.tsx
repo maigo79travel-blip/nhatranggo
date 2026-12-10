@@ -115,6 +115,31 @@ export function ModulePanel({
   const [page, setPage] = useState(1);
   const pageCount = Math.max(1, Math.ceil(filtered.length / 15));
   const actualPage = Math.min(page, pageCount);
+  async function saveSelected(form: HTMLFormElement, markContacted = false) {
+    if (!selected) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const value = readModuleFields(
+        resource,
+        new FormData(form),
+      );
+      const { data } = await api(resource, "PATCH", {
+        ...value,
+        ...(markContacted && { status: "contacted" }),
+        id: selected.id,
+      });
+      setRows((previous) =>
+        previous.map((row) => (row.id === data.id ? data : row)),
+      );
+      setSelected(null);
+      setMessage(markContacted ? "Đã đánh dấu đã liên hệ" : "Đã lưu thay đổi");
+    } catch (err) {
+      setMessage((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <section className="ad-panel">
       <div className="ad-toolbar ad-module-toolbar">
@@ -282,29 +307,9 @@ export function ModulePanel({
             key={String(selected.id || "new")}
             id="admin-module-form"
             className="ad-editor space-y-4"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setBusy(true);
-              setMessage("");
-              try {
-                const value = readModuleFields(
-                  resource,
-                  new FormData(e.currentTarget),
-                );
-                const { data } = await api(resource, "PATCH", {
-                  ...value,
-                  id: selected.id,
-                });
-                setRows((previous) =>
-                  previous.map((row) => (row.id === data.id ? data : row)),
-                );
-                setSelected(null);
-                setMessage("Đã lưu thay đổi");
-              } catch (err) {
-                setMessage((err as Error).message);
-              } finally {
-                setBusy(false);
-              }
+            onSubmit={(event) => {
+              event.preventDefault();
+              void saveSelected(event.currentTarget);
             }}
           >
             {resource === "inquiries" && <div className="ad-panel p-4 space-y-2">
@@ -313,7 +318,25 @@ export function ModulePanel({
               <p>{String(selected.name)} · <a className="underline" href={"tel:" + selected.phone}>{String(selected.phone)}</a></p>
               <p>{String(selected.departure_date).slice(0,10)} {String(selected.departure_time ?? "").slice(0,5)}
                 {selected.return_date ? " → " + String(selected.return_date).slice(0,10) + " " + String(selected.return_time ?? "").slice(0,5) : ""} · {String(selected.guests)} khách</p>
-              <p className="whitespace-pre-wrap">{String(selected.details || "")}</p>
+              {selected.vehicle ? <p>Loại xe: {String(selected.vehicle)}</p> : null}
+              {selected.pickup_address ? <p>Điểm đón: {String(selected.pickup_address)}</p> : null}
+              {selected.distance_km != null && <p>Quãng đường ước tính (lượt đi): {String(selected.distance_km)} km</p>}
+              {selected.dropoff_address ? <p>Điểm trả: {String(selected.dropoff_address)}</p> : null}
+              {selected.flight_number ? <p>Chuyến bay: {String(selected.flight_number)}</p> : null}
+              {selected.bags != null ? <p>Số kiện hành lý: {String(selected.bags)}</p> : null}
+              {selected.details ? <p className="whitespace-pre-wrap">{String(selected.details)}</p> : null}
+              {selected.status === "pending" && (
+                <button
+                  type="button"
+                  onClick={({ currentTarget: { form } }) => {
+                    if (form?.reportValidity()) void saveSelected(form, true);
+                  }}
+                  className="ad-button"
+                  disabled={busy}
+                >
+                  Đánh dấu đã liên hệ
+                </button>
+              )}
             </div>}
             <ModuleFields
               resource={resource}

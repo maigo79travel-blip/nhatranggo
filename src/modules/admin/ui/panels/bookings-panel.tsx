@@ -122,7 +122,8 @@ export function BookingsPanel({
             buttonClassName="ad-input cursor-pointer"
             options={[
               { value: "", label: "Tất cả trạng thái" },
-              { value: "pending", label: "Chờ xác nhận" },
+              { value: "pending", label: "Yêu cầu mới" },
+              { value: "contacted", label: "Đã liên hệ" },
               { value: "confirmed", label: "Đã xác nhận" },
               { value: "completed", label: "Hoàn tất" },
               { value: "cancelled", label: "Đã hủy" },

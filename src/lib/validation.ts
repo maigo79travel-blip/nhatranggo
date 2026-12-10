@@ -21,6 +21,7 @@ export const date = z.iso.date();
 export const publication = z.enum(["draft", "published", "hidden"]);
 export const status = z.enum([
   "pending",
+  "contacted",
   "confirmed",
   "completed",
   "cancelled",

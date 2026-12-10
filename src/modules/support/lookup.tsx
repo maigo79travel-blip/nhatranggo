@@ -86,6 +86,7 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
                 confirmed: t.support.status.confirmed,
                 completed: t.support.status.completed,
                 cancelled: t.support.status.cancelled,
+                contacted: t.support.status.contacted,
                 pending: t.support.status.pending,
               }[String(data.status)] || String(data.status)}
             </span>

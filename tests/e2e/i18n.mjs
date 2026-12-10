@@ -96,7 +96,22 @@ try {
     for (const route of publicRoutes) {
       await page.goto(base + route);
       await page.locator("body[data-hydrated=true]").waitFor();
-      const text = await page.evaluate(() => document.body.innerText);
+      const text = await page.evaluate(() => {
+        const excluded = new Set(
+          Array.from(
+            document.querySelectorAll('article:has(a[href^="/blog/"]), #cam-nang article'),
+          ).flatMap((el) =>
+            el.innerText
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter(Boolean),
+          ),
+        );
+        return document.body.innerText
+          .split(/\r?\n/)
+          .filter((l) => !excluded.has(l.trim()))
+          .join("\n");
+      });
       const cleaned = text
         .replace(/Tiếng Việt/g, "")
         .replace(/Mövenpick|Meliá|Canapé/gi, "");

@@ -197,13 +197,19 @@ try {
       name: /Hỏi phòng trống|Đặt (tour|combo)/i,
     });
     await expect(action).toHaveCount(1);
+    const { title, type } = (
+      await db.query("SELECT title,type FROM products WHERE id=$1", [id])
+    ).rows[0];
+    const dialogTitle =
+      type === "tour"
+        ? "Đặt tour"
+        : type === "transfer"
+          ? "Đặt xe"
+          : "Yêu cầu đặt chỗ";
     await action.click();
     await expect(
-      page.getByRole("dialog", { name: "Yêu cầu đặt chỗ", exact: true }),
+      page.getByRole("dialog", { name: dialogTitle, exact: true }),
     ).toBeVisible();
-    const title = (
-      await db.query("SELECT title FROM products WHERE id=$1", [id])
-    ).rows[0].title;
     await expect(
       page.getByRole("dialog").getByRole("heading", { level: 3 }),
     ).toHaveText(title);
@@ -212,12 +218,21 @@ try {
   }
   // Clicking the card body itself (outside the CTA button) must also open the booking dialog.
   if (cardIds[0]) {
+    const firstType = (
+      await db.query("SELECT type FROM products WHERE id=$1", [cardIds[0]])
+    ).rows[0].type;
+    const firstDialogTitle =
+      firstType === "tour"
+        ? "Đặt tour"
+        : firstType === "transfer"
+          ? "Đặt xe"
+          : "Yêu cầu đặt chỗ";
     await page
       .locator(`[data-product-id="${cardIds[0]}"]`)
       .getByRole("heading", { level: 3 })
       .click();
     await expect(
-      page.getByRole("dialog", { name: "Yêu cầu đặt chỗ", exact: true }),
+      page.getByRole("dialog", { name: firstDialogTitle, exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Đóng", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

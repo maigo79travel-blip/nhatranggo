@@ -242,6 +242,13 @@ export const adminPages: Record<string, PageInfo> = {
     icon: "admin_panel_settings",
     resource: "users",
   },
+  "/admin/cai-dat/telegram": {
+    label: "Thông báo Telegram",
+    icon: "settings",
+    resource: "telegram",
+    description:
+      "Cấu hình Bot Token, Chat ID, phân loại đơn gửi thông báo và kiểm tra kết nối Telegram.",
+  },
   ...Object.fromEntries(
     scopedContent.map(([scope, info]) => [
       adminContentHref(scope),
@@ -304,5 +311,8 @@ export const adminNav = [
       "/admin/ban-dich",
     ],
   },
-  { label: "Hệ thống", paths: ["/admin/phan-quyen"] },
+  {
+    label: "Hệ thống",
+    paths: ["/admin/phan-quyen", "/admin/cai-dat/telegram"],
+  },
 ];

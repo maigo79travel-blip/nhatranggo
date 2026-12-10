@@ -3,11 +3,13 @@ import type { PoolClient } from "pg";
 import { db } from "@/lib/db";
 import { publicFareFrom, publicFareWhere } from "./product-visibility";
 
-import { transferLegPrice } from "./transfer-pricing";
+import { transferLegPrice, type TransferRouteCategory } from "./transfer-pricing";
 
 type FareRow = {
   route: string;
+  category: TransferRouteCategory;
   reverseRoute: string;
+  returnCategory: TransferRouteCategory | null;
   price: number;
   productId: string;
   maxGuests: number;
@@ -23,15 +25,21 @@ async function findFare(
   connection: Pick<PoolClient, "query"> = db,
 ) {
   const { rows } = await connection.query<FareRow>(
-    `SELECT outbound.route,outbound.reverse_route AS "reverseRoute",outbound.price,outbound.id AS "productId",outbound.capacity AS "maxGuests",
+    `SELECT outbound.route,outbound.category,outbound.reverse_route AS "reverseRoute",outbound.price,outbound.id AS "productId",outbound.capacity AS "maxGuests",
        CASE WHEN $${params.length + 1}::boolean THEN (
          SELECT f.price ${publicFareFrom}
          WHERE pickup.id=outbound.dropoff_id AND dropoff.id=outbound.pickup_id
            AND f.route=pickup.code||'_'||dropoff.code
            AND f.vehicle=outbound.vehicle AND ${publicFareWhere}
-       ) END AS "returnPrice"
+       ) END AS "returnPrice",
+       CASE WHEN $${params.length + 1}::boolean THEN (
+         SELECT r.category ${publicFareFrom}
+         WHERE pickup.id=outbound.dropoff_id AND dropoff.id=outbound.pickup_id
+           AND f.route=pickup.code||'_'||dropoff.code
+           AND f.vehicle=outbound.vehicle AND ${publicFareWhere}
+       ) END AS "returnCategory"
      FROM (
-       SELECT f.route,dropoff.code||'_'||pickup.code AS reverse_route,f.price,p.id,f.vehicle,r.pickup_id,r.dropoff_id,v.passenger_capacity AS capacity
+       SELECT f.route,r.category,dropoff.code||'_'||pickup.code AS reverse_route,f.price,p.id,f.vehicle,r.pickup_id,r.dropoff_id,v.passenger_capacity AS capacity
        ${publicFareFrom}
        JOIN transfer_vehicle_types v ON v.code=f.vehicle
        WHERE ${selection} AND ${publicFareWhere}
@@ -40,8 +48,16 @@ async function findFare(
   );
   const row = rows[0];
   if (!row) return null;
-  const outbound = transferLegPrice(row.route, row.price, departureTime);
-  const inbound = row.returnPrice == null ? null : transferLegPrice(row.reverseRoute, row.returnPrice, returnTime);
+  const outbound = transferLegPrice(row.route, row.price, departureTime, row.category);
+  const inbound =
+    row.returnPrice == null
+      ? null
+      : transferLegPrice(
+          row.reverseRoute,
+          row.returnPrice,
+          returnTime,
+          row.returnCategory ?? row.category,
+        );
   return {
     productId: row.productId, maxGuests: row.maxGuests,
     price: outbound.total, basePrice: outbound.basePrice, nightSurcharge: outbound.nightSurcharge,

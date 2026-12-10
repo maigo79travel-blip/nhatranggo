@@ -39,11 +39,20 @@ export async function TransferSearchResults({
       ? []
       : (
           await db.query<TransferResult>(
-            `SELECT ${publicProductFields()},f.route,f.vehicle,f.price AS base_price,v.passenger_capacity AS capacity,
-            pickup.code AS pickup,dropoff.code AS dropoff
+            `SELECT ${publicProductFields()},f.route,r.category,f.vehicle,f.price AS base_price,v.passenger_capacity AS capacity,
+            pickup.code AS pickup,dropoff.code AS dropoff,back.price AS return_price
      ${publicFareFrom}
      LEFT JOIN translations t ON t.entity='product' AND t.entity_key=p.id AND t.locale=$1
      JOIN transfer_vehicle_types v ON v.code=f.vehicle
+     LEFT JOIN transfer_routes reverse ON reverse.pickup_id=r.dropoff_id
+       AND reverse.dropoff_id=r.pickup_id AND reverse.active
+       AND reverse.code=dropoff.code||'_'||pickup.code
+     LEFT JOIN transfer_fares back ON back.route=reverse.code AND back.vehicle=f.vehicle
+       AND back.active AND EXISTS (
+         SELECT 1 FROM products back_product
+         WHERE back_product.id='transfer-'||back.route||'-'||back.vehicle
+           AND back_product.type='transfer' AND back_product.active
+       )
      WHERE ${publicFareWhere} AND f.route=pickup.code||'_'||dropoff.code
        AND ($2::text IS NULL OR pickup.code=$2) AND ($3::text IS NULL OR dropoff.code=$3)
        AND v.passenger_capacity >= $4
@@ -55,6 +64,16 @@ export async function TransferSearchResults({
     <PublicPage title={t.serviceSearch.titles.transfer}>
       <form action="/xe-dua-don" method="get" className="catalog-filters">
         <input type="hidden" name="type" value="transfer" />
+        {draft.returnDate && (
+          <>
+            <input type="hidden" name="returnDate" value={draft.returnDate} />
+            <input
+              type="hidden"
+              name="returnTime"
+              value={draft.returnTime || ""}
+            />
+          </>
+        )}
         <div className="catalog-search-bar">
           {(["pickup", "dropoff"] as const).map((name) => (
             <FilterField

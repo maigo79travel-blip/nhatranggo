@@ -67,6 +67,8 @@ export function requestSearchHref(
     "dropoff",
     "date",
     "returnDate",
+    "returnTime",
+    "vehicle",
     "departureTime",
     "guests",
   ]) {

@@ -39,29 +39,46 @@ export function BookingEditor({
       live = false;
     };
   }, [row.id]);
+  function saveForm(element: HTMLFormElement, markContacted = false) {
+    const form = new FormData(element);
+    void onSave({
+      id: row.id,
+      status: markContacted ? "contacted" : form.get("status"),
+      partner_id: form.get("partner_id") || null,
+      internal_notes: form.get("internal_notes"),
+      confirmed_total: form.get("confirmed_total") || null,
+      assignee: form.get("assignee"), availability_checked: form.has("availability_checked"), needs_followup: form.has("needs_followup"),
+      name: form.get("name"),
+      phone: form.get("phone"),
+    });
+  }
   return (
     <form
       className="ad-editor"
       id="ad-record-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const form = new FormData(e.currentTarget);
-        void onSave({
-          id: row.id,
-          status: form.get("status"),
-          partner_id: form.get("partner_id") || null,
-          internal_notes: form.get("internal_notes"),
-          confirmed_total: form.get("confirmed_total") || null,
-          assignee: form.get("assignee"), availability_checked: form.has("availability_checked"), needs_followup: form.has("needs_followup"),
-          name: form.get("name"),
-          phone: form.get("phone"),
-        });
+      onSubmit={(event) => {
+        event.preventDefault();
+        saveForm(event.currentTarget);
       }}
     >
       <div className="ad-booking-title">
         <Status value={row.status} />
         <h2>{String(row.title)}</h2>
         <small>Mã yêu cầu: {String(row.id)}</small>
+        {row.status === "pending" && (
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={({ currentTarget: { form } }) => {
+                if (form?.reportValidity()) saveForm(form, true);
+              }}
+              className="ad-button"
+              disabled={busy}
+            >
+              Đánh dấu đã liên hệ
+            </button>
+          </div>
+        )}
       </div>
       <dl className="ad-detail-grid">
         {[
@@ -92,6 +109,7 @@ export function BookingEditor({
             : []),
           ...(row.pickup_address ? [["Địa chỉ đón",row.pickup_address]] : []),
           ...(row.dropoff_address ? [["Địa chỉ trả",row.dropoff_address]] : []),
+          ...(row.distance_km != null ? [["Quãng đường ước tính (lượt đi)", `${row.distance_km} km`]] : []),
           ...(row.bags != null ? [["Kiện hành lý",row.bags]] : []),
           ...(quote ? [["Giá cơ bản lượt đi",money(quote.basePrice)],["Phụ thu đêm lượt đi",money(quote.nightSurcharge)],...(quote.returnBasePrice != null ? [["Giá cơ bản lượt về",money(quote.returnBasePrice)],["Phụ thu đêm lượt về",money(quote.returnNightSurcharge ?? 0)]] : []), ["Tổng tham khảo khi đặt",money(quote.total)]] : []),
           ["Số khách", row.guests],
@@ -112,7 +130,8 @@ export function BookingEditor({
           defaultValue={String(row.status)}
           buttonClassName="ad-input cursor-pointer"
           options={[
-            { value: "pending", label: "Chờ xác nhận" },
+            { value: "pending", label: "Yêu cầu mới" },
+            { value: "contacted", label: "Đã liên hệ" },
             { value: "confirmed", label: "Đã xác nhận" },
             { value: "completed", label: "Hoàn tất" },
             { value: "cancelled", label: "Đã hủy" },
