@@ -47,7 +47,7 @@ export default async function FastTrackPage() {
               </a>
             )}
             <a href="#yeu-cau-fast-track" className="public-primary-button">
-              {actionLabel}
+              {rates ? actionLabel : getMessages(locale).common.requestQuote}
               <Icon name="arrow_downward" className="text-lg" />
             </a>
           </div>

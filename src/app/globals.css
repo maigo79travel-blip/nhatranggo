@@ -450,6 +450,9 @@ button {
     background: rgb(var(--color-dialog-scrim) / 0.6);
   }
   @media (max-width: 767px) {
+    body:has(input:focus, textarea:focus, [role="combobox"]:focus-within) .floating-contacts {
+      display: none;
+    }
     body:has(.floating-contacts) {
       padding-bottom: calc(80px + env(safe-area-inset-bottom));
     }

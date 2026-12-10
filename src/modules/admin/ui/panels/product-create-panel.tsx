@@ -95,7 +95,15 @@ export function ProductCreatePanel({
       const { data } = await api(
         "products?" + new URLSearchParams({ type, template: templateId }),
       );
-      setInitialValues({ ...data, title: "", active: false, featured: false });
+      setInitialValues({
+        ...data,
+        title: "",
+        active: false,
+        featured: false,
+        supply_verified: false,
+        price_verified: false,
+        verified_details: "",
+      });
     } catch (error) {
       setTemplateError((error as Error).message);
     } finally {
@@ -128,7 +136,13 @@ export function ProductCreatePanel({
       {created ? (
         <section className="ad-panel ad-product-create-card">
           <div role="status">
-            <h2>{created.active ? `Đã đăng ${name}` : "Đã lưu bản nháp"}</h2>
+            <h2>
+              {created.active
+                ? created.supply_verified
+                  ? `Đã đăng ${name}`
+                  : "Đã lưu, chờ xác minh nguồn cung"
+                : "Đã lưu bản nháp"}
+            </h2>
             <p className="ad-product-created-name">{created.title}</p>
           </div>
           <Link

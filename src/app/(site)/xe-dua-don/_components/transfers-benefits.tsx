@@ -11,9 +11,7 @@ import {
 
 const benefits = [
   { id: "149", body: "150", icon: "flight_takeoff" },
-  { id: "151", body: "152", icon: "cancel" },
-  { id: "153", body: "154", icon: "sentiment_satisfied" },
-  { id: "155", body: "156", icon: "call" },
+
 ] as const;
 
 export async function TransfersBenefits() {
@@ -48,12 +46,6 @@ export async function TransfersBenefits() {
                     </h3>
                     <p className="mt-1 text-sm leading-relaxed text-on-surface-variant">
                       <ContentText contentKey={`transfers.text-${body}`} />
-                      {id === "155" && (
-                        <strong>
-                          {" "}
-                          <ContentText contentKey="transfers.text-157" />
-                        </strong>
-                      )}
                     </p>
                   </div>
                 </li>

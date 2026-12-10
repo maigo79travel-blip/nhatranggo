@@ -9,6 +9,35 @@ import { formatMoney } from "@/lib/i18n/format";
 import type { Product } from "@/lib/types";
 import type { BookingDraft } from "./search";
 
+export function CustomTourButton() {
+  const catalog = useCatalog();
+  const t = useT();
+  return (
+    <button
+      type="button"
+      className="public-contact-link"
+      onClick={() =>
+        catalog.open(
+          {
+            id: "custom-tour-request",
+            type: "tour",
+            title: t.tours.customTourRequest,
+            price: null,
+            image: "",
+            location: "Nha Trang",
+            rating: 0,
+            description: "",
+          },
+          { maxGuests: 100, unpricedTour: true },
+        )
+      }
+    >
+      <Icon name="edit_calendar" className="text-lg text-primary" />
+      {t.tours.customTourRequest}
+    </button>
+  );
+}
+
 export function TourCards({
   products,
   draft,
@@ -78,9 +107,9 @@ export function TourCards({
                     data-sale-price
                     className="text-xl font-extrabold leading-tight text-sale-price sm:text-[23px]"
                   >
-                    {formatMoney(product.price, locale)}
+                    {product.price == null ? t.common.requestQuote : formatMoney(product.price, locale)}
                   </span>
-                  {product.type === "tour" && (
+                  {product.price != null && product.type === "tour" && (
                     <span className="ml-1 text-xs text-on-surface-variant">
                       {t.tours.perGuest}
                     </span>
@@ -91,7 +120,7 @@ export function TourCards({
                   className="public-primary-button rounded-xl px-4"
                   onClick={() => catalog.open(product, draft)}
                 >
-                  {product.type === "combo"
+                  {product.price == null ? t.common.requestQuote : product.type === "combo"
                     ? t.home.bookCombo
                     : t.home.bookTour}
                 </button>

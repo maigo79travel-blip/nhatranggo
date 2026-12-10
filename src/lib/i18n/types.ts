@@ -2,6 +2,7 @@ import type { IconName } from "@/components/ui/icon";
 
 export interface Messages {
   common: {
+    requestQuote: string;
     searchPlaceholder: string;
     emptySelect: string;
     close: string;
@@ -37,12 +38,16 @@ export interface Messages {
   footer: {
     servicesTitle: string;
     aboutTitle: string;
+    supportTitle: string;
     contactTitle: string;
     hotlinePrefix: string;
+    internationalPrefix: string;
     services: {
       hotels: string;
       tours: string;
       transfers: string;
+      evisa: string;
+      fastTrack: string;
       combos: string;
       deals: string;
     };
@@ -224,6 +229,7 @@ export interface Messages {
       "10": string;
     };
     sortLabel: string;
+    customTourRequest: string;
     sort: {
       pop: string;
       priceAsc: string;
@@ -258,6 +264,18 @@ export interface Messages {
     bookCol: string;
     bookBtn: string;
     contactBtn: string;
+    baseFare: string;
+    nightFee: string;
+    pickupAddress: string;
+    distanceLabel: string;
+    distanceUnavailable: string;
+    dropoffAddress: string;
+    bags: string;
+    airportTerms: string;
+    localTerms: string;
+    intercityTerms: string;
+    unverifiedTerms: string;
+    nightTerms: string;
     fareNote: string;
     fareUpdateLink: string;
     vehicles: {
@@ -302,10 +320,25 @@ export interface Messages {
     maxGuestsTemplate: string;
     missingReturnFare: string;
     returnAfterDepartureError: string;
+    nightSurchargeTitle: string;
+    nightSurchargeRule: string;
+    pickupAddressPlaceholder: string;
+    dropoffAddressPlaceholder: string;
+    addressSuggestionsEmpty: string;
   };
   destinations: Record<string, string>;
   booking: {
     title: string;
+    transferTitle: string;
+    tourTitle: string;
+    transferSubmitted: string;
+    tourSubmitted: string;
+    bookViaZalo: string;
+    copyTripInfo: string;
+    copiedTripInfo: string;
+    callHotline: string;
+    zaloFallbackHint: string;
+    unpricedTransferHint: string;
     refPrice: string;
     unitHotel: string;
     unitTransfer: string;
@@ -330,6 +363,8 @@ export interface Messages {
     adminHint: string;
     submitting: string;
     submitPublic: string;
+    submitTransfer: string;
+    submitTour: string;
     submitAdmin: string;
     requestCode: string;
     saveCodeHint: string;
@@ -371,6 +406,7 @@ export interface Messages {
     callHotlinePrefix: string;
     status: {
       pending: string;
+      contacted: string;
       confirmed: string;
       completed: string;
       cancelled: string;

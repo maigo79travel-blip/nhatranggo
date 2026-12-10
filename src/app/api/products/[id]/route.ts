@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { errorResponse } from "@/lib/http";
 import { getCurrentMessages } from "@/lib/i18n";
-import { publicProductWhere } from "@/modules/travel/product-visibility";
+import { publicProductPrice, publicProductWhere } from "@/modules/travel/product-visibility";
 import { getTransferFareForProduct } from "@/modules/travel/fare-service";
 import { vietnamToday } from "@/modules/travel/search";
 import { listBookableTourDepartures } from "@/modules/travel/tour-availability";
@@ -25,9 +25,9 @@ export async function GET(
       },
     ] = await Promise.all([
       getCurrentMessages(),
-      db.query<{ type: string; price: number; tour_scheduled: boolean }>(
-        `SELECT p.type, p.price, p.type='tour' AND EXISTS(
-           SELECT 1 FROM departures d WHERE d.product_id=p.id
+      db.query<{ type: string; price: number | null; tour_scheduled: boolean }>(
+        `SELECT p.type, ${publicProductPrice()} AS price, p.type='tour' AND EXISTS(
+           SELECT 1 FROM departures d WHERE d.product_id=p.id AND d.supply_verified
          ) AS tour_scheduled FROM products p WHERE p.id=$1 AND ${publicProductWhere}`,
         [id],
       ),
@@ -37,7 +37,7 @@ export async function GET(
       product.type === "hotel"
         ? (
             await db.query(
-              "SELECT id,title,price,capacity,image,description FROM rooms WHERE product_id=$1 AND active ORDER BY price,id",
+              "SELECT id,title,CASE WHEN price_verified THEN price END AS price,capacity FROM rooms WHERE product_id=$1 AND active AND supply_verified ORDER BY title,id",
               [id],
             )
           ).rows

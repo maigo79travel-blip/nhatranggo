@@ -22,13 +22,13 @@ export async function getAdminOverview(
   const [catalog, categories, updates, bookingStats, bookings] =
     await Promise.all([
       db.query(
-        `SELECT count(*)::int AS services, count(*) FILTER (WHERE active)::int AS active_services,
+        `SELECT count(*)::int AS services, count(*) FILTER (WHERE active AND supply_verified)::int AS active_services,
         (SELECT count(*)::int FROM site_content) AS content,
         (SELECT count(*)::int FROM transfer_fares WHERE active) AS fares
        FROM products WHERE type<>'transfer'`,
       ),
       db.query(
-        "SELECT type,count(*)::int AS count FROM products WHERE type<>'transfer' AND active GROUP BY type ORDER BY count(*) DESC,type",
+        "SELECT type,count(*)::int AS count FROM products WHERE type<>'transfer' AND active AND supply_verified GROUP BY type ORDER BY count(*) DESC,type",
       ),
       db.query(
         "SELECT id,title,type,image,updated_at FROM products WHERE type<>'transfer' ORDER BY updated_at DESC,id LIMIT 4",
@@ -36,6 +36,9 @@ export async function getAdminOverview(
       includeBookings
         ? db.query(
             `SELECT count(*)::int AS bookings,
+             (SELECT coalesce(sum(searches),0)::int FROM empty_search_counts) AS empty_searches,
+             (SELECT count(*)::int FROM travel_inquiries) AS inquiries,
+             (SELECT count(*)::int FROM travel_inquiries WHERE needs_followup) AS followups,
              count(*) FILTER (WHERE created_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh'))::int AS new_today,
              count(*) FILTER (WHERE status='pending')::int AS pending,
              count(*) FILTER (WHERE status='completed')::int AS completed,
@@ -71,7 +74,7 @@ const RESOURCE_QUERIES: Record<string, string> = {
   products: "SELECT * FROM products ORDER BY position,id",
   content: "SELECT * FROM site_content WHERE scope<>'evisa' ORDER BY scope,key",
   fares:
-    "SELECT f.route,f.vehicle,f.price,r.title AS route_title FROM transfer_fares f LEFT JOIN transfer_routes r ON r.code=f.route WHERE f.active ORDER BY r.title,f.route,f.vehicle",
+    "SELECT f.route,f.vehicle,f.price,e.captured_price,e.captured_on::text,e.partner_cost,e.suggested_min,e.suggested_max,e.source_page,e.conditions,r.title AS route_title FROM transfer_fares f LEFT JOIN transfer_fare_evidence e USING(route,vehicle) LEFT JOIN transfer_routes r ON r.code=f.route WHERE f.active ORDER BY r.title,f.route,f.vehicle",
   bookings:
     "SELECT b.*,b.departure_date::text AS departure_date,p.title FROM bookings b JOIN products p ON p.id=b.product_id ORDER BY b.created_at DESC LIMIT 500",
 };
@@ -84,9 +87,9 @@ export async function getAdminResourceList(
     return (
       await db.query(
         `SELECT p.*,
-            EXISTS(SELECT 1 FROM departures d WHERE d.product_id=p.id) AS has_departures,
+            EXISTS(SELECT 1 FROM departures d WHERE d.product_id=p.id AND d.supply_verified) AS has_departures,
             (SELECT min(d.date)::text FROM departures d
-             WHERE d.product_id=p.id AND d.active AND d.date >= $1::date
+             WHERE d.product_id=p.id AND d.active AND d.supply_verified AND d.date >= $1::date
                AND (d.capacity IS NULL OR d.capacity > ${tourBookedGuests})) AS next_departure
          FROM products p WHERE p.type='tour' ORDER BY p.position,p.id`,
         [vietnamToday()],
@@ -181,6 +184,9 @@ function productValues(p: z.infer<typeof productSchema>) {
     p.destination_id,
     p.partner_id,
     p.featured ?? null,
+    p.supply_verified,
+    p.price_verified,
+    p.verified_details,
   ];
 }
 
@@ -195,11 +201,11 @@ export async function createAdminProduct(
   } = await db.query(
     `INSERT INTO products(
        id,title,type,price,original_price,image,location,rating,description,position,
-       active,content,destination_id,partner_id,featured,collection_id,template_id
+       active,content,destination_id,partner_id,featured,supply_verified,price_verified,verified_details,collection_id,template_id
      )
      SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
-            COALESCE($15::boolean,false),source.collection_id,source.template_id
-     FROM (SELECT $16::text AS id) selected
+            COALESCE($15::boolean,false),$16,$17,$18,source.collection_id,source.template_id
+     FROM (SELECT $19::text AS id) selected
      LEFT JOIN products source ON source.id=selected.id AND source.type=$3
      WHERE selected.id IS NULL OR source.id IS NOT NULL
      RETURNING *`,
@@ -248,7 +254,7 @@ export async function updateAdminProduct(
         );
     }
     const { rows } = await client.query(
-      `UPDATE products SET title=$2,type=$3,price=$4,original_price=$5,image=$6,location=$7,rating=$8,description=$9,position=$10,active=$11,content=$12,destination_id=$13,partner_id=$14,featured=COALESCE($15,featured),updated_at=now()
+      `UPDATE products SET title=$2,type=$3,price=$4,original_price=$5,image=$6,location=$7,rating=$8,description=$9,position=$10,active=$11,content=$12,destination_id=$13,partner_id=$14,featured=COALESCE($15,featured),supply_verified=$16,price_verified=$17,verified_details=$18,updated_at=now()
        WHERE id=$1 RETURNING *`,
       productValues(p),
     );

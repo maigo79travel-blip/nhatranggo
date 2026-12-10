@@ -1,5 +1,4 @@
 import { CatalogProvider } from "@/components/catalog/catalog-provider";
-import { SiteDataProvider } from "@/components/content";
 import { PublicPage } from "@/components/site/public-page";
 import { PublicEmptyState } from "@/components/site/public-ui";
 import { getSiteData } from "@/lib/catalog";
@@ -11,10 +10,9 @@ import {
   type ServiceSearchParams,
 } from "@/modules/travel/service-routes";
 import { ServiceSearchResults } from "@/modules/travel/service-search-results";
-import { TourCards } from "@/modules/travel/tour-cards";
+import { CustomTourButton, TourCards } from "@/modules/travel/tour-cards";
 import { TourFilters, TourSortSelect } from "@/modules/travel/tour-filters";
 import "@/modules/travel/tour-catalog.css";
-import { ToursFaq } from "./_components/tours-faq";
 
 export const generateMetadata = () => pageMetadata("tours");
 
@@ -63,13 +61,17 @@ export default async function ToursPage({
             >
               {t.tours.featuredTitle}
             </h2>
-            <TourSortSelect />
+            <div className="flex flex-wrap items-center gap-3">
+              {featured.length > 0 && <CustomTourButton />}
+              {products.some(p => p.price != null) && <TourSortSelect />}
+            </div>
           </div>
           {featured.length ? (
             <TourCards products={featured} />
           ) : (
             <PublicEmptyState heading={t.common.emptySelect}>
               {t.home.noToursAvailable}
+              <CustomTourButton />
             </PublicEmptyState>
           )}
         </section>
@@ -85,9 +87,6 @@ export default async function ToursPage({
           </section>
         )}
       </CatalogProvider>
-      <SiteDataProvider data={{ content }}>
-        <ToursFaq stepsTitle={t.tours.stepsTitle} />
-      </SiteDataProvider>
     </PublicPage>
   );
 }

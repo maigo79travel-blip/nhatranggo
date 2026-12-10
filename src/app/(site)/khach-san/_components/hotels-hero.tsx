@@ -2,7 +2,7 @@
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useContent, useT } from "@/components/content";
+import { useT } from "@/components/content";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { nextDate, vietnamToday } from "@/modules/travel/search";
 
@@ -13,12 +13,6 @@ export interface HotelSearchState {
   guests: string;
   category: string;
 }
-
-const hotSuggestions = [
-  { label: "Bãi Dài Cam Ranh All-inclusive", query: "Bãi Dài" },
-  { label: "Đường Trần Phú có bãi tắm", query: "Trần Phú" },
-  { label: "Villa hồ bơi riêng", query: "Hồ bơi" },
-];
 
 function SearchField({
   icon,
@@ -53,11 +47,6 @@ export function HotelsHero({
 }) {
   const [draft, setDraft] = useState(search);
   const t = useT();
-  const storedTitle = useContent("hotels.text-046");
-  const heroTitle = typeof storedTitle === "string" ? storedTitle.trim() : "";
-  const customTitle =
-    heroTitle && heroTitle !== "Tìm & Đặt Phòng Khách Sạn, Resort Giá Tốt Nhất";
-
   useEffect(() => {
     setDraft(search);
   }, [search]);
@@ -75,18 +64,7 @@ export function HotelsHero({
           id="hotel-title"
           className="hotel-hero-title font-extrabold tracking-tight"
         >
-          {customTitle ? (
-            heroTitle
-          ) : (
-            <>
-              {t.hotels.heroTitleLine1}
-              <span className="hotel-hero-accent mt-3 block uppercase">
-                {t.hotels.heroTitleAccent1}
-                <br />
-                {t.hotels.heroTitleAccent2}
-              </span>
-            </>
-          )}
+          {t.serviceSearch.titles.hotel}
         </h1>
 
         <form
@@ -194,25 +172,6 @@ export function HotelsHero({
               <Icon name="search" className="text-lg" />
               {t.hotels.submit}
             </button>
-          </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-surface-variant sm:text-sm">
-            <span>{t.hotels.hotSuggestions}</span>
-            {hotSuggestions.map((item, index) => (
-              <button
-                key={item.query}
-                className="min-h-8 whitespace-normal text-left font-bold text-primary hover:underline"
-                type="button"
-                onClick={(event) => {
-                  const form = event.currentTarget.form;
-                  if (!form?.reportValidity()) return;
-                  const next = { ...draft, query: item.query };
-                  setDraft(next);
-                  onSearch(next);
-                }}
-              >
-                {t.hotels.hotSuggestionLabels[index] ?? item.label}
-              </button>
-            ))}
           </div>
         </form>
       </div>

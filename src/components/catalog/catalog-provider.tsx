@@ -6,7 +6,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { requestSearchHref } from "@/modules/travel/service-routes";
 import { type BookingDraft } from "@/modules/travel/search";
 import type { Product } from "@/lib/types";
 import { useT } from "@/components/content";
@@ -17,12 +18,25 @@ import { ToastNotification } from "./toast-notification";
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState<Product | null>(null);
   const [initialValues, setInitialValues] = useState<BookingDraft>({});
+  const router = useRouter();
   const openProduct = useCallback(
     (product: Product, values: BookingDraft = {}) => {
+      if (
+        product.type !== "transfer" &&
+        product.type !== "tour" &&
+        product.price == null
+      ) {
+        const type = product.type === "combo" ? "combo" : "hotel";
+        router.push(requestSearchHref(type, {
+          q: product.title, productId: product.id, date: values.date ?? "",
+          returnDate: values.returnDate ?? "", guests: values.guests ? String(values.guests) : "",
+        }));
+        return;
+      }
       setInitialValues(values);
       setSelected(product);
     },
-    [],
+    [router],
   );
   const [message, setMessage] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -62,7 +76,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id="catalog-dialog-title" className="text-headline-md">
-            {t.booking.title}
+            {selected?.type === "transfer"
+              ? t.booking.transferTitle
+              : selected?.type === "tour"
+                ? t.booking.tourTitle
+                : t.booking.title}
           </h2>
           <button
             type="button"

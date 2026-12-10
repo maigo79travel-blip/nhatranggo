@@ -1,5 +1,4 @@
 "use client";
-import { Icon } from "@/components/ui/icon";
 import {
   ContentText,
   ContentLink,
@@ -41,9 +40,7 @@ function HeaderNavLink({
       <span
         aria-hidden="true"
         className={`mt-1 h-[4px] rounded-full bg-primary transition-all duration-200 ${
-          active
-            ? "w-12 opacity-100"
-            : "w-0 opacity-0 group-hover:w-6 group-hover:opacity-100"
+          active ? "w-12 opacity-100" : "w-0 opacity-0 group-hover:w-6 group-hover:opacity-100"
         }`}
       />
     </Link>
@@ -55,7 +52,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const search = useSearchParams();
   const navigation = navigationItems(content["site.navigation"]?.value).filter(
-    ({ href }) => !isLegacyServiceHref(href),
+    ({ href }) => !isLegacyServiceHref(href) && href.split(/[?#]/)[0].replace(/\/$/, "") !== "/tra-cuu",
   );
   const contactLink = navigation.find((item) => item.href === "/lien-he");
   const activeHref = activeNavigationHref(
@@ -108,13 +105,6 @@ export function SiteHeader() {
             ))}
         </nav>
         <div className="flex items-center gap-2.5 shrink-0">
-          <Link
-            href="/tra-cuu"
-            className="hidden h-10 md:inline-flex items-center gap-1 px-3 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-tinted font-label-md text-label-md transition-colors action-link"
-          >
-            <Icon name="search" className="text-[16px]" />
-            <span>{t.nav.lookup}</span>
-          </Link>
           <div className="hidden sm:block">
             <LanguageSelector />
           </div>

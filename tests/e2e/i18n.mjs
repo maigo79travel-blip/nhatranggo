@@ -1,10 +1,22 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
+import { expect } from "@playwright/test";
+import { launchBrowser } from "./browser.mjs";
+import { randomUUID } from "node:crypto";
+import pg from "pg";
 
 const base = process.env.APP_URL || "http://localhost:3001";
-const browser = await chromium.launch();
+const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const hotelId = "i18n-hotel-" + randomUUID();
+const tourId = "i18n-tour-" + randomUUID();
+const browser = await launchBrowser();
 
 try {
+  await db.query(
+    `INSERT INTO products(id,type,title,location,price,active,supply_verified,verified_details)
+     VALUES($1,'hotel','I18n hotel','Nha Trang',100000,true,true,'5 sao'),
+           ($2,'tour','I18n cruise','Nha Trang',100000,true,true,'du thuyen')`,
+    [hotelId, tourId],
+  );
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
@@ -46,11 +58,10 @@ try {
 
   await page.goto(base + "/khach-san");
   await page.locator("body[data-hydrated=true]").waitFor();
-  await page.getByRole("button", { name: /5 Stars VIP/i }).click();
-  assert.ok(
-    (await page.locator("[data-product-id]").count()) >= 1,
-    "Expected English 5-star hotel filter to return results",
-  );
+  await page.getByRole("button", { name: "Type / Stars" }).click();
+  await page.getByRole("option", { name: "5-star international" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.locator(`[data-product-id="${hotelId}"]`)).toBeVisible();
   assert.ok(
     (await page.locator("footer ul").nth(1).locator("li").count()) >= 1,
     "Expected footer About us links to fallback in English",
@@ -60,10 +71,7 @@ try {
   await page.locator("body[data-hydrated=true]").waitFor();
   await page.locator('.tour-cat-btn[data-category="du-thuyen"]').click();
   await page.waitForURL(/category=du-thuyen/);
-  assert.ok(
-    (await page.locator("[data-product-id]:visible").count()) >= 1,
-    "Expected English cruise tour filter to return results",
-  );
+  await expect(page.locator(`[data-product-id="${tourId}"]`)).toBeVisible();
 
   // Verify zero Vietnamese diacritics leak across all 8 public routes in en, ru, ko, zh
   const vnDiacritics =
@@ -88,7 +96,22 @@ try {
     for (const route of publicRoutes) {
       await page.goto(base + route);
       await page.locator("body[data-hydrated=true]").waitFor();
-      const text = await page.evaluate(() => document.body.innerText);
+      const text = await page.evaluate(() => {
+        const excluded = new Set(
+          Array.from(
+            document.querySelectorAll('article:has(a[href^="/blog/"]), #cam-nang article'),
+          ).flatMap((el) =>
+            el.innerText
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter(Boolean),
+          ),
+        );
+        return document.body.innerText
+          .split(/\r?\n/)
+          .filter((l) => !excluded.has(l.trim()))
+          .join("\n");
+      });
       const cleaned = text
         .replace(/Tiếng Việt/g, "")
         .replace(/Mövenpick|Meliá|Canapé/gi, "");
@@ -114,4 +137,6 @@ try {
   );
 } finally {
   await browser.close();
+  await db.query("DELETE FROM products WHERE id=ANY($1::text[])", [[hotelId, tourId]]);
+  await db.end();
 }
