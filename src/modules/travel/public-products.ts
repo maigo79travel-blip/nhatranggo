@@ -31,7 +31,7 @@ const pattern = (value: string) =>
 const localizedTitle = "COALESCE(t.value->>'title',p.title)";
 const localizedLocation = "COALESCE(t.value->>'location',p.location)";
 const localizedSearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation})), '${accents}', '${ascii}')`;
-const categorySearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation},p.title,p.location,concat_ws(' ',p.description,p.content::text))), '${accents}', '${ascii}')`;
+const categorySearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation},p.title,p.location,concat_ws(' ',p.description,p.verified_details,p.content::text))), '${accents}', '${ascii}')`;
 
 const geographicSearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation},p.title,p.location)),'${accents}','${ascii}')`;
 

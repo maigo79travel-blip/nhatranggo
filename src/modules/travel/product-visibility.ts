@@ -38,7 +38,7 @@ export const publicProductPrice = (price = "p.price") =>
 export const publicProductFields = (price = "p.price") => `
   p.id,p.type,${publicProductPrice(price)} AS price,p.image,p.rating,p.original_price,p.active,
   p.position,p.collection_id,p.template_id,p.destination_id,
-  concat_ws(' ',p.title,p.location,p.description,
+  concat_ws(' ',p.title,p.location,p.description,p.verified_details,
     (SELECT string_agg(entry.value->>'value',' ')
      FROM jsonb_each(COALESCE(p.content,'{}'::jsonb)) AS entry
      WHERE entry.value->>'kind'='text')
