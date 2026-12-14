@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import type { HomeSuggestion } from "./home-navigation";
+import { SearchSubmit } from "@/components/site/search-submit";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import Form from "next/form";
@@ -7,8 +10,8 @@ import { useState, type ReactNode } from "react";
 import { ContentText, useSiteData, useT } from "@/components/content";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { nextDate, vietnamToday } from "@/modules/travel/search";
-import type { HomeSuggestion } from "./home-navigation";
-import { HomeLink } from "./home-link";
+import { SearchInput, type SearchChoice } from "@/modules/travel/search-input";
+import type { ServiceType } from "@/modules/travel/service-routes";
 
 const tabs = [
   { type: "hotel", icon: "hotel", key: "home.text-047" },
@@ -52,8 +55,20 @@ function SearchField({
   );
 }
 
-export function HomeSearch({ suggestions }: { suggestions: HomeSuggestion[] }) {
-  const [type, setType] = useState<(typeof tabs)[number]["type"]>("hotel");
+export type HomeSearchProps = {
+  hotelChoices: SearchChoice[];
+  transferChoices: SearchChoice[];
+  initialType: ServiceType;
+  suggestions?: HomeSuggestion[];
+};
+
+export function HomeSearch({
+  hotelChoices,
+  transferChoices,
+  initialType,
+  suggestions = [],
+}: HomeSearchProps) {
+  const [type, setType] = useState<ServiceType>(initialType);
   const [date, setDate] = useState("");
   const [returnDate, setReturnDate] = useState("");
   const { content, locale } = useSiteData();
@@ -61,13 +76,18 @@ export function HomeSearch({ suggestions }: { suggestions: HomeSuggestion[] }) {
   const attributes = content["home.attributes-002"]?.value as
     { placeholder?: string } | undefined;
   const hotel = type === "hotel";
-  const departureLabel = hotel ? t.home.search.checkIn : t.home.search.useDate;
+  const departureLabel = hotel
+    ? t.home.search.checkIn
+    : type === "transfer"
+      ? t.transfers.dateLabel
+      : t.home.search.useDate;
   const today = vietnamToday();
 
   return (
     <div
+      id="home-search"
       data-home-search
-      className="drop-shadow-[0_8px_14px_rgb(var(--color-shadow-brand)_/_0.12)]"
+      className="relative z-10 drop-shadow-[0_8px_14px_rgb(var(--color-shadow-brand)_/_0.12)]"
     >
       <div
         className="grid w-full max-w-full grid-cols-2 gap-2 rounded-t-[24px] bg-surface p-3 sm:flex sm:w-fit sm:flex-wrap sm:rounded-t-[30px] sm:px-5 sm:pt-5 sm:pb-4"
@@ -75,12 +95,22 @@ export function HomeSearch({ suggestions }: { suggestions: HomeSuggestion[] }) {
         aria-label="Loại dịch vụ tìm kiếm"
       >
         {tabs.map((tab) => (
-          <button
-            type="button"
+          <a
+            href={`/?service=${tab.type}#home-search`}
+            role="button"
             key={tab.type}
             data-service-type={tab.type}
             aria-pressed={type === tab.type}
-            onClick={() => setType(tab.type)}
+            onKeyDown={(event) => {
+              if (event.key === " ") {
+                event.preventDefault();
+                setType(tab.type);
+              }
+            }}
+            onClick={(event) => {
+              event.preventDefault();
+              setType(tab.type);
+            }}
             className={`search-tab-btn flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-bold transition-colors sm:gap-2 sm:px-4 sm:text-sm lg:text-base ${
               type === tab.type
                 ? "bg-gradient-to-r from-primary to-brand-deep text-on-primary"
@@ -92,7 +122,7 @@ export function HomeSearch({ suggestions }: { suggestions: HomeSuggestion[] }) {
               className="shrink-0 text-[21px] sm:text-[24px]"
             />
             <ContentText contentKey={tab.key} />
-          </button>
+          </a>
         ))}
       </div>
 
@@ -102,39 +132,63 @@ export function HomeSearch({ suggestions }: { suggestions: HomeSuggestion[] }) {
           className={`grid grid-cols-1 items-center gap-3 min-[380px]:grid-cols-2 xl:gap-4 ${
             hotel
               ? "xl:grid-cols-[minmax(0,1.45fr)_repeat(3,minmax(0,1fr))_minmax(0,1.25fr)_auto]"
-              : "xl:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))_auto]"
+              : type === "transfer"
+                ? "xl:grid-cols-[repeat(2,minmax(0,1.3fr))_repeat(3,minmax(0,1fr))_auto]"
+                : "xl:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,1fr))_auto]"
           }`}
         >
           <input type="hidden" name="type" value={type} />
-          <SearchField
-            icon="location_on"
-            label={
-              locale === "vi" ? (
-                <ContentText contentKey="home.text-051" />
-              ) : hotel ? (
-                t.home.search.destinationHotel
-              ) : (
-                t.home.search.destinationService
-              )
-            }
-            wide
-          >
-            <input
-              className={inputClass}
-              name="q"
-              maxLength={150}
-              aria-label={
+          {type === "transfer" ? (
+            <>
+              <SearchField icon="location_on" label={t.transfers.pickup} wide>
+                <SearchInput
+                  key="pickup"
+                  name="pickup"
+                  label={t.transfers.pickup}
+                  choices={transferChoices}
+                  className={inputClass}
+                  placeholder={t.transfers.searchPickup}
+                />
+              </SearchField>
+              <SearchField icon="flag" label={t.transfers.dropoff} wide>
+                <SearchInput
+                  key="dropoff"
+                  name="dropoff"
+                  label={t.transfers.dropoff}
+                  choices={transferChoices}
+                  className={inputClass}
+                  placeholder={t.transfers.searchDropoff}
+                />
+              </SearchField>
+            </>
+          ) : (
+            <SearchField
+              icon="location_on"
+              label={
                 hotel
                   ? t.home.search.destinationHotel
                   : t.home.search.destinationService
               }
-              placeholder={
-                locale === "vi"
-                  ? attributes?.placeholder || t.home.search.destinationHotel
-                  : t.home.search.destinationPlaceholder
-              }
-            />
-          </SearchField>
+              wide
+            >
+              <SearchInput
+                key={type}
+                name="q"
+                choices={hotel ? hotelChoices : []}
+                label={
+                  hotel
+                    ? t.home.search.destinationHotel
+                    : t.home.search.destinationService
+                }
+                className={inputClass}
+                placeholder={
+                  locale === "vi"
+                    ? attributes?.placeholder
+                    : t.home.search.destinationPlaceholder
+                }
+              />
+            </SearchField>
+          )}
 
           <SearchField icon="calendar_today" label={departureLabel}>
             <input
@@ -144,6 +198,7 @@ export function HomeSearch({ suggestions }: { suggestions: HomeSuggestion[] }) {
               aria-label={departureLabel}
               min={today}
               value={date}
+              required={hotel && Boolean(returnDate)}
               onChange={(event) => {
                 const value = event.target.value;
                 setDate(value);
@@ -153,6 +208,17 @@ export function HomeSearch({ suggestions }: { suggestions: HomeSuggestion[] }) {
               }}
             />
           </SearchField>
+
+          {type === "transfer" && (
+            <SearchField icon="schedule" label={t.transfers.timeLabel}>
+              <input
+                className={inputClass}
+                type="time"
+                name="departureTime"
+                aria-label={t.transfers.timeLabel}
+              />
+            </SearchField>
+          )}
 
           {hotel && (
             <SearchField icon="calendar_today" label={t.home.search.checkOut}>
@@ -208,33 +274,30 @@ export function HomeSearch({ suggestions }: { suggestions: HomeSuggestion[] }) {
             />
           )}
 
-          <button
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-on-primary transition-colors hover:bg-primary-hover min-[380px]:col-span-2 xl:col-span-1"
-            type="submit"
-          >
-            <Icon name="search" className="text-[18px]" />
+          <SearchSubmit className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-on-primary transition-colors hover:bg-primary-hover min-[380px]:col-span-2 xl:col-span-1">
             {locale === "vi" ? (
               <ContentText contentKey="home.text-058" />
             ) : (
               t.home.search.submit
             )}
-          </button>
+          </SearchSubmit>
         </Form>
-
-        {!!suggestions.length && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2.5 text-xs text-on-surface-variant">
-            <span>
+        {suggestions.length > 0 && (
+          <div
+            data-home-suggestions
+            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
+          >
+            <span className="text-on-surface-variant">
               <ContentText contentKey="home.text-059" />
             </span>
-            {suggestions.map(({ contentKey, href, title }) => (
-              <HomeLink
-                key={contentKey}
-                contentKey={contentKey}
-                href={href}
-                className="font-bold text-brand-deep hover:underline transition-colors action-link"
+            {suggestions.map((item) => (
+              <Link
+                key={item.contentKey}
+                href={item.href}
+                className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
               >
-                <ContentText contentKey={title} />
-              </HomeLink>
+                <ContentText contentKey={item.title} />
+              </Link>
             ))}
           </div>
         )}

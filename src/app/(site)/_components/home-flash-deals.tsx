@@ -93,7 +93,9 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
                         />
                       </PriceStack>
                       <button type="button" className="home-booking-button">
-                        {t.home.bookCombo}
+                        {product.price == null
+                          ? t.common.requestQuote
+                          : t.home.bookCombo}
                       </button>
                     </div>
                   </div>
@@ -111,6 +113,7 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
           return (
             <Link
               key={type}
+              data-home-service-offer={type}
               href={serviceRoutes[type]}
               className="group relative isolate flex min-h-[148px] flex-col items-start justify-between overflow-hidden rounded-[22px] bg-on-surface p-5 text-white sm:p-7 lg:min-h-[199px]"
             >

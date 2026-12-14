@@ -41,7 +41,9 @@ export function HotelCard({
   const cta =
     contentValue(homeCard ? 11 : 15 + shift) || t.hotels.viewRoomsBook;
   const sale =
-    product.original_price != null && product.original_price > product.price;
+    product.price != null &&
+    product.original_price != null &&
+    product.original_price > product.price;
 
   return (
     <article data-product-id={product.id} className="hotel-card">

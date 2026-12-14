@@ -17,7 +17,8 @@ export function PriceStack({
     <div
       className={`price-stack flex min-w-0 flex-col items-start gap-0.5 ${className}`}
     >
-      {product?.original_price != null &&
+      {product?.price != null &&
+        product.original_price != null &&
         product.original_price > product.price && (
           <span
             data-original-price
@@ -40,7 +41,11 @@ export function ProductDiscount({
 }) {
   const t = useT();
   const product = useProduct(productId);
-  if (!product?.original_price || product.original_price <= product.price)
+  if (
+    product?.price == null ||
+    !product.original_price ||
+    product.original_price <= product.price
+  )
     return null;
   const percent = Math.round(
     (1 - product.price / product.original_price) * 100,

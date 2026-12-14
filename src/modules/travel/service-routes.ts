@@ -41,6 +41,11 @@ export function hasServiceSearch(params: ServiceSearchParams) {
   return [
     "q",
     "destination",
+    "productId",
+    "area",
+    "pickup",
+    "dropoff",
+    "departureTime",
     "date",
     "returnDate",
     "guests",
@@ -48,4 +53,26 @@ export function hasServiceSearch(params: ServiceSearchParams) {
     "sort",
     "page",
   ].some((key) => typeof params[key] === "string" && params[key].trim() !== "");
+}
+
+export function requestSearchHref(
+  type: ServiceType,
+  params: Record<string, string>,
+) {
+  const query = new URLSearchParams({ type });
+  for (const key of [
+    "q",
+    "productId",
+    "pickup",
+    "dropoff",
+    "date",
+    "returnDate",
+    "returnTime",
+    "vehicle",
+    "departureTime",
+    "guests",
+  ]) {
+    if (params[key]) query.set(key, params[key]);
+  }
+  return "/yeu-cau?" + query.toString();
 }

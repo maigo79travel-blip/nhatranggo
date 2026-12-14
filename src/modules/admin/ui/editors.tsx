@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/lib/types";
 import { CustomSelect } from "@/components/ui/custom-select";
+import {
+  tourDetailFields,
+  tourDetailKeys,
+} from "@/modules/travel/tour-detail-fields";
 import { fastTrackRatesKey } from "@/modules/support/fast-track-rates";
 import { api, inputClass, type Row } from "./api";
 import { ImageField } from "./primitives/admin-image";
@@ -57,6 +61,7 @@ export function ProductEditor({
   const hasDetailFields =
     !creating || Object.keys(product.content || {}).length > 0;
   const isHotel = fixedType === "hotel";
+  const isTour = (fixedType ?? product.type) === "tour";
   const productName = isHotel
     ? "khách sạn"
     : fixedType === "combo"
@@ -93,17 +98,28 @@ export function ProductEditor({
         try {
           const f = new FormData(e.currentTarget);
           const content = Object.fromEntries(
-            Object.entries(product.content || {}).map(([key, entry]) => [
-              key,
-              {
-                ...entry,
-                value:
-                  entry.kind === "text"
-                    ? String(f.get("content:" + key))
-                    : JSON.parse(String(f.get("content:" + key))),
-              },
-            ]),
+            Object.entries(product.content || {})
+              .filter(([key]) => !isTour || !tourDetailKeys.has(key))
+              .map(([key, entry]) => [
+                key,
+                {
+                  ...entry,
+                  value:
+                    entry.kind === "text"
+                      ? String(f.get("content:" + key))
+                      : JSON.parse(String(f.get("content:" + key))),
+                },
+              ]),
           );
+          if (isTour) {
+            for (const field of tourDetailFields) {
+              content[field.key] = {
+                kind: "text",
+                label: field.label,
+                value: String(f.get("content:" + field.key) ?? "").trim(),
+              };
+            }
+          }
           void onSave({
             ...product,
             title: f.get("title"),
@@ -122,6 +138,9 @@ export function ProductEditor({
                   "value",
                 ) === "publish"
               : f.get("active") === "on",
+            supply_verified: f.has("supply_verified"),
+            price_verified: f.has("price_verified"),
+            verified_details: f.get("verified_details"),
             featured: f.get("featured") === "on",
             content,
             destination_id: f.get("destination_id") || null,
@@ -196,7 +215,7 @@ export function ProductEditor({
             type="number"
             min={0}
             required
-            defaultValue={product.price}
+            defaultValue={product.price ?? ""}
           />
           <Field
             label="Giá gốc (VND, bỏ trống để ẩn)"
@@ -276,6 +295,71 @@ export function ProductEditor({
             defaultValue={product.description}
           />
         </label>
+        {isTour && (
+          <details
+            className="rounded-xl border border-border-subtle p-4"
+            open={creating}
+          >
+            <summary className="cursor-pointer font-bold">
+              Trang chi tiết tour & lịch trình
+            </summary>
+            <p className="mt-2 text-sm text-on-surface-variant">
+              Nội dung này hiển thị trên trang chi tiết tour. Chỉ nhập thông tin
+              đã được nhà cung cấp xác nhận.
+            </p>
+            <div className="mt-4 grid gap-5">
+              {tourDetailFields.map((field) => (
+                <label className="block text-sm" key={field.key}>
+                  <span className="font-semibold">{field.label}</span>
+                  <textarea
+                    name={"content:" + field.key}
+                    aria-label={field.label}
+                    rows={field.rows}
+                    maxLength={10000}
+                    className={`${inputClass} mt-2`}
+                    defaultValue={
+                      typeof product.content?.[field.key]?.value === "string"
+                        ? String(product.content[field.key].value)
+                        : ""
+                    }
+                    aria-describedby={`hint-${field.key}`}
+                  />
+                  <span
+                    id={`hint-${field.key}`}
+                    className="mt-1 block text-xs text-on-surface-variant"
+                  >
+                    {field.hint}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
+        <label className="block text-body-sm">
+          Thông tin công khai đã đối chiếu với nhà cung cấp
+          <textarea
+            className={inputClass}
+            name="verified_details"
+            defaultValue={product.verified_details ?? ""}
+            maxLength={10000}
+          />
+        </label>
+        <label className="flex gap-2 items-center">
+          <input
+            type="checkbox"
+            name="supply_verified"
+            defaultChecked={product.supply_verified}
+          />
+          Đã xác minh nhà cung cấp, tên dịch vụ, hình ảnh và địa điểm
+        </label>
+        <label className="flex gap-2 items-center">
+          <input
+            type="checkbox"
+            name="price_verified"
+            defaultChecked={product.price_verified}
+          />
+          Giá bán đã được nhà cung cấp xác nhận
+        </label>
         {!creating && (
           <label className="flex gap-2 items-center">
             <input
@@ -308,22 +392,24 @@ export function ProductEditor({
             {Object.keys(product.content || {}).length})
           </summary>
           <div className="mt-4 space-y-4">
-            {Object.entries(product.content || {}).map(([key, entry]) => (
-              <label className="block text-body-sm" key={key}>
-                <span className="block text-on-surface-variant mb-1 break-words">
-                  {key} · {entry.label}
-                </span>
-                <textarea
-                  className={`${inputClass} ${entry.kind === "text" ? "min-h-16" : "min-h-28 font-mono"}`}
-                  name={"content:" + key}
-                  defaultValue={
-                    entry.kind === "text"
-                      ? String(entry.value)
-                      : JSON.stringify(entry.value, null, 2)
-                  }
-                />
-              </label>
-            ))}
+            {Object.entries(product.content || {})
+              .filter(([key]) => !isTour || !tourDetailKeys.has(key))
+              .map(([key, entry]) => (
+                <label className="block text-body-sm" key={key}>
+                  <span className="block text-on-surface-variant mb-1 break-words">
+                    {key} · {entry.label}
+                  </span>
+                  <textarea
+                    className={`${inputClass} ${entry.kind === "text" ? "min-h-16" : "min-h-28 font-mono"}`}
+                    name={"content:" + key}
+                    defaultValue={
+                      entry.kind === "text"
+                        ? String(entry.value)
+                        : JSON.stringify(entry.value, null, 2)
+                    }
+                  />
+                </label>
+              ))}
           </div>
         </details>
       )}

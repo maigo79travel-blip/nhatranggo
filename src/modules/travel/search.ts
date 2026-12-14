@@ -10,6 +10,16 @@ export type BookingDraft = {
   notes?: string;
   returnDate?: string;
   guests?: number;
+  pickup?: string;
+  dropoff?: string;
+  pickupCode?: string;
+  dropoffCode?: string;
+  vehicle?: string;
+  vehicleLabel?: string;
+  roundTrip?: boolean;
+  unpricedTransfer?: boolean;
+  unpricedTour?: boolean;
+  routeCategory?: "airport" | "local" | "intercity";
 };
 export function normalizeSearch(value: string) {
   return value
@@ -73,10 +83,18 @@ export function bookingDraft(
     );
   const draft: BookingDraft = {};
   if (validDate(params.date)) draft.date = params.date;
+  if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(params.departureTime || ""))
+    draft.departureTime = params.departureTime;
+  if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(params.returnTime || ""))
+    draft.returnTime = params.returnTime;
   if (
     validDate(params.returnDate) &&
     draft.date &&
-    params.returnDate! > draft.date
+    (params.returnDate! > draft.date ||
+      (params.returnDate === draft.date &&
+        draft.departureTime &&
+        draft.returnTime &&
+        draft.returnTime > draft.departureTime))
   )
     draft.returnDate = params.returnDate;
   const guests = Number(params.guests);

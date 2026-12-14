@@ -41,6 +41,11 @@ export function OverviewPanel({
       <dl className="ad-stat-grid" aria-label="Chỉ số vận hành">
         {canManageBookings && (
           <>
+            <div className="ad-stat-card">
+              <dt>Yêu cầu báo giá đã nhận</dt><dd className="ad-stat-value">{stats?.inquiries ?? "—"}</dd>
+              <dd className="ad-stat-meta">{stats?.followups ?? "—"} yêu cầu cần hỏi lại · {stats?.empty_searches ?? "—"} lượt tìm chưa có kết quả</dd>
+              <dd><Link className="ad-text-button" href="/admin/yeu-cau-bao-gia">Xử lý yêu cầu <Icon name="arrow_forward"/></Link></dd>
+            </div>
             <div className="ad-stat-card ad-stat-priority">
               <dt>Đơn chờ xác nhận</dt>
               <dd className="ad-stat-value">{stats?.pending ?? "—"}</dd>

@@ -12,7 +12,7 @@ import { OverviewPanel } from "./overview-panel";
 import { BookingEditor } from "./booking-editor";
 import { BookingsPanel } from "./bookings-panel";
 import Link from "next/link";
-import { adminCreateHref } from "../../routes";
+import { adminCreateHref, adminPages } from "../../routes";
 
 export function AdminOverview({
   canManageBookings,
@@ -93,7 +93,10 @@ export function AdminBookings({ description }: { description?: string }) {
 
   return (
     <>
-      <AdminPageHeading title="Đặt chỗ" description={description}>
+      <AdminPageHeading
+        title={adminPages["/admin/dat-cho"].label}
+        description={description}
+      >
         <Link
           href={adminCreateHref("/admin/dat-cho")}
           className="ad-button ad-button-primary"

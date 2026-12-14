@@ -1,17 +1,36 @@
 "use client";
-import { createElement, type ReactNode } from "react";
+import { createElement, type MouseEvent, type ReactNode } from "react";
 import { useCatalog } from "./catalog-context";
 import { useProduct } from "@/components/content";
+
+export function shouldOpenCard(event: MouseEvent) {
+  if (event.defaultPrevented) return false;
+  if (typeof window !== "undefined" && window.getSelection()?.toString().trim()) {
+    return false;
+  }
+  const target = event.target as HTMLElement;
+  const interactive = target.closest("a,input,select,textarea,label");
+  if (interactive) {
+    if (interactive.tagName === "A" && interactive.getAttribute("href") === "#") {
+      event.preventDefault();
+      return true;
+    }
+    return false;
+  }
+  return true;
+}
 
 export function CatalogCard({
   productId,
   tag,
   children,
+  className,
   ...props
 }: {
   productId: string;
   tag: string;
   children: ReactNode;
+  className?: string;
   [key: string]: unknown;
 }) {
   const c = useCatalog();
@@ -22,16 +41,10 @@ export function CatalogCard({
     tag,
     {
       ...props,
+      className: className ? `${className} cursor-pointer` : "cursor-pointer",
       "data-product-id": productId,
-      onClick: (event: React.MouseEvent) => {
-        const target = event.target as HTMLElement;
-        const action = target.closest("button,a");
-        if (!action) return;
-        if (
-          action.tagName === "BUTTON" ||
-          action.getAttribute("href") === "#"
-        ) {
-          event.preventDefault();
+      onClick: (event: MouseEvent) => {
+        if (shouldOpenCard(event)) {
           c.open(p);
         }
       },

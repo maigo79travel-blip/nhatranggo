@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { tourDetailHref } from "./tour-detail-fields";
+import { tourDetailCopy } from "./tour-detail-copy";
 import { useCatalog } from "@/components/catalog/catalog-context";
 import { SiteDataProvider, useSiteData, useT } from "@/components/content";
 import { PriceStack } from "@/components/price-stack";
@@ -8,6 +11,35 @@ import { isPublicImageUrl } from "@/lib/content-attributes";
 import { formatMoney } from "@/lib/i18n/format";
 import type { Product } from "@/lib/types";
 import type { BookingDraft } from "./search";
+
+export function CustomTourButton() {
+  const catalog = useCatalog();
+  const t = useT();
+  return (
+    <button
+      type="button"
+      className="public-contact-link"
+      onClick={() =>
+        catalog.open(
+          {
+            id: "custom-tour-request",
+            type: "tour",
+            title: t.tours.customTourRequest,
+            price: null,
+            image: "",
+            location: "Nha Trang",
+            rating: 0,
+            description: "",
+          },
+          { maxGuests: 100, unpricedTour: true },
+        )
+      }
+    >
+      <Icon name="edit_calendar" className="text-lg text-primary" />
+      {t.tours.customTourRequest}
+    </button>
+  );
+}
 
 export function TourCards({
   products,
@@ -27,19 +59,24 @@ export function TourCards({
             key={product.id}
             data-service-id={product.id}
             data-product-id={product.id}
-            className="group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border-subtle bg-surface shadow-card transition-shadow hover:shadow-card-hover"
+            className="group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border-subtle bg-surface shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-card-hover"
           >
-            <div className="flex aspect-[2.45] items-center justify-center overflow-hidden bg-surface-brand">
+            <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-surface-brand">
               {isPublicImageUrl(product.image) ? (
                 <img
                   src={product.image}
                   alt=""
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
+                  className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105 motion-reduce:transition-none"
                 />
               ) : (
                 <Icon name="travel_explore" className="text-4xl text-primary" />
               )}
+              <span className="absolute left-4 top-4 rounded-full border border-border-subtle bg-surface px-3 py-1.5 text-xs font-bold text-primary shadow-sm">
+                {product.type === "combo"
+                  ? t.footer.services.combos
+                  : t.nav.tours}
+              </span>
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5">
               {(product.rating > 0 || product.location) && (
@@ -67,33 +104,64 @@ export function TourCards({
                 </div>
               )}
               <h3
-                className="line-clamp-2 break-words text-lg font-extrabold leading-snug text-on-surface"
+                className="min-h-[3.9rem] break-words text-lg font-extrabold leading-snug text-on-surface"
                 title={product.title}
               >
-                {product.title}
-              </h3>
-              <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-3 border-t border-border-subtle pt-3">
-                <PriceStack productId={product.id}>
-                  <span
-                    data-sale-price
-                    className="text-xl font-extrabold leading-tight text-sale-price sm:text-[23px]"
+                {product.type === "tour" ? (
+                  <Link
+                    href={tourDetailHref(product.id)}
+                    className="line-clamp-3 rounded-md transition-colors hover:text-primary"
                   >
-                    {formatMoney(product.price, locale)}
-                  </span>
-                  {product.type === "tour" && (
-                    <span className="ml-1 text-xs text-on-surface-variant">
-                      {t.tours.perGuest}
+                    {product.title}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className="line-clamp-3 w-full whitespace-normal rounded-md text-left hover:text-primary"
+                    onClick={() => catalog.open(product, draft)}
+                  >
+                    {product.title}
+                  </button>
+                )}
+              </h3>
+              <div className="mt-auto grid gap-4 border-t border-border-subtle pt-4">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <PriceStack productId={product.id}>
+                    <span
+                      data-sale-price
+                      className="text-2xl font-extrabold leading-tight text-sale-price"
+                    >
+                      {product.price == null
+                        ? t.common.requestQuote
+                        : formatMoney(product.price, locale)}
                     </span>
+                    {product.price != null && product.type === "tour" && (
+                      <span className="ml-1 text-xs text-on-surface-variant">
+                        {t.tours.perGuest}
+                      </span>
+                    )}
+                  </PriceStack>
+                  {product.type === "tour" && (
+                    <Link
+                      href={`${tourDetailHref(product.id)}#lich-trinh`}
+                      className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                    >
+                      {tourDetailCopy[locale].details}
+                      <Icon name="chevron_right" size={18} />
+                    </Link>
                   )}
-                </PriceStack>
+                </div>
                 <button
                   type="button"
-                  className="public-primary-button rounded-xl px-4"
+                  className="public-primary-button w-full rounded-xl px-4"
                   onClick={() => catalog.open(product, draft)}
                 >
-                  {product.type === "combo"
-                    ? t.home.bookCombo
-                    : t.home.bookTour}
+                  {product.price == null
+                    ? t.common.requestQuote
+                    : product.type === "combo"
+                      ? t.home.bookCombo
+                      : t.home.bookTour}
+                  <Icon name="arrow_forward" size={18} />
                 </button>
               </div>
             </div>

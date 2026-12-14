@@ -7,7 +7,7 @@ import {
   hotelCategories,
   tourCategories,
 } from "@/modules/travel/search-options";
-import { homeHotelFilters } from "@/modules/travel/home-catalog-options";
+import { homeHotelQueryFilters } from "@/modules/travel/home-catalog-options";
 import { vietnamToday } from "@/modules/travel/search";
 
 const productListQuery = z
@@ -17,7 +17,7 @@ const productListQuery = z
     sort: z.enum(catalogSorts).default("recommended"),
     destination: z.uuid().optional(),
     category: z.string().max(40).optional(),
-    homeFilter: z.enum(homeHotelFilters).optional(),
+    homeFilter: z.enum(homeHotelQueryFilters).optional(),
     date: z.iso
       .date()
       .refine((date) => date >= vietnamToday(), "Ngày sử dụng phải từ hôm nay")

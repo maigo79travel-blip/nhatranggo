@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Form from "next/form";
+import { SearchSubmit } from "@/components/site/search-submit";
 import Link from "next/link";
 import { FilterField, FilterSelect } from "@/components/site/filter-field";
 import { Icon } from "@/components/ui/icon";
 import { useT } from "@/components/content";
+import { SearchInput, type SearchChoice } from "./search-input";
 import { nextDate, type BookingDraft } from "./search";
 
 import { serviceRoutes, type ServiceType } from "./service-routes";
@@ -13,6 +16,7 @@ export function ServiceFilters({
   type,
   params,
   resetHref,
+  choices,
   draft,
   destinations,
   today,
@@ -20,11 +24,14 @@ export function ServiceFilters({
   type: Exclude<ServiceType, "tour" | "combo">;
   params: Record<string, string>;
   resetHref: string;
+  choices: SearchChoice[];
   draft: BookingDraft;
   destinations: { id: string; name: string; code?: string }[];
   today: string;
 }) {
   const t = useT();
+  const [arrival, setArrival] = useState(draft.date || "");
+  const [checkout, setCheckout] = useState(draft.returnDate || "");
   return (
     <Form
       action={serviceRoutes[type]}
@@ -38,12 +45,17 @@ export function ServiceFilters({
           icon="search"
           className="catalog-keyword-field"
         >
-          <input
-            className="catalog-filter-control"
-            type="search"
+          <SearchInput
             name="q"
-            maxLength={150}
+            className="catalog-filter-control"
+            label={t.blog.keywordLabel}
+            choices={choices}
             defaultValue={params.q}
+            defaultChoice={choices.find(
+              (item) =>
+                (params.productId && item.id === params.productId) ||
+                (params.area && item.area === params.area),
+            )}
             placeholder={t.serviceFilters.keywordPlaceholder}
           />
         </FilterField>
@@ -51,7 +63,6 @@ export function ServiceFilters({
           label={t.serviceFilters.destinationLabel}
           icon="location_on"
           className="catalog-destination-field"
-
           name="destination"
           searchable
           searchPlaceholder={t.serviceFilters.searchDestination}
@@ -66,19 +77,17 @@ export function ServiceFilters({
             })),
           ]}
         />
-        <button
+        <SearchSubmit
           className="public-primary-button catalog-search-submit"
-          type="submit"
-          aria-label={t.serviceFilters.submit}
+          ariaLabel={t.serviceFilters.submit}
         >
-          <Icon name="search" className="text-xl" />
           <span className="hidden sm:inline">{t.serviceFilters.submit}</span>
-        </button>
+        </SearchSubmit>
       </div>
 
       <div className="catalog-refinements">
         <FilterField
-          label={t.booking.useDate}
+          label={type === "hotel" ? t.booking.checkIn : t.booking.useDate}
           icon="calendar_month"
           className="catalog-date-field"
         >
@@ -86,7 +95,15 @@ export function ServiceFilters({
             className="catalog-filter-control"
             type="date"
             name="date"
-            defaultValue={draft.date}
+            value={arrival}
+            required={type === "hotel" && Boolean(checkout)}
+            onChange={(event) => {
+              const next = event.target.value;
+              setArrival(next);
+              if (!next) setCheckout("");
+              else if (checkout && checkout <= next)
+                setCheckout(nextDate(next));
+            }}
             min={today}
           />
         </FilterField>
@@ -100,8 +117,10 @@ export function ServiceFilters({
               className="catalog-filter-control"
               type="date"
               name="returnDate"
-              defaultValue={draft.returnDate}
-              min={draft.date ? nextDate(draft.date) : today}
+              value={checkout}
+              onChange={(event) => setCheckout(event.target.value)}
+              required={Boolean(arrival)}
+              min={arrival ? nextDate(arrival) : today}
             />
           </FilterField>
         )}
@@ -109,7 +128,6 @@ export function ServiceFilters({
           <FilterSelect
             label={t.serviceFilters.categoryLabel}
             icon="hotel_class"
-
             name="category"
             defaultValue={params.category || ""}
             options={[
@@ -121,18 +139,6 @@ export function ServiceFilters({
             ]}
           />
         )}
-        <FilterSelect
-          label={t.serviceFilters.sortLabel}
-          icon="sort"
-          name="sort"
-          defaultValue={params.sort || ""}
-          options={[
-            { value: "", label: t.serviceFilters.sortRecommended },
-            { value: "price", label: t.tours.sort.priceAsc },
-            { value: "price-desc", label: t.tours.sort.priceDesc },
-            { value: "rating", label: t.tours.sort.rating },
-          ]}
-        />
         <FilterField
           label={t.booking.guests}
           icon="group"

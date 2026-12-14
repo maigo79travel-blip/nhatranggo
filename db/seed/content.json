@@ -761,7 +761,7 @@
     "key": "home.text-095",
     "scope": "home",
     "kind": "text",
-    "value": "\n          Khách sạn có giá tốt nhất\n        ",
+    "value": "Khách sạn và resort",
     "label": "Khách sạn có giá tốt nhất"
   },
   {
@@ -817,7 +817,7 @@
     "key": "home.text-103",
     "scope": "home",
     "kind": "text",
-    "value": "\n          Tour hàng ngày giá tốt\n        ",
+    "value": "Tour du lịch",
     "label": "Tour hàng ngày giá tốt"
   },
   {
@@ -4930,7 +4930,7 @@
     "label": "Tiêu đề và mô tả website",
     "value": {
       "title": "{{brand.name}} | Khách sạn, Tour & Xe đưa đón",
-      "description": "Khám phá Nha Trang, Cam Ranh: khách sạn, resort, tour đảo và xe đưa đón. Tư vấn 24/7."
+      "description": "Tìm khách sạn, tour và xe đưa đón tại Nha Trang, Cam Ranh. Gửi yêu cầu để xác nhận lịch trình và báo giá."
     }
   },
   {
@@ -4981,7 +4981,7 @@
     "kind": "settings",
     "label": "SEO: tiêu đề trang",
     "value": {
-      "title": "Khách sạn & Resort giá tốt"
+      "title": "Khách sạn và resort"
     }
   },
   {
@@ -4990,7 +4990,7 @@
     "kind": "settings",
     "label": "SEO: tiêu đề trang",
     "value": {
-      "title": "Tour đảo Nha Trang hằng ngày"
+      "title": "Tour du lịch Nha Trang"
     }
   },
   {

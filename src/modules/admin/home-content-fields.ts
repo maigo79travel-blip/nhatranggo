@@ -10,7 +10,7 @@ const homeFields: Record<string, string> = {
   "home.attributes-002": "Gợi ý trong ô điểm đến",
   "home.text-058": "Nút tìm kiếm",
   "home.text-059": "Tiêu đề gợi ý tìm kiếm",
-  "home.text-080": "Tiêu đề khu vực ưu đãi combo",
+  "home.text-080": "Tiêu đề ưu đãi nổi bật",
   "home.text-095": "Tiêu đề khu vực khách sạn",
   "home.text-101": "Nhãn xem tất cả khách sạn",
   "home.attributes-007": "Liên kết xem tất cả khách sạn",

@@ -124,18 +124,27 @@ export function matchesFilters(
   if (requestedStars && !text.includes(`${requestedStars} sao`)) return false;
   if (search.category === "resort" && !text.includes("resort")) return false;
 
-  if (filters.maxPrice < MAX_SLIDER_PRICE && product.price > filters.maxPrice) {
+  if (
+    (filters.maxPrice < MAX_SLIDER_PRICE || filters.priceRanges.length > 0) &&
+    product.price == null
+  )
+    return false;
+
+  if (
+    filters.maxPrice < MAX_SLIDER_PRICE &&
+    product.price != null &&
+    product.price > filters.maxPrice
+  ) {
     return false;
   }
 
-  if (filters.priceRanges.length > 0) {
+  if (filters.priceRanges.length > 0 && product.price != null) {
+    const price = product.price;
     const inPrice = filters.priceRanges.some((range) => {
-      if (range === "under-1m") return product.price < 1_000_000;
-      if (range === "1m-2m")
-        return product.price >= 1_000_000 && product.price <= 2_000_000;
-      if (range === "2m-4m")
-        return product.price > 2_000_000 && product.price <= 4_000_000;
-      return product.price > 4_000_000;
+      if (range === "under-1m") return price < 1_000_000;
+      if (range === "1m-2m") return price >= 1_000_000 && price <= 2_000_000;
+      if (range === "2m-4m") return price > 2_000_000 && price <= 4_000_000;
+      return price > 4_000_000;
     });
     if (!inPrice) return false;
   }

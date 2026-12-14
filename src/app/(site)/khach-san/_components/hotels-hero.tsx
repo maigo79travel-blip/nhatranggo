@@ -200,7 +200,7 @@ export function HotelsHero({
             {hotSuggestions.map((item, index) => (
               <button
                 key={item.query}
-                className="min-h-8 whitespace-normal text-left font-bold text-primary hover:underline"
+                className="min-h-11 whitespace-normal text-left font-bold text-primary hover:underline"
                 type="button"
                 onClick={(event) => {
                   const form = event.currentTarget.form;

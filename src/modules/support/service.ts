@@ -13,7 +13,9 @@ export async function getFastTrackRates() {
     [fastTrackRatesKey],
   );
   const result = fastTrackRatesSchema.safeParse(row?.value);
-  return result.success ? result.data : undefined;
+  if (!result.success) return undefined;
+  const entries = Object.entries(result.data).filter(([, rate]) => rate.verified);
+  return entries.length ? Object.fromEntries(entries) : undefined;
 }
 const contactSchema = z.object({
   name: title,

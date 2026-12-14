@@ -1,6 +1,6 @@
 import { Icon } from "@/components/ui/icon";
 import { ContentText } from "@/components/content";
-import type { HomeSuggestion } from "./home-navigation";
+import type { HomeSearchProps } from "./home-search";
 import { HomeSearch } from "./home-search";
 
 const benefits = [
@@ -12,10 +12,10 @@ const benefits = [
 
 export function HomeHero({
   image,
-  suggestions,
+  search,
 }: {
   image: string;
-  suggestions: HomeSuggestion[];
+  search: HomeSearchProps;
 }) {
   return (
     <section className="relative isolate w-full bg-surface-muted">
@@ -49,9 +49,12 @@ export function HomeHero({
           />
         </div>
 
-        <HomeSearch suggestions={suggestions} />
+        <HomeSearch {...search} />
 
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-6 py-10 lg:grid-cols-4 lg:gap-x-8 xl:mt-[50px] xl:min-h-[162px] xl:items-center xl:py-6">
+        <ul
+          data-home-benefits
+          className="grid grid-cols-2 gap-x-4 gap-y-6 py-10 lg:grid-cols-4 lg:gap-x-8 xl:mt-[50px] xl:min-h-[162px] xl:items-center xl:py-6"
+        >
           {benefits.map(({ icon, title, detail }) => (
             <li
               key={title}

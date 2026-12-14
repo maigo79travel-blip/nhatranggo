@@ -21,6 +21,7 @@ const departureInput = z.object({
   date: z.iso.date(),
   end_date: z.iso.date().optional(),
   active: z.boolean(),
+  supply_verified: z.boolean().optional(),
   notes: text,
   capacity: z.number().int().min(1).max(10000).nullable().optional(),
   price_override: z.number().int().min(0).max(2000000000).nullable().optional(),
@@ -45,7 +46,7 @@ export async function listAdminDepartures(params: URLSearchParams) {
     );
   if (filters.status === "closed") where.push("NOT d.active");
   if (filters.status === "open" || filters.status === "full") {
-    where.push("d.active AND p.active");
+    where.push("d.active AND d.supply_verified AND p.active AND p.supply_verified");
     if (filters.range !== "upcoming")
       where.push(`d.date >= ${bind(today)}::date`);
   }
@@ -54,8 +55,8 @@ export async function listAdminDepartures(params: URLSearchParams) {
   if (filters.status === "open")
     where.push(`(d.capacity IS NULL OR d.capacity > ${tourBookedGuests})`);
   const { rows } = await db.query<AdminTourDeparture>(
-    `SELECT d.id,d.product_id,d.date::text,d.notes,d.active,d.capacity,d.price_override,d.revision,
-            p.title,p.price AS base_price,p.active AS product_active,${tourBookedGuests} AS booked_guests
+    `SELECT d.id,d.product_id,d.date::text,d.notes,d.active,d.supply_verified,d.capacity,d.price_override,d.revision,
+            p.title,p.price AS base_price,(p.active AND p.supply_verified) AS product_active,${tourBookedGuests} AS booked_guests
      FROM departures d JOIN products p ON p.id=d.product_id
      WHERE ${where.join(" AND ")}
      ORDER BY d.date ${filters.range === "past" ? "DESC" : "ASC"}, d.id
@@ -94,9 +95,10 @@ export async function saveAdminDeparture(body: unknown, id?: string) {
               | "revision"
               | "capacity"
               | "price_override"
+              | "supply_verified"
             >
           >(
-            `SELECT id,product_id,date::text,revision,capacity,price_override
+            `SELECT id,product_id,date::text,revision,capacity,price_override,supply_verified
              FROM departures WHERE id=$1 FOR UPDATE`,
             [id],
           )
@@ -166,20 +168,21 @@ export async function saveAdminDeparture(body: unknown, id?: string) {
       input.active,
       capacity,
       price,
+      input.supply_verified ?? existing?.supply_verified ?? false,
     ];
     const { rows } = id
       ? await client.query(
-          `UPDATE departures SET date=$2,notes=$3,active=$4,capacity=$5,price_override=$6,revision=revision+1
-           WHERE product_id=$1 AND id=$7
-           RETURNING id,product_id,date::text,notes,active,capacity,price_override,revision`,
+          `UPDATE departures SET date=$2,notes=$3,active=$4,capacity=$5,price_override=$6,supply_verified=$7,revision=revision+1
+           WHERE product_id=$1 AND id=$8
+           RETURNING id,product_id,date::text,notes,active,supply_verified,capacity,price_override,revision`,
           [...fields, id],
         )
       : await client.query(
-          `INSERT INTO departures(id,product_id,date,notes,active,capacity,price_override)
-           SELECT gen_random_uuid(),$1,$2::date+day,$3,$4,$5,$6
-           FROM generate_series(0,$7::integer) AS series(day)
+          `INSERT INTO departures(id,product_id,date,notes,active,capacity,price_override,supply_verified)
+           SELECT gen_random_uuid(),$1,$2::date+day,$3,$4,$5,$6,$7
+           FROM generate_series(0,$8::integer) AS series(day)
            ON CONFLICT(product_id,date) DO NOTHING
-           RETURNING id,product_id,date::text,notes,active,capacity,price_override,revision`,
+           RETURNING id,product_id,date::text,notes,active,supply_verified,capacity,price_override,revision`,
           [...fields, interval],
         );
     if (!interval && !rows.length)

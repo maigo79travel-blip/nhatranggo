@@ -121,7 +121,9 @@ export function ModuleFields({
             id={`ad-module-${field.name}`}
             type="checkbox"
             name={field.name}
-            defaultChecked={selected[field.name] !== false}
+            defaultChecked={
+              Boolean(selected[field.name] ?? (field.name === "active"))
+            }
           />
         ) : field.type === "select" ? (
           <CustomSelect

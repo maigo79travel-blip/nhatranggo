@@ -214,7 +214,7 @@ export function HomeHotels() {
                       </ProductField>
                     </PriceStack>
                     <button type="button" className="home-booking-button">
-                      {t.home.bookRoom}
+                      {t.hotels.viewRoomsBook}
                     </button>
                   </div>
                 </div>

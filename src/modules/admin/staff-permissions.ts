@@ -5,6 +5,7 @@ export const staffSections = {
   transfers: "Tuyến xe và bảng giá",
   destinations: "Điểm đến",
   bookings: "Đặt chỗ và xuất danh sách đơn",
+  inquiries: "Yêu cầu báo giá",
   customers: "Khách hàng",
   partners: "Đối tác và tài xế",
   requests: "Yêu cầu Fast-track",

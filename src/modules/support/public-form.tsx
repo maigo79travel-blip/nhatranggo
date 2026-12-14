@@ -1,15 +1,26 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { normalizePhoneInput } from "./phone-input";
 import { DialogField } from "@/components/catalog/dialog-field";
 import { Icon } from "@/components/ui/icon";
 import { useT } from "@/components/content";
 import { SupportGuide } from "./support-guide";
-export function PublicForm({ kind }: { kind: "contact" | "fast-track" }) {
+export function PublicForm({
+  kind,
+  requestCode,
+}: {
+  requestCode?: string;
+  kind: "contact" | "fast-track";
+}) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const isFastTrack = kind === "fast-track";
+  const feedback = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error || message) feedback.current?.focus();
+  }, [error, message]);
   return (
     <div className="public-form-layout">
       <form
@@ -17,12 +28,14 @@ export function PublicForm({ kind }: { kind: "contact" | "fast-track" }) {
         aria-busy={busy}
         onSubmit={async (e) => {
           e.preventDefault();
+          if (busy) return;
           setBusy(true);
           setMessage("");
           setError("");
           const form = e.currentTarget;
           try {
             const fields = Object.fromEntries(new FormData(form));
+            fields.phone = normalizePhoneInput(String(fields.phone || ""));
             if (fields.arrival_at)
               fields.arrival_at = new Date(
                 String(fields.arrival_at) + "+07:00",
@@ -58,7 +71,7 @@ export function PublicForm({ kind }: { kind: "contact" | "fast-track" }) {
               : t.support.requestTitle}
           </h2>
         </div>
-        <fieldset className="public-form-fields">
+        <fieldset disabled={busy} className="public-form-fields">
           <legend className="public-fieldset-title">
             {t.support.contactInfoLegend}
           </legend>
@@ -90,7 +103,7 @@ export function PublicForm({ kind }: { kind: "contact" | "fast-track" }) {
           </div>
         </fieldset>
         {kind === "contact" ? (
-          <fieldset className="public-form-fields">
+          <fieldset disabled={busy} className="public-form-fields">
             <legend className="public-fieldset-title">
               {t.support.supportContentLegend}
             </legend>
@@ -98,6 +111,11 @@ export function PublicForm({ kind }: { kind: "contact" | "fast-track" }) {
               <DialogField
                 label={t.support.subjectLabel}
                 name="subject"
+                defaultValue={
+                  requestCode && /^[a-f0-9-]{36}$/i.test(requestCode)
+                    ? t.support.bookingCode + " " + requestCode
+                    : ""
+                }
                 required
                 maxLength={300}
               />
@@ -117,7 +135,7 @@ export function PublicForm({ kind }: { kind: "contact" | "fast-track" }) {
           </fieldset>
         ) : (
           <>
-            <fieldset className="public-form-fields">
+            <fieldset disabled={busy} className="public-form-fields">
               <legend className="public-fieldset-title">
                 {t.support.arrivalLegend}
               </legend>
@@ -159,12 +177,22 @@ export function PublicForm({ kind }: { kind: "contact" | "fast-track" }) {
           </>
         )}
         {error && (
-          <p role="alert" className="public-feedback public-feedback-error">
+          <p
+            ref={feedback}
+            tabIndex={-1}
+            role="alert"
+            className="public-feedback public-feedback-error"
+          >
             {error}
           </p>
         )}
         {message && (
-          <p role="status" className="public-feedback public-feedback-success">
+          <p
+            ref={feedback}
+            tabIndex={-1}
+            role="status"
+            className="public-feedback public-feedback-success"
+          >
             {message}
           </p>
         )}

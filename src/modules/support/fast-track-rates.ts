@@ -43,6 +43,7 @@ export const fastTrackRateLimits = { usd: 1_000_000, vnd: 2_000_000_000 };
 export const fastTrackRatesSchema = z.record(
   z.enum(rateCodes),
   z.object({
+    verified: z.boolean().optional(),
     usd: z.number().int().nonnegative().max(fastTrackRateLimits.usd),
     vnd: z.number().int().nonnegative().max(fastTrackRateLimits.vnd),
   }),

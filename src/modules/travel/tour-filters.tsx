@@ -1,6 +1,7 @@
 "use client";
 
 import Form from "next/form";
+import { SearchSubmit } from "@/components/site/search-submit";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/content";
@@ -176,13 +177,9 @@ export function TourFilters({
             required
           />
         </FilterField>
-        <button
-          type="submit"
-          className="tour-search-submit public-primary-button rounded-xl"
-        >
-          <Icon name="search" className="text-xl" />
+        <SearchSubmit className="tour-search-submit public-primary-button rounded-xl">
           {formLabel}
-        </button>
+        </SearchSubmit>
       </Form>
       {(type === "tour" || hasFilters) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border-subtle pt-2.5">

@@ -8,7 +8,11 @@ import { contactChannels } from "@/modules/support/contact-channels";
 import { getMessages } from "@/lib/i18n";
 import { getPublicLocale } from "@/lib/catalog";
 
-export default async function ContactPage() {
+export default async function ContactPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ code?: string }>;
+}) {
   const [content, locale] = await Promise.all([
     getSiteContent("shared"),
     getPublicLocale(),
@@ -46,7 +50,7 @@ export default async function ContactPage() {
           </a>
         )}
       </div>
-      <PublicForm kind="contact" />
+      <PublicForm kind="contact" requestCode={(await searchParams).code} />
     </PublicPage>
   );
 }

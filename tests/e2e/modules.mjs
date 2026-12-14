@@ -6,9 +6,11 @@ import sharp from "sharp";
 import assert from "node:assert/strict";
 const baseURL = process.env.TEST_URL || "http://localhost:3001";
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-const credentials = await fs.readFile(".local/admin-access.txt", "utf8");
-const username = credentials.match(/^Username: (.+)$/m)[1];
-const password = credentials.match(/^Password: (.+)$/m)[1];
+const credentials = process.env.TEST_ADMIN_USER && process.env.TEST_ADMIN_PASSWORD
+  ? ""
+  : await fs.readFile(".local/admin-access.txt", "utf8");
+const username = process.env.TEST_ADMIN_USER || credentials.match(/^Username: (.+)$/m)[1];
+const password = process.env.TEST_ADMIN_PASSWORD || credentials.match(/^Password: (.+)$/m)[1];
 const anonymous = await request.newContext({ baseURL }),
   admin = await request.newContext({ baseURL });
 const stamp = Date.now().toString(),
@@ -242,6 +244,8 @@ try {
     await call(admin, "PATCH", "/api/admin/products", {
       ...product,
       price: 500000,
+      supply_verified: true,
+      price_verified: true,
       original_price: null,
       destination_id: destination.id,
       partner_id: null,
@@ -259,6 +263,8 @@ try {
     product_id: product.id,
     title: tag,
     price: 750000,
+    supply_verified: true,
+    price_verified: true,
     capacity: 4,
     active: true,
   });
@@ -282,12 +288,15 @@ try {
   await call(admin, "PATCH", "/api/admin/products", {
     ...tour,
     price: 250000,
+    supply_verified: true,
+    price_verified: true,
     original_price: null,
     active: true,
   });
   const departure = await create("departures", {
     product_id: tour.id,
     date: "2099-12-01",
+    supply_verified: true,
     notes: "Lịch trình QA",
     active: true,
     capacity: 3,
@@ -325,6 +334,7 @@ try {
       product_id: tour.id,
       date: "2099-12-01",
       end_date: "2099-12-03",
+      supply_verified: true,
       capacity: 8,
       active: true,
     },
@@ -529,12 +539,16 @@ try {
   await call(admin, "PATCH", "/api/admin/bookings", {
     id: booking.id,
     status: "confirmed",
+    assignee: username,
+    availability_checked: true,
+    confirmed_total: 1500000,
     partner_id: partner.id,
     internal_notes: "Phân tài xế QA",
   });
   await call(admin, "PATCH", "/api/admin/bookings", {
     id: booking.id,
     status: "completed",
+    confirmed_total: 1500000,
     partner_id: partner.id,
     internal_notes: "Hoàn tất QA",
   });
@@ -568,6 +582,21 @@ try {
     `/api/admin/bookings?page=1&q=${booking.id}&status=cancelled`,
   );
   assert.equal(excluded.total, 0);
+  const withoutPage = await call(
+    admin,
+    "GET",
+    `/api/admin/bookings?q=${booking.id}&status=completed&type=hotel`,
+  );
+  assert.equal(withoutPage.total, 1);
+  assert.equal(withoutPage.page, 1);
+  assert.equal(withoutPage.data[0].id, booking.id);
+  await call(
+    admin,
+    "GET",
+    "/api/admin/bookings?from=2099-12-02&to=2099-12-01",
+    undefined,
+    400,
+  );
   const workbook = await admin.get(
     `/api/admin/booking-export?format=xlsx&q=${booking.id}`,
   );
@@ -679,6 +708,7 @@ try {
   const translated = await (
     await anonymous.get("/khach-san?destination=" + destination.id)
   ).text();
+  assert.ok(translated.includes(published.title));
   assert.ok(translated.includes("Translated " + tag));
   assert.ok(translated.includes('lang="en"'));
   await call(anonymous, "POST", "/api/locale", { locale: "vi" });
@@ -988,6 +1018,8 @@ try {
   await ui
     .getByLabel("Tên khách sạn", { exact: true })
     .fill("Khách sạn đăng mới " + tag);
+  await ui.locator('input[name="supply_verified"]').check();
+  await ui.locator('input[name="price_verified"]').check();
   const [hotelPublishResponse] = await Promise.all([
     ui.waitForResponse(
       (response) =>
@@ -1114,6 +1146,8 @@ try {
     ui.getByLabel("Giá bán / khách (VND)", { exact: true }),
   ).toHaveValue("250000");
   await ui.getByLabel("Tên tour", { exact: true }).fill("Tour đăng mới " + tag);
+  await ui.locator('input[name="supply_verified"]').check();
+  await ui.locator('input[name="price_verified"]').check();
   const [publishedTourResponse] = await Promise.all([
     ui.waitForResponse(
       (response) =>
@@ -1170,6 +1204,7 @@ try {
   await departureEditor
     .getByLabel("Giá riêng / khách (VND)", { exact: true })
     .fill("450000");
+  await departureEditor.locator('input[name="supply_verified"]').check();
   await departureEditor
     .getByRole("button", { name: "Lưu lịch khởi hành", exact: true })
     .click();
@@ -1198,6 +1233,7 @@ try {
   await create("departures", {
     product_id: tour.id,
     date: "2099-12-11",
+    supply_verified: true,
     active: true,
   });
   await ui.setViewportSize({ width: 390, height: 844 });
@@ -1308,18 +1344,18 @@ try {
       .click(),
   ]);
   assert.equal(savedTranslation.status(), 201);
-  (created.translations ??= []).push((await savedTranslation.json()).data.id);
+  const savedTranslationData = (await savedTranslation.json()).data;
+  (created.translations ??= []).push(savedTranslationData.id);
+  assert.equal(savedTranslationData.value.title, translatedTitle);
   await expect(translationForm).toHaveCount(0);
   const locale = await request.newContext({ baseURL });
   try {
     await call(locale, "POST", "/api/locale", { locale: "ru" });
-    assert.ok(
-      (
-        await (
-          await locale.get("/khach-san?destination=" + destination.id)
-        ).text()
-      ).includes(translatedTitle),
-    );
+    const russianListing = await (
+      await locale.get("/khach-san?destination=" + destination.id)
+    ).text();
+    assert.ok(russianListing.includes(published.title));
+    assert.ok(russianListing.includes(translatedTitle));
   } finally {
     await locale.dispose();
   }
@@ -1343,7 +1379,9 @@ try {
   );
   await ui.setViewportSize({ width: 1440, height: 1000 });
 
-  await nav.getByRole("link", { name: "Đặt chỗ", exact: true }).click();
+  await nav.getByRole("link", { name: "Quản lý đơn đặt", exact: true }).click();
+  await expect(nav.locator('a[href^="/admin/dat-cho/"]')).toHaveCount(0);
+  await expect(ui.getByLabel("Loại dịch vụ", { exact: true })).toBeVisible();
   await ui.getByRole("link", { name: "Tạo đơn thủ công", exact: true }).click();
   const manual = ui.getByRole("main");
   await manual.getByLabel("Dịch vụ", { exact: true }).click();
@@ -1585,7 +1623,7 @@ try {
   await ui.goto(baseURL + "/fast-track");
   await ui.screenshot({ path: "test-results/modules/fast-track-mobile.png" });
   await ui
-    .getByRole("link", { name: "Gửi yêu cầu Fast-track", exact: true })
+    .getByRole("link", { name: "Nhận báo giá", exact: true })
     .click();
   await expect(ui).toHaveURL(/#yeu-cau-fast-track$/);
   const fastTrackForm = ui.locator("#yeu-cau-fast-track form");

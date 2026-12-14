@@ -24,14 +24,17 @@ export function Status({ value }: { value: unknown }) {
           ? "green"
           : value === "cancelled"
             ? "red"
-            : "amber"
+            : value === "contacted"
+              ? "neutral"
+              : "amber"
       }
     >
       {{
         confirmed: "Đã xác nhận",
         completed: "Hoàn tất",
         cancelled: "Đã hủy",
-        pending: "Chờ xác nhận",
+        contacted: "Đã liên hệ",
+        pending: "Yêu cầu mới",
       }[String(value)] || String(value)}
     </Badge>
   );

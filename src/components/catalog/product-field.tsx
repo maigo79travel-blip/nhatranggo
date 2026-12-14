@@ -2,7 +2,7 @@
 import { createElement, type ReactNode } from "react";
 import { formatMoney } from "@/lib/i18n/format";
 import { isPublicImageUrl } from "@/lib/content-attributes";
-import { useProduct, useContentAttributes, useSiteData } from "@/components/content";
+import { useProduct, useContentAttributes, useSiteData, useT } from "@/components/content";
 
 export function ProductField({
   id,
@@ -18,6 +18,7 @@ export function ProductField({
   [key: string]: unknown;
 }) {
   const { locale } = useSiteData();
+  const t = useT();
   const p = useProduct(id);
   const attributes = useContentAttributes(contentKey);
   props = { ...props, ...attributes };
@@ -41,8 +42,8 @@ export function ProductField({
     { ...props, ...(field === "price" ? { "data-sale-price": true } : {}) },
     field === "price" ? (
       <>
-        {formatMoney(p.price, locale)}
-        {props.children as ReactNode}
+        {p.price == null ? t.common.requestQuote : formatMoney(p.price, locale)}
+        {p.price != null && (props.children as ReactNode)}
       </>
     ) : (
       p.title

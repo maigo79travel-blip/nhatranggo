@@ -1,0 +1,143 @@
+[
+  {
+    "ids": ["tours-1", "home-13"],
+    "summary": "Lịch trình dự kiến để tham khảo. Khám phá các điểm trong vịnh Nha Trang, kết hợp Hòn Mun, Làng Chài và Hòn Tằm. Hoạt động trên biển và tắm bùn cần được xác nhận theo gói đã chọn.",
+    "duration": "Khoảng 1 ngày",
+    "meeting": "Điểm đón hoặc điểm tập trung tại Nha Trang sẽ được đơn vị tổ chức xác nhận theo ngày đi và khu vực lưu trú.",
+    "itinerary": [
+      "07:45 – Đón khách và tập trung\nGặp hướng dẫn viên tại điểm đón đã thống nhất. Kiểm tra danh sách, tư trang và nghe giới thiệu các chặng trong ngày.",
+      "08:30 – Ra bến và di chuyển trên vịnh\nLàm thủ tục lên phương tiện đã xác nhận. Nghe hướng dẫn sử dụng trang bị và quy định khi di chuyển trên biển.",
+      "09:15 – Trải nghiệm khu vực Hòn Mun\nTham quan, ngắm cảnh và tham gia hoạt động biển theo điều kiện thực tế. Chỉ xuống nước hoặc lặn khi nhân viên phụ trách cho phép và có hướng dẫn phù hợp.",
+      "11:00 – Ghé khu vực Làng Chài\nTìm hiểu sinh hoạt trên bè và nghỉ ngơi. Các món hải sản gọi thêm cần hỏi giá và xác nhận riêng trước khi dùng.",
+      "12:00 – Nghỉ trưa\nDùng bữa theo phương án đã thống nhất với đơn vị tổ chức. Thực đơn, đồ uống và chế độ ăn riêng cần được xác nhận trước ngày đi.",
+      "13:15 – Tham quan Hòn Tằm\nTự do nghỉ ngơi hoặc trải nghiệm dịch vụ thuộc gói đã chọn. Tắm bùn và các tiện ích bổ sung được sử dụng theo vé hoặc xác nhận đặt dịch vụ.",
+      "15:30 – Trở về bến\nTập trung theo giờ hẹn, kiểm tra đủ thành viên rồi di chuyển về bờ. Kết thúc tại điểm trả khách đã thống nhất."
+    ],
+    "policy": "Thời gian và thứ tự điểm dừng dưới đây là dự kiến, có thể thay đổi theo thời tiết, điều kiện vận hành và thông báo của đơn vị tổ chức. Xác nhận điểm đón, thực đơn, dịch vụ bao gồm, phụ thu và điều kiện đổi/hủy trước khi đặt. Không mặc định mọi hoạt động lặn, tắm bùn hoặc đồ uống đều nằm trong giá hiển thị."
+  },
+  {
+    "ids": ["tours-2", "home-12"],
+    "summary": "Lịch trình dự kiến để tham khảo. Ngắm hoàng hôn trên vịnh, thưởng thức bữa tối và thư giãn trên du thuyền. Tên tàu, thực đơn và các hoạt động giải trí được xác nhận theo chuyến.",
+    "duration": "Khoảng 4–5 giờ, buổi chiều và tối",
+    "meeting": "Điểm đón hoặc điểm tập trung tại Nha Trang sẽ được đơn vị tổ chức xác nhận theo ngày đi và khu vực lưu trú.",
+    "itinerary": [
+      "16:00 – Tập trung và làm thủ tục\nCó mặt tại điểm hẹn để kiểm tra thông tin khách và làm thủ tục. Xác nhận vị trí ngồi, yêu cầu ăn uống và phương án đón/trả nếu có.",
+      "16:30 – Lên du thuyền\nNghe phổ biến khu vực được sử dụng và quy định trên tàu. Ổn định chỗ ngồi trước khi tàu rời bến.",
+      "17:00 – Tham quan vịnh và chụp ảnh\nNgắm cảnh biển từ khu vực được phép trên tàu. Thời điểm nhìn thấy hoàng hôn phụ thuộc thời tiết và lịch vận hành.",
+      "18:00 – Dùng bữa tối\nThưởng thức bữa tối theo thực đơn đã xác nhận. Món tôm hùm, đồ uống có cồn và các phần gọi thêm cần kiểm tra rõ trong xác nhận dịch vụ.",
+      "19:15 – Thư giãn và hoạt động trên tàu\nTự do ngắm cảnh đêm hoặc tham gia chương trình giải trí được bố trí cho chuyến đi. Không mặc định có nhạc sống hoặc dịch vụ chụp ảnh riêng.",
+      "20:30 – Về bến và kết thúc\nKiểm tra đồ dùng cá nhân, thanh toán các khoản phát sinh đã xác nhận và rời tàu theo hướng dẫn. Giờ về có thể điều chỉnh theo chuyến."
+    ],
+    "policy": "Thời gian và thứ tự điểm dừng dưới đây là dự kiến, có thể thay đổi theo thời tiết, điều kiện vận hành và thông báo của đơn vị tổ chức. Xác nhận điểm đón, thực đơn, dịch vụ bao gồm, phụ thu và điều kiện đổi/hủy trước khi đặt. Nhà khai thác, loại tàu, thực đơn BBQ, tôm hùm, rượu và chương trình biểu diễn cần được xác nhận bằng nội dung đặt dịch vụ."
+  },
+  {
+    "ids": ["tours-3"],
+    "summary": "Lịch trình dự kiến để tham khảo. Hành trình trong ngày kết hợp cảnh biển Vĩnh Hy, Hang Rái, vườn nho và điểm tham quan đồng cừu. Các điểm mở cửa và tuyến di chuyển sẽ được xác nhận trước chuyến đi.",
+    "duration": "Khoảng 1 ngày",
+    "meeting": "Điểm đón hoặc điểm tập trung tại Nha Trang sẽ được đơn vị tổ chức xác nhận theo ngày đi và khu vực lưu trú.",
+    "itinerary": [
+      "07:00 – Khởi hành từ Nha Trang\nĐón khách tại điểm hẹn và giới thiệu tuyến tham quan. Chuẩn bị vật dụng cá nhân cho các chặng ngoài trời.",
+      "08:30 – Điểm tham quan đồng cừu\nDừng chân chụp ảnh tại điểm được đơn vị tổ chức bố trí. Hoạt động tiếp xúc động vật thực hiện theo hướng dẫn tại chỗ.",
+      "10:00 – Tham quan Hang Rái\nNgắm cảnh và đi bộ trên lối tham quan được phép. Thời lượng dừng phụ thuộc thời tiết và điều kiện tại điểm đến.",
+      "11:30 – Nghỉ và dùng bữa trưa\nNghỉ tại địa điểm được bố trí trong chương trình. Xác nhận trước thực đơn, địa điểm dùng bữa và các yêu cầu ăn riêng.",
+      "13:00 – Trải nghiệm khu vực Vĩnh Hy\nNgắm cảnh vịnh và chụp ảnh. Tàu tham quan, hoạt động biển hoặc các dịch vụ khác chỉ tham gia khi đã được xác nhận trong gói.",
+      "14:30 – Ghé vườn nho\nTham quan và tìm hiểu cách chăm sóc nho theo điều kiện của vườn. Việc hái, thử hoặc mua sản phẩm phụ thuộc mùa vụ và quy định của điểm đến.",
+      "15:30 – Trở về Nha Trang\nTập trung theo giờ hẹn và di chuyển về. Trả khách tại điểm đã thống nhất; giờ đến thực tế phụ thuộc hành trình."
+    ],
+    "policy": "Thời gian và thứ tự điểm dừng dưới đây là dự kiến, có thể thay đổi theo thời tiết, điều kiện vận hành và thông báo của đơn vị tổ chức. Xác nhận điểm đón, thực đơn, dịch vụ bao gồm, phụ thu và điều kiện đổi/hủy trước khi đặt. "
+  },
+  {
+    "ids": ["tours-4"],
+    "summary": "Lịch trình dự kiến để tham khảo. Trải nghiệm biển với phương án lặn bình khí hoặc đi bộ dưới biển theo dịch vụ đã chọn. Lịch và điểm thực hiện phụ thuộc đơn vị tổ chức cùng điều kiện vận hành.",
+    "duration": "Khoảng nửa ngày đến 1 ngày, tùy gói",
+    "meeting": "Điểm đón hoặc điểm tập trung tại Nha Trang sẽ được đơn vị tổ chức xác nhận theo ngày đi và khu vực lưu trú.",
+    "itinerary": [
+      "07:30 – Đón khách và kiểm tra thông tin\nGặp nhân viên phụ trách, xác nhận hoạt động đã đăng ký và các điều kiện tham gia do đơn vị vận hành yêu cầu.",
+      "08:30 – Di chuyển đến khu vực hoạt động\nLàm thủ tục lên phương tiện và nghe giới thiệu lịch trong ngày. Điểm thực hiện được xác nhận theo điều kiện thực tế.",
+      "09:15 – Hướng dẫn trước khi tham gia\nNhân viên chuyên môn hướng dẫn sử dụng thiết bị, cách liên lạc và quy trình thực hiện. Khách chỉ bắt đầu hoạt động sau khi được nhân viên phụ trách đồng ý.",
+      "10:00 – Trải nghiệm hoạt động đã chọn\nTham gia lặn bình khí hoặc đi bộ dưới biển theo xác nhận đặt dịch vụ. Thời lượng và phương án hỗ trợ thực hiện theo chương trình của đơn vị vận hành.",
+      "11:30 – Nghỉ ngơi và dùng bữa theo gói\nThu hồi thiết bị và nghỉ tại khu vực được bố trí. Bữa ăn, ảnh/video và các hoạt động bổ sung cần kiểm tra trong xác nhận dịch vụ.",
+      "13:00 – Hoạt động tự do hoặc về bến\nThư giãn theo khung giờ cho phép. Đơn vị tổ chức thống nhất thời điểm tập trung và đưa khách về điểm trả đã hẹn."
+    ],
+    "policy": "Thời gian và thứ tự điểm dừng dưới đây là dự kiến, có thể thay đổi theo thời tiết, điều kiện vận hành và thông báo của đơn vị tổ chức. Xác nhận điểm đón, thực đơn, dịch vụ bao gồm, phụ thu và điều kiện đổi/hủy trước khi đặt. Không mặc định gói tour bao gồm đồng thời lặn bình khí và đi bộ dưới biển. Điều kiện tham gia, thiết bị, nhân sự hỗ trợ, thời lượng, bảo hiểm và khả năng đổi hoạt động phải được nhà cung cấp xác nhận."
+  },
+  {
+    "ids": ["tours-5"],
+    "summary": "Lịch trình dự kiến để tham khảo. Khám phá các điểm văn hóa của Nha Trang gồm Tháp Bà Ponagar, Viện Hải dương học, chùa Long Sơn và Nhà thờ Núi. Thứ tự điểm tham quan có thể được sắp xếp lại.",
+    "duration": "Khoảng 1 ngày; có thể điều chỉnh theo nhóm",
+    "meeting": "Điểm đón hoặc điểm tập trung tại Nha Trang sẽ được đơn vị tổ chức xác nhận theo ngày đi và khu vực lưu trú.",
+    "itinerary": [
+      "08:00 – Đón khách tại điểm hẹn\nXác nhận thành viên và lịch tham quan trong ngày. Thống nhất thời gian tập trung tại từng điểm.",
+      "08:30 – Tham quan Tháp Bà Ponagar\nTìm hiểu không gian văn hóa và tham quan các khu vực đang mở đón khách. Tuân thủ hướng dẫn về trang phục và hoạt động tại điểm đến.",
+      "10:00 – Ghé Viện Hải dương học\nTham quan các khu vực trưng bày được phép theo vé và điều kiện vận hành. Dành thời gian tìm hiểu, chụp ảnh theo hướng dẫn.",
+      "11:30 – Nghỉ trưa\nDùng bữa hoặc nghỉ tự do theo gói đã xác nhận. Món ăn địa phương và yêu cầu ăn riêng cần được thống nhất trước chuyến đi.",
+      "13:00 – Tham quan chùa Long Sơn\nTham quan khuôn viên và các khu vực đang mở. Thời lượng đi bộ và điểm dừng có thể điều chỉnh theo nhu cầu của nhóm.",
+      "14:15 – Ghé khu vực Nhà thờ Núi\nTham quan theo giờ và khu vực cho phép của điểm đến. Nếu không tiếp nhận khách, hướng dẫn viên sẽ thống nhất phương án phù hợp với nhóm.",
+      "15:30 – Kết thúc hành trình\nTập trung, kiểm tra đồ dùng và di chuyển về điểm trả khách. Khung giờ có thể thay đổi theo thời gian tham quan thực tế."
+    ],
+    "policy": "Thời gian và thứ tự điểm dừng dưới đây là dự kiến, có thể thay đổi theo thời tiết, điều kiện vận hành và thông báo của đơn vị tổ chức. Xác nhận điểm đón, thực đơn, dịch vụ bao gồm, phụ thu và điều kiện đổi/hủy trước khi đặt. "
+  },
+  {
+    "ids": ["tours-6"],
+    "summary": "Lịch trình dự kiến để tham khảo. Hành trình xuất phát sớm từ Nha Trang để tham quan khu vực Cầu Đất và các điểm tại Đà Lạt. Săn mây là trải nghiệm phụ thuộc thời tiết, không bảo đảm nhìn thấy mây.",
+    "duration": "Khoảng 1 ngày; giờ xuất phát cần xác nhận",
+    "meeting": "Điểm đón hoặc điểm tập trung tại Nha Trang sẽ được đơn vị tổ chức xác nhận theo ngày đi và khu vực lưu trú.",
+    "itinerary": [
+      "01:30 – Tập trung và khởi hành sớm\nĐây là mốc giờ dự kiến để tham khảo. Đơn vị tổ chức cần xác nhận giờ đón và tuyến đường phù hợp trước ngày đi; khách chuẩn bị tư trang cho hành trình dài.",
+      "05:30 – Đến khu vực Cầu Đất\nNghỉ, ngắm cảnh và chụp ảnh tại điểm được bố trí. Việc quan sát mây hoặc bình minh phụ thuộc thời tiết và tình trạng điểm tham quan.",
+      "07:00 – Nghỉ và ăn sáng\nNghỉ tại địa điểm phù hợp trong hành trình. Bữa sáng chỉ nằm trong gói nếu đã được xác nhận.",
+      "09:00 – Tham quan cảnh quan và vườn hoa\nTham quan điểm được thống nhất như khu vực đồi chè hoặc vườn hoa. Cảnh quan và hoạt động tại vườn phụ thuộc mùa vụ và điều kiện mở cửa.",
+      "11:30 – Nghỉ trưa tại Đà Lạt\nDùng bữa theo phương án đã xác nhận và nghỉ ngơi. Không mặc định nhà hàng hoặc thực đơn cụ thể nếu chưa có trong xác nhận dịch vụ.",
+      "13:00 – Thời gian tham quan bổ sung\nChụp ảnh, uống cà phê hoặc nghỉ tự do trong khoảng thời gian thống nhất. Dịch vụ phát sinh cần được báo giá riêng.",
+      "14:30 – Khởi hành về Nha Trang\nTập trung đúng giờ và di chuyển về. Giờ trả khách do đơn vị tổ chức cập nhật theo tình hình hành trình."
+    ],
+    "policy": "Thời gian và thứ tự điểm dừng dưới đây là dự kiến, có thể thay đổi theo thời tiết, điều kiện vận hành và thông báo của đơn vị tổ chức. Xác nhận điểm đón, thực đơn, dịch vụ bao gồm, phụ thu và điều kiện đổi/hủy trước khi đặt. Phương án săn mây, giờ xuất phát rất sớm, tuyến di chuyển và khả năng đổi lịch cần được nhà cung cấp xác nhận. Không cam kết thời tiết hoặc cảnh quan giống ảnh giới thiệu."
+  },
+  {
+    "ids": ["tours-7"],
+    "summary": "Lịch trình dự kiến để tham khảo. Tham quan Điệp Sơn kết hợp nghỉ biển Dốc Lết. Trải nghiệm đường cát phụ thuộc thủy triều, thời tiết và điều kiện khai thác tại thời điểm đi.",
+    "duration": "Khoảng 1 ngày",
+    "meeting": "Điểm đón hoặc điểm tập trung tại Nha Trang sẽ được đơn vị tổ chức xác nhận theo ngày đi và khu vực lưu trú.",
+    "itinerary": [
+      "07:00 – Đón khách và khởi hành\nXác nhận điểm hẹn và phương án di chuyển. Nghe giới thiệu các chặng và thời gian tập trung.",
+      "08:30 – Làm thủ tục ra đảo\nTập trung tại bến và di chuyển bằng phương tiện đã xác nhận. Giờ xuất bến được điều chỉnh theo điều kiện vận hành.",
+      "09:30 – Tham quan Điệp Sơn\nNgắm cảnh, chụp ảnh và tìm hiểu khu vực đảo. Việc đi bộ trên đường cát chỉ thực hiện khi điều kiện phù hợp và được nhân viên phụ trách hướng dẫn.",
+      "11:30 – Nghỉ và dùng bữa\nDùng bữa theo gói đã chọn hoặc phương án đã thống nhất. Các món gọi thêm cần xác nhận giá trước khi sử dụng.",
+      "13:00 – Di chuyển về bờ và ghé Dốc Lết\nTập trung, rời đảo và tiếp tục đến khu vực biển Dốc Lết theo phương án thực tế.",
+      "14:00 – Nghỉ biển Dốc Lết\nTự do nghỉ ngơi hoặc tham gia hoạt động trong phạm vi cho phép. Ghế, tắm nước ngọt và trò chơi biển cần kiểm tra rõ các khoản bao gồm.",
+      "15:30 – Trở về Nha Trang\nKết thúc thời gian nghỉ biển, kiểm tra đồ dùng và di chuyển về điểm trả khách."
+    ],
+    "policy": "Thời gian và thứ tự điểm dừng dưới đây là dự kiến, có thể thay đổi theo thời tiết, điều kiện vận hành và thông báo của đơn vị tổ chức. Xác nhận điểm đón, thực đơn, dịch vụ bao gồm, phụ thu và điều kiện đổi/hủy trước khi đặt. Đường cát không phải lúc nào cũng lộ rõ. Cần xác nhận phương án thay thế nếu thời tiết, thủy triều hoặc lịch vận hành không phù hợp."
+  },
+  {
+    "ids": ["tours-8"],
+    "summary": "Lịch trình dự kiến để tham khảo. Khám phá khu vực đầm Nha Phu, điểm tham quan Hoa Lan và Đảo Khỉ. Hoạt động cụ thể thực hiện theo lịch tiếp nhận khách của từng điểm.",
+    "duration": "Khoảng 1 ngày",
+    "meeting": "Điểm đón hoặc điểm tập trung tại Nha Trang sẽ được đơn vị tổ chức xác nhận theo ngày đi và khu vực lưu trú.",
+    "itinerary": [
+      "08:00 – Đón khách và đến bến\nXác nhận danh sách và làm thủ tục theo hướng dẫn. Thống nhất các giờ tập trung trong ngày.",
+      "09:00 – Di chuyển trên đầm Nha Phu\nLên phương tiện đã xác nhận và ngắm cảnh trên đường đến điểm tham quan. Tuân thủ quy định của đơn vị vận hành.",
+      "09:30 – Tham quan khu vực Hoa Lan\nDạo cảnh, chụp ảnh và khám phá các khu vực đang mở. Chương trình biểu diễn hoặc hoạt động bổ sung thực hiện theo lịch tại điểm đến.",
+      "11:30 – Nghỉ trưa\nDùng bữa và nghỉ theo phương án đã thống nhất. Thực đơn và các dịch vụ tại khu tham quan cần kiểm tra trong xác nhận tour.",
+      "13:00 – Tham quan Đảo Khỉ\nTham quan tại khu vực được phép và nghe hướng dẫn khi ở gần động vật. Các hoạt động giải trí thực hiện theo lịch của điểm tham quan.",
+      "15:00 – Tập trung và về bến\nKiểm tra thành viên, rời điểm tham quan và di chuyển về bờ. Đưa khách về điểm trả đã hẹn."
+    ],
+    "policy": "Thời gian và thứ tự điểm dừng dưới đây là dự kiến, có thể thay đổi theo thời tiết, điều kiện vận hành và thông báo của đơn vị tổ chức. Xác nhận điểm đón, thực đơn, dịch vụ bao gồm, phụ thu và điều kiện đổi/hủy trước khi đặt. Không tự tiếp xúc hoặc cho động vật ăn ngoài hướng dẫn của nhân viên tại điểm tham quan. Giờ biểu diễn và các khu vực mở cửa cần được xác nhận theo ngày đi."
+  },
+  {
+    "ids": ["tours-9"],
+    "summary": "Lịch trình dự kiến để tham khảo. Trải nghiệm nghỉ biển tại khu vực Robinson với các hoạt động giải trí theo gói được xác nhận. Chèo SUP, kayak và tiệc biển phụ thuộc lịch của đơn vị tổ chức.",
+    "duration": "Khoảng 1 ngày",
+    "meeting": "Điểm đón hoặc điểm tập trung tại Nha Trang sẽ được đơn vị tổ chức xác nhận theo ngày đi và khu vực lưu trú.",
+    "itinerary": [
+      "08:00 – Đón khách và di chuyển đến bến\nGặp nhân viên phụ trách, xác nhận chương trình và tập trung đúng giờ. Làm thủ tục lên phương tiện.",
+      "09:00 – Đến khu vực Robinson\nNhận hướng dẫn về khu nghỉ, thời gian ăn uống và khu vực tham gia hoạt động. Sắp xếp đồ dùng cá nhân.",
+      "10:00 – Trải nghiệm SUP hoặc kayak\nTham gia hoạt động đã xác nhận trong phạm vi được hướng dẫn. Trang bị, thời lượng và cách tham gia do nhân viên phụ trách thống nhất tại chỗ.",
+      "11:30 – Nghỉ và dùng bữa trưa\nNghỉ tại khu vực được bố trí, dùng bữa theo thực đơn đã xác nhận. Đồ uống và món gọi thêm được kiểm tra riêng.",
+      "13:00 – Nghỉ biển và vui chơi\nTự do ngắm cảnh, chụp ảnh hoặc tham gia hoạt động được tổ chức cho chuyến đi. Không mặc định mọi trò chơi hoặc dịch vụ đều nằm trong giá tour.",
+      "14:00 – Chương trình giải trí theo gói\nTham gia chương trình âm nhạc hoặc tiệc biển nếu đã được xác nhận. Nội dung, đồ uống và khung giờ thực hiện phụ thuộc đơn vị tổ chức.",
+      "15:30 – Về bến và trả khách\nTập trung theo giờ hẹn, kiểm tra đồ dùng rồi di chuyển về bờ và điểm trả khách."
+    ],
+    "policy": "Thời gian và thứ tự điểm dừng dưới đây là dự kiến, có thể thay đổi theo thời tiết, điều kiện vận hành và thông báo của đơn vị tổ chức. Xác nhận điểm đón, thực đơn, dịch vụ bao gồm, phụ thu và điều kiện đổi/hủy trước khi đặt. Tiệc rượu vang, chương trình nổi trên biển, thiết bị SUP/kayak và hoạt động giải trí cần được xác nhận trong gói đặt; không mặc định miễn phí hoặc luôn có trong mọi chuyến."
+  }
+]

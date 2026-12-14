@@ -77,6 +77,7 @@ export function DepartureForm({
         date: form.get("date"),
         end_date: endDate || undefined,
         active: form.get("active") === "on",
+        supply_verified: form.has("supply_verified"),
         notes: form.get("notes"),
         capacity: capacity === "" ? null : Number(capacity),
         price_override: price === "" ? null : Number(price),
@@ -181,6 +182,14 @@ export function DepartureForm({
           maxLength={20000}
           defaultValue={selected?.notes ?? ""}
         />
+      </label>
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          name="supply_verified"
+          defaultChecked={selected?.supply_verified ?? false}
+        />
+        Nguồn cung đã xác minh
       </label>
       <label className="flex items-center gap-2">
         <input

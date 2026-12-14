@@ -20,8 +20,8 @@ import type { HotelSearchState } from "./hotels-hero";
 
 const PAGE_SIZE = 6;
 
-function discount(price: number, originalPrice?: number | null) {
-  return originalPrice && originalPrice > price
+function discount(price: number | null, originalPrice?: number | null) {
+  return price != null && originalPrice && originalPrice > price
     ? (originalPrice - price) / originalPrice
     : 0;
 }
@@ -73,7 +73,10 @@ export function HotelsListing({
         (hotelCapacities[product.id] ?? Infinity) >= guests &&
         matchesFilters(product, filters, search),
     );
-    if (sort === "price-asc") return filtered.sort((a, b) => a.price - b.price);
+    if (sort === "price-asc")
+      return filtered.sort(
+        (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
+      );
     if (sort === "rating-desc")
       return filtered.sort((a, b) => b.rating - a.rating);
     if (sort === "beach") {

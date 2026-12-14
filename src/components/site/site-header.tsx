@@ -1,5 +1,4 @@
 "use client";
-import { Icon } from "@/components/ui/icon";
 import {
   ContentText,
   ContentLink,
@@ -7,7 +6,9 @@ import {
   useT,
 } from "@/components/content";
 import Link from "next/link";
+import { Icon } from "@/components/ui/icon";
 import type { ReactNode } from "react";
+import { NavigationPending } from "./navigation-pending";
 import { LanguageSelector } from "./language-selector";
 import { MobileNav } from "./mobile-nav";
 import { isLegacyServiceHref } from "@/modules/travel/service-routes";
@@ -38,6 +39,7 @@ function HeaderNavLink({
       }`}
     >
       <span>{children}</span>
+      <NavigationPending />
       <span
         aria-hidden="true"
         className={`mt-1 h-[4px] rounded-full bg-primary transition-all duration-200 ${
@@ -55,7 +57,9 @@ export function SiteHeader() {
   const pathname = usePathname();
   const search = useSearchParams();
   const navigation = navigationItems(content["site.navigation"]?.value).filter(
-    ({ href }) => !isLegacyServiceHref(href),
+    ({ href }) =>
+      !isLegacyServiceHref(href) &&
+      href.split(/[?#]/)[0].replace(/\/$/, "") !== "/tra-cuu",
   );
   const contactLink = navigation.find((item) => item.href === "/lien-he");
   const activeHref = activeNavigationHref(
@@ -108,16 +112,19 @@ export function SiteHeader() {
             ))}
         </nav>
         <div className="flex items-center gap-2.5 shrink-0">
-          <Link
-            href="/tra-cuu"
-            className="hidden h-10 md:inline-flex items-center gap-1 px-3 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-tinted font-label-md text-label-md transition-colors action-link"
-          >
-            <Icon name="search" className="text-[16px]" />
-            <span>{t.nav.lookup}</span>
-          </Link>
           <div className="hidden sm:block">
             <LanguageSelector />
           </div>
+          <Link
+            href="/tra-cuu"
+            aria-label={t.pages.lookupTitle}
+            title={t.pages.lookupTitle}
+            className="hidden min-h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-primary hover:bg-surface-muted sm:inline-flex"
+            aria-current={pathname === "/tra-cuu" ? "page" : undefined}
+          >
+            <Icon name="manage_search" size={20} />
+            <span className="hidden 2xl:inline">{t.nav.lookup}</span>
+          </Link>
           <Link
             href="/lien-he"
             aria-current={activeHref === "/lien-he" ? "page" : undefined}

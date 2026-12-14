@@ -13,10 +13,11 @@ export function FastTrackPricing({
   rates,
   locale,
 }: {
-  rates: FastTrackRates;
+  rates: Partial<FastTrackRates>;
   locale: Locale;
 }) {
   const copy = fastTrackPricingCopy[locale];
+  const groups = fastTrackRateGroups.filter(({codes}) => codes.some(code => rates[code]));
   const money = new Intl.NumberFormat(intlLocaleFor(locale));
 
   return (
@@ -29,14 +30,14 @@ export function FastTrackPricing({
       <div className="fast-track-pricing-heading">
         <h2 id="fast-track-rates-heading">{copy.heading}</h2>
         <nav className="fast-track-rate-links" aria-label={copy.heading}>
-          {fastTrackRateGroups.map(({ key }) => (
+          {groups.map(({ key }) => (
             <a href={`#fast-track-${key}`} key={key}>
               {copy.links[key]}
             </a>
           ))}
         </nav>
       </div>
-      {fastTrackRateGroups.map(({ key, icon, codes }) => (
+      {groups.map(({ key, icon, codes }) => (
         <section
           id={`fast-track-${key}`}
           key={key}
@@ -56,7 +57,9 @@ export function FastTrackPricing({
           <ul role="list">
             {codes.map((code) => {
               const [title, description] = copy.rates[code];
-              const { usd, vnd } = rates[code];
+              const rate = rates[code];
+              if (!rate) return null;
+              const { usd, vnd } = rate;
               const prefix = key === "surcharges" ? "+" : "";
               return (
                 <li key={code} className="fast-track-rate-row" data-rate={code}>

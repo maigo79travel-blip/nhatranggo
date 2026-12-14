@@ -5,16 +5,18 @@ import { HomeLink } from "./home-link";
 
 export function HomeHeading({
   contentKey,
+  title,
   children,
 }: {
-  contentKey: string;
+  contentKey?: string;
+  title?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <div className="home-heading mb-6 flex flex-wrap items-start justify-between gap-x-5 gap-y-3 lg:mb-8">
       <div>
         <h2 className="text-[clamp(1.5rem,3.1vw,2.5rem)] font-extrabold leading-[1.2] tracking-tight text-on-surface">
-          <ContentText contentKey={contentKey} />
+          {title ?? (contentKey && <ContentText contentKey={contentKey} />)}
         </h2>
         <div
           aria-hidden="true"

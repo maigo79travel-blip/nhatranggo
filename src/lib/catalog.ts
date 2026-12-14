@@ -1,4 +1,5 @@
 import "server-only";
+import { homeContentFields } from "@/modules/admin/home-content-fields";
 import { cache } from "react";
 import { db } from "./db";
 import { getPublicLocale } from "./i18n";
@@ -99,7 +100,14 @@ export const getSiteData = cache(
     ]);
     return {
       products,
-      content,
+      content:
+        scope === "home"
+          ? Object.fromEntries(
+              Object.entries(content).filter(([key]) =>
+                Object.hasOwn(homeContentFields, key),
+              ),
+            )
+          : content,
       fares: fares?.rows ?? [],
       destinations,
       transferRoutes: transferRoutes?.rows ?? [],

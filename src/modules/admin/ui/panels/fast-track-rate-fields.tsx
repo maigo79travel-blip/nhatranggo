@@ -15,6 +15,7 @@ export function readFastTrackRateFields(form: FormData) {
       codes.map((code) => [
         code,
         {
+          verified: form.has(`${code}-verified`),
           usd: Number(form.get(`${code}-usd`)),
           vnd: Number(form.get(`${code}-vnd`)),
         },
@@ -41,6 +42,7 @@ export function FastTrackRateFields({ value }: { value: unknown }) {
               return (
                 <div key={code} className="space-y-1">
                   <p className="text-sm font-semibold">{title}</p>
+                  <label><input type="checkbox" name={`${code}-verified`} defaultChecked={rates?.[code].verified === true} /> Đã xác minh dịch vụ và giá với đối tác</label>
                   <div className="grid grid-cols-2 gap-3">
                     {currencies.map((currency) => (
                       <label key={currency} className="ad-field">
