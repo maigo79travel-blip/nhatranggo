@@ -1,5 +1,7 @@
 "use client";
+import { normalizePhoneInput } from "@/modules/support/phone-input";
 import { useRef, useState, type FormEvent } from "react";
+import { bookingFormCopy } from "@/components/catalog/booking-form-copy";
 import { DialogField } from "@/components/catalog/dialog-field";
 import { useT, useSiteData } from "@/components/content";
 import { nextDate, vietnamToday } from "@/modules/travel/search";
@@ -20,6 +22,9 @@ export function InquiryForm({
   const t = useT();
   const { locale } = useSiteData();
   const c = inquiryCopy[locale];
+  const copy = bookingFormCopy[locale];
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const [returnDate, setReturnDate] = useState(d.returnDate || "");
   const kind =
     d.type === "transfer" || d.type === "tour" || d.type === "combo"
       ? d.type
@@ -61,7 +66,7 @@ export function InquiryForm({
             pickupAddress: transfer ? pickup : undefined,
             dropoffAddress: transfer ? dropoff : undefined,
             departureTime: transfer ? draft.departureTime : undefined,
-            returnDate: transfer && roundTrip ? draft.returnDate : undefined,
+            returnDate: transfer && roundTrip ? returnDate : undefined,
             returnTime: transfer && roundTrip ? draft.returnTime : undefined,
             distanceKm: transfer ? distance.km : null,
             vehicleLabel: transfer ? vehicle?.[1].label : undefined,
@@ -105,6 +110,7 @@ export function InquiryForm({
       setReceipt(result.id);
     } catch (err) {
       setError((err as Error).message);
+      requestAnimationFrame(() => errorRef.current?.focus());
     } finally {
       setBusy(false);
     }
@@ -125,23 +131,21 @@ export function InquiryForm({
               ) {
                 setDraft((previous) => ({
                   ...previous,
-                  [target.name]: target.value,
+                  [target.name]:
+                    target.name === "phone"
+                      ? normalizePhoneInput(target.value)
+                      : target.value,
                 }));
               }
             }
           : undefined
       }
       aria-busy={busy}
-      className="public-form public-form-card max-w-3xl mx-auto space-y-5"
+      className="public-form public-form-card max-w-3xl mx-auto space-y-6"
     >
-      <fieldset className="public-form-fields">
-        <legend className="public-fieldset-title">
-          {
-            t.serviceSearch.titles[
-              kind as "hotel" | "transfer" | "tour" | "combo"
-            ]
-          }
-        </legend>
+      <p className="text-xs text-on-surface-variant">{copy.required}</p>
+      <fieldset disabled={busy} className="public-form-fields">
+        <legend className="public-fieldset-title">{copy.trip}</legend>
         {transfer ? (
           <>
             <AddressAutocomplete
@@ -216,7 +220,14 @@ export function InquiryForm({
           type="date"
           name="date"
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => {
+            const next = e.target.value;
+            setDate(next);
+            if (next && returnDate && kind === "hotel" && returnDate <= next)
+              setReturnDate(nextDate(next));
+            else if (next && returnDate && transfer && returnDate < next)
+              setReturnDate(next);
+          }}
           min={vietnamToday()}
           required
         />
@@ -226,7 +237,8 @@ export function InquiryForm({
             type="date"
             name="returnDate"
             min={date ? nextDate(date) : vietnamToday()}
-            defaultValue={d.returnDate}
+            value={returnDate}
+            onChange={(e) => setReturnDate(e.target.value)}
             required
           />
         )}
@@ -241,8 +253,9 @@ export function InquiryForm({
         )}
         {transfer && (
           <label className="public-field sm:col-span-2">
-            <span>
+            <span className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border-default bg-surface-muted px-3 py-2">
               <input
+                className="h-5 w-5 shrink-0 accent-primary"
                 type="checkbox"
                 checked={roundTrip}
                 onChange={(e) => setRoundTrip(e.target.checked)}
@@ -258,7 +271,8 @@ export function InquiryForm({
               type="date"
               name="returnDate"
               min={date || vietnamToday()}
-              defaultValue={d.returnDate}
+              value={returnDate}
+              onChange={(e) => setReturnDate(e.target.value)}
               required
             />
             <DialogField
@@ -296,7 +310,7 @@ export function InquiryForm({
           </>
         )}
       </fieldset>
-      <fieldset className="public-form-fields">
+      <fieldset disabled={busy} className="public-form-fields">
         <legend className="public-fieldset-title">
           {t.support.contactInfoLegend}
         </legend>
@@ -313,12 +327,25 @@ export function InquiryForm({
           name="phone"
           type="tel"
           autoComplete="tel"
+          inputMode="tel"
+          maxLength={30}
+          value={draft.phone || ""}
+          onChange={(event) =>
+            setDraft((previous) => ({
+              ...previous,
+              phone: normalizePhoneInput(event.target.value),
+            }))
+          }
           pattern="(0|\+84)[0-9]{9,10}"
           required
         />
         <label className="public-field sm:col-span-2">
-          {t.booking.notes}
+          {t.booking.notes}{" "}
+          <span className="font-normal text-on-surface-variant">
+            · {copy.optional}
+          </span>
           <textarea
+            aria-label={t.booking.notes}
             name="notes"
             defaultValue={d.notes}
             className="public-control"
@@ -328,16 +355,26 @@ export function InquiryForm({
         </label>
       </fieldset>
       {error && (
-        <p role="alert" className="text-error">
+        <p
+          ref={errorRef}
+          tabIndex={-1}
+          role="alert"
+          className="rounded-xl border border-error/20 bg-error/5 p-3 text-sm text-error"
+        >
           {error}
         </p>
       )}
-      <button
-        disabled={busy || distance.pending}
-        className="public-primary-button w-full sm:w-auto"
-      >
-        {busy ? t.support.submitting : c.submit}
-      </button>
+      <div className="sticky bottom-0 z-10 border-t border-border-subtle bg-surface py-3">
+        <p className="mb-3 text-sm text-on-surface-variant">
+          {t.booking.publicHint}
+        </p>
+        <button
+          disabled={busy || distance.pending}
+          className="public-primary-button w-full"
+        >
+          {busy ? t.support.submitting : c.submit}
+        </button>
+      </div>
       {summary && <ContactBookingActions summary={summary} compact />}
     </form>
   );

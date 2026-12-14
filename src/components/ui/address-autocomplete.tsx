@@ -3,7 +3,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 
-import type { Coordinates, PlaceSuggestion } from "@/modules/travel/road-distance";
+import type {
+  Coordinates,
+  PlaceSuggestion,
+} from "@/modules/travel/road-distance";
 
 export function AddressAutocomplete({
   label,
@@ -76,7 +79,13 @@ export function AddressAutocomplete({
     <div className="relative block text-body-sm">
       <label className="block">
         {label}
+        {required && (
+          <span aria-hidden="true" className="ml-1 text-error">
+            *
+          </span>
+        )}
         <input
+          aria-label={label}
           name={name}
           type="text"
           value={value}
@@ -91,7 +100,7 @@ export function AddressAutocomplete({
           aria-activedescendant={
             open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
           }
-          className="mt-1 block w-full rounded-lg border border-border-default bg-white p-2.5 text-on-surface"
+          className="mt-2 block min-h-12 w-full min-w-0 rounded-xl border border-border-default bg-surface px-3 py-2.5 text-base text-on-surface focus:border-primary"
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onChange={(event) => {
@@ -110,7 +119,9 @@ export function AddressAutocomplete({
             if (event.key === "ArrowDown") {
               event.preventDefault();
               setOpen(true);
-              setActiveIndex((prev) => Math.min(prev + 1, suggestions.length - 1));
+              setActiveIndex((prev) =>
+                Math.min(prev + 1, suggestions.length - 1),
+              );
               return;
             }
             if (event.key === "ArrowUp") {
@@ -119,7 +130,12 @@ export function AddressAutocomplete({
               setActiveIndex((prev) => Math.max(prev - 1, 0));
               return;
             }
-            if (event.key === "Enter" && open && activeIndex >= 0 && suggestions[activeIndex]) {
+            if (
+              event.key === "Enter" &&
+              open &&
+              activeIndex >= 0 &&
+              suggestions[activeIndex]
+            ) {
               event.preventDefault();
               chooseSuggestion(suggestions[activeIndex]);
             }
@@ -145,7 +161,10 @@ export function AddressAutocomplete({
                 idx === activeIndex ? "bg-surface-muted" : ""
               }`}
             >
-              <Icon name="location_on" className="mt-0.5 shrink-0 text-base text-primary" />
+              <Icon
+                name="location_on"
+                className="mt-0.5 shrink-0 text-base text-primary"
+              />
               <span className="min-w-0 flex-1 break-words">{item.label}</span>
             </li>
           ))}

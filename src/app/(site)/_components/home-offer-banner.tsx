@@ -6,7 +6,10 @@ import { getCurrentMessages } from "@/lib/i18n";
 export async function HomeOfferBanner() {
   const t = await getCurrentMessages();
   return (
-    <section className="site-container w-full pb-12 lg:pb-16">
+    <section
+      data-home-offer-banner
+      className="site-container w-full pb-12 lg:pb-16"
+    >
       <div className="relative isolate flex min-h-[226px] items-center overflow-hidden rounded-[28px] bg-primary px-5 py-8 text-white shadow-card sm:px-9 lg:pl-[23%]">
         <img
           src="/images/figma/home/offer-banner.webp"

@@ -8,10 +8,13 @@ import type { ReactNode } from "react";
 import brand from "@/config/brand.json";
 
 const connectedChannels = [
-  { key: "facebook", label: "Facebook", icon: "/icons/contact/facebook.png" },
-  { key: "zalo", label: "Zalo", icon: "/icons/contact/zalo.png" },
-  { key: "whatsapp", label: "WhatsApp", icon: "/icons/contact/whatsapp.png" },
-  { key: "telegram", label: "Telegram", icon: "/icons/contact/telegram.png" },
+  { key: "facebook", label: "Facebook", image: "/icons/contact/facebook.png" },
+  { key: "zalo", label: "Zalo", image: "/icons/contact/zalo.png" },
+  { key: "whatsapp", label: "WhatsApp", image: "/icons/contact/whatsapp.png" },
+  { key: "telegram", label: "Telegram", image: "/icons/contact/telegram.png" },
+  { key: "instagram", label: "Instagram", icon: "social-instagram" },
+  { key: "youtube", label: "YouTube", icon: "social-youtube" },
+  { key: "tiktok", label: "TikTok", icon: "social-tiktok" },
 ] as const;
 
 export function SiteFooter({
@@ -23,14 +26,19 @@ export function SiteFooter({
   const t = useT();
   const contact = contactInfo(content);
   const activeChannels = connectedChannels
-    .map((item) => ({ ...item, url: contact[item.key] || "" }))
-    .filter((item) => /^https:\/\//i.test(item.url));
+    .map((item) => ({
+      ...item,
+      url: contact[item.key] || ("icon" in item ? "/lien-he" : ""),
+    }))
+    .filter((item) => /^https:\/\//i.test(item.url) || item.url === "/lien-he");
 
   const serviceItems = [
     { href: "/khach-san", label: t.footer.services.hotels },
     { href: "/tour-hang-ngay", label: t.footer.services.tours },
     { href: "/xe-dua-don", label: t.footer.services.transfers },
     { href: "/fast-track", label: t.footer.services.fastTrack },
+    { href: "/#combo", label: t.footer.services.combos },
+    { href: "/tour-hang-ngay?type=combo", label: t.footer.services.deals },
   ];
 
   const supportItems = [
@@ -40,14 +48,15 @@ export function SiteFooter({
   ];
 
   const addressValue = content["footer.text-026"]?.value;
-  const hasAddress = typeof addressValue === "string" && addressValue.trim().length > 0;
+  const hasAddress =
+    typeof addressValue === "string" && addressValue.trim().length > 0;
   const internationalHref = contact.international
     ? `tel:${contact.international.replace(/[^+\d]/g, "")}`
     : "";
 
   return (
     <footer
-      className="w-full border-t border-border-subtle/70 bg-background text-on-surface pt-10 pb-24 md:pb-8"
+      className="site-footer w-full border-t border-border-subtle/70 bg-background text-on-surface pt-10 pb-24 md:pb-8"
       id="lien-he"
     >
       <div className="site-container">
@@ -82,17 +91,23 @@ export function SiteFooter({
                   <a
                     key={item.key}
                     href={item.url}
-                    target="_blank"
+                    target={
+                      item.url.startsWith("https:") ? "_blank" : undefined
+                    }
                     rel="noopener noreferrer"
                     aria-label={item.label}
                     title={item.label}
-                    className="grid h-9 w-9 place-items-center rounded-xl border border-border-subtle bg-white p-1.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40"
+                    className="grid h-11 w-11 place-items-center rounded-xl border border-border-subtle bg-white p-1.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40"
                   >
-                    <img
-                      src={item.icon}
-                      alt=""
-                      className="h-5 w-5 object-contain"
-                    />
+                    {"image" in item ? (
+                      <img
+                        src={item.image}
+                        alt=""
+                        className="h-5 w-5 object-contain"
+                      />
+                    ) : (
+                      <Icon name={item.icon} size={22} />
+                    )}
                   </a>
                 ))}
               </div>
@@ -100,13 +115,13 @@ export function SiteFooter({
           </div>
 
           <div className="lg:col-span-2 flex flex-col gap-3">
-            <h4 className="text-sm font-extrabold leading-[20px] text-on-surface">
+            <h2 className="text-sm font-extrabold leading-[20px] text-on-surface">
               {locale === "vi" ? (
                 <ContentText contentKey="footer.text-031" />
               ) : (
                 t.footer.servicesTitle
               )}
-            </h4>
+            </h2>
             <ul className="flex flex-col gap-2.5 text-sm font-medium leading-[20px] text-on-surface-variant">
               {serviceItems.map((item) => (
                 <li key={item.href}>
@@ -122,9 +137,9 @@ export function SiteFooter({
           </div>
 
           <div className="lg:col-span-3 flex flex-col gap-3">
-            <h4 className="text-sm font-extrabold leading-[20px] text-on-surface">
+            <h2 className="text-sm font-extrabold leading-[20px] text-on-surface">
               {t.footer.supportTitle}
-            </h4>
+            </h2>
             <ul className="flex flex-col gap-2.5 text-sm font-medium leading-[20px] text-on-surface-variant">
               {supportItems.map((item) => (
                 <li key={item.href}>
@@ -141,9 +156,9 @@ export function SiteFooter({
           </div>
 
           <div className="lg:col-span-3 flex flex-col gap-3">
-            <h4 className="text-sm font-extrabold leading-[20px] text-on-surface">
+            <h2 className="text-sm font-extrabold leading-[20px] text-on-surface">
               {t.footer.contactTitle}
-            </h4>
+            </h2>
             <div className="flex flex-col gap-3 text-sm font-medium leading-[20px] text-on-surface-variant">
               {(contact.phone || contact.telephone) && (
                 <ContentElement

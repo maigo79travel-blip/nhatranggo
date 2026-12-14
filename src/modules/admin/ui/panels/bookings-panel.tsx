@@ -22,6 +22,13 @@ export function BookingsPanel({
   const [data, setData] = useState<BookingPage>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const selectedFilters = new URLSearchParams(filters);
+  const from = selectedFilters.get("from") ?? "";
+  const to = selectedFilters.get("to") ?? "";
+  const rangeError =
+    from && to && from > to
+      ? "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu."
+      : "";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -29,20 +36,41 @@ export function BookingsPanel({
     params.set("page", String(requestedPage));
     setLoading(true);
     setError("");
-    void api(`bookings?${params}`, "GET", undefined, controller.signal)
-      .then((result: BookingPage) => {
-        if (!controller.signal.aborted) setData(result);
-      })
-      .catch((err: Error) => {
-        if (controller.signal.aborted) return;
-        setData(undefined);
-        setError(err.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [filters, requestedPage, version, reload]);
+    if (rangeError) {
+      setData(undefined);
+      setError(rangeError);
+      setLoading(false);
+      return () => controller.abort();
+    }
+    const timer = setTimeout(() => {
+      void api(`bookings?${params}`, "GET", undefined, controller.signal)
+        .then((result: BookingPage) => {
+          if (!controller.signal.aborted) setData(result);
+        })
+        .catch((err: Error) => {
+          if (controller.signal.aborted) return;
+          setData(undefined);
+          setError(err.message);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [filters, requestedPage, version, reload, rangeError]);
+
+  function updateFilter(key: string, value: string) {
+    setRequestedPage(1);
+    setFilters((previous) => {
+      const next = new URLSearchParams(previous);
+      if (value) next.set(key, value);
+      else next.delete(key);
+      return next.toString();
+    });
+  }
 
   const exportParams = new URLSearchParams(filters);
   exportParams.set("format", "xlsx");
@@ -56,6 +84,10 @@ export function BookingsPanel({
         <div className="ad-heading-actions">
           <a
             className="ad-button"
+            aria-disabled={Boolean(rangeError)}
+            onClick={(event) => {
+              if (rangeError) event.preventDefault();
+            }}
             href={`/api/admin/booking-export?${exportParams}`}
           >
             <Icon name="download" /> Xuất Excel
@@ -82,6 +114,7 @@ export function BookingsPanel({
           }
           setRequestedPage(1);
           setFilters(params.toString());
+          setReload((value) => value + 1);
         }}
         onReset={() => {
           setRequestedPage(1);
@@ -93,6 +126,8 @@ export function BookingsPanel({
           <input
             className="ad-input"
             name="q"
+            value={selectedFilters.get("q") ?? ""}
+            onChange={(event) => updateFilter("q", event.target.value)}
             maxLength={120}
             placeholder="Mã đơn, khách, số điện thoại…"
           />
@@ -102,7 +137,8 @@ export function BookingsPanel({
           <CustomSelect
             name="type"
             ariaLabel="Loại dịch vụ"
-            defaultValue=""
+            value={selectedFilters.get("type") ?? ""}
+            onChange={(value) => updateFilter("type", value)}
             buttonClassName="ad-input cursor-pointer"
             options={[
               { value: "", label: "Tất cả loại" },
@@ -118,7 +154,8 @@ export function BookingsPanel({
           <CustomSelect
             name="status"
             ariaLabel="Trạng thái đặt chỗ"
-            defaultValue=""
+            value={selectedFilters.get("status") ?? ""}
+            onChange={(value) => updateFilter("status", value)}
             buttonClassName="ad-input cursor-pointer"
             options={[
               { value: "", label: "Tất cả trạng thái" },
@@ -132,11 +169,25 @@ export function BookingsPanel({
         </div>
         <label className="ad-field">
           Ngày dùng từ
-          <input className="ad-input" type="date" name="from" />
+          <input
+            className="ad-input"
+            type="date"
+            name="from"
+            value={selectedFilters.get("from") ?? ""}
+            max={to || undefined}
+            onChange={(event) => updateFilter("from", event.target.value)}
+          />
         </label>
         <label className="ad-field">
           Đến ngày
-          <input className="ad-input" type="date" name="to" />
+          <input
+            className="ad-input"
+            type="date"
+            name="to"
+            value={selectedFilters.get("to") ?? ""}
+            min={from || undefined}
+            onChange={(event) => updateFilter("to", event.target.value)}
+          />
         </label>
         <div className="ad-booking-filter-actions">
           <button className="ad-button" type="submit">

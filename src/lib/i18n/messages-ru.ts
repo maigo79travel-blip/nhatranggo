@@ -412,7 +412,7 @@ export const messagesRu: Messages = {
     callHotline: "Позвонить по горячей линии",
     zaloFallbackHint: "Если Zalo не открывается, скопируйте детали поездки или позвоните по горячей линии.",
     unpricedTransferHint: "Для этого маршрута или расписания менеджер уточнит и подтвердит итоговую цену.",
-    refPrice: "Ориентировочная цена:",
+    refPrice: "Стоимость:",
     unitHotel: "номер/ночь",
     unitTransfer: "поездка",
     unitDefault: "чел.",

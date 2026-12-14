@@ -1,9 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DialogField } from "@/components/catalog/dialog-field";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
-import { formatMoney } from "@/lib/i18n/format";
+import { publicUxCopy } from "@/components/site/public-ux-copy";
+import { normalizePhoneInput } from "./phone-input";
+import { formatMoney, formatCalendarDate } from "@/lib/i18n/format";
 import { inquiryCopy } from "./inquiry-copy";
 import { useSiteData, useT } from "@/components/content";
 import { SupportGuide } from "./support-guide";
@@ -13,6 +15,13 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [phone, setPhone] = useState("");
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const resultRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+    else if (data) resultRef.current?.focus();
+  }, [error, data]);
   return (
     <div className="public-form-layout">
       <div className="space-y-6 min-w-0">
@@ -21,6 +30,7 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
           aria-busy={busy}
           onSubmit={async (e) => {
             e.preventDefault();
+            if (busy) return;
             setBusy(true);
             setError("");
             setData(null);
@@ -30,6 +40,11 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
                   string,
                   string
                 >,
+              );
+              params.set("id", (params.get("id") || "").trim());
+              params.set(
+                "phone",
+                normalizePhoneInput(params.get("phone") || ""),
               );
               const result = await fetch("/api/bookings?" + params);
               const body = await result.json();
@@ -48,18 +63,33 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
             </div>
             <h2 className="text-2xl font-bold">{t.support.lookupTitle}</h2>
           </div>
-          <DialogField
-            label={t.support.bookingCode}
-            name="id"
-            defaultValue={initialId}
-            required
-          />
-          <DialogField
-            label={t.support.bookingPhone}
-            name="phone"
-            type="tel"
-            required
-          />
+          <p className="text-sm leading-relaxed text-on-surface-variant">
+            {publicUxCopy[locale].lookupHint}
+          </p>
+          <fieldset disabled={busy} className="space-y-5">
+            <DialogField
+              label={t.support.bookingCode}
+              name="id"
+              defaultValue={initialId}
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={100}
+              required
+            />
+            <DialogField
+              label={t.support.bookingPhone}
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(event) =>
+                setPhone(normalizePhoneInput(event.target.value))
+              }
+              maxLength={30}
+              required
+            />
+          </fieldset>
           <button
             type="submit"
             className="public-primary-button w-full"
@@ -70,13 +100,24 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
           </button>
         </form>
         {error && (
-          <p role="alert" className="public-feedback public-feedback-error">
+          <p
+            ref={errorRef}
+            tabIndex={-1}
+            role="alert"
+            className="public-feedback public-feedback-error"
+          >
             {error}
           </p>
         )}
         {data && (
           <div role="status" className="public-form-card space-y-4">
-            <h2 className="font-bold text-headline-sm">{String(data.title)}</h2>
+            <h2
+              ref={resultRef}
+              tabIndex={-1}
+              className="scroll-mt-28 font-bold text-headline-sm"
+            >
+              {String(data.title)}
+            </h2>
             <span
               className="public-booking-status"
               data-status={String(data.status)}
@@ -91,7 +132,8 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
               }[String(data.status)] || String(data.status)}
             </span>
             <p>
-              {t.booking.useDate}: {String(data.departure_date)}
+              {t.booking.useDate}:{" "}
+              {formatCalendarDate(String(data.departure_date), locale)}
             </p>
             {!!data.departure_time && (
               <p>
@@ -102,7 +144,7 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
             {!!data.return_date && (
               <p>
                 {data.return_time ? t.booking.returnTrip : t.booking.checkOut}:{" "}
-                {String(data.return_date)}
+                {formatCalendarDate(String(data.return_date), locale)}
                 {data.return_time
                   ? ` · ${String(data.return_time).slice(0, 5)}`
                   : ""}

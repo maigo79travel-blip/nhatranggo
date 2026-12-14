@@ -33,6 +33,7 @@ export function ModulePanel({
   const [options, setOptions] = useState<Record<string, Row[]>>({});
   const [query, setQuery] = useState("");
   const [stateFilter, setStateFilter] = useState("all");
+  const [kindFilter, setKindFilter] = useState("all");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -103,6 +104,7 @@ export function ModulePanel({
   const search = normalizeSearch(query);
   const filtered = rows.filter(
     (row) =>
+      (kindFilter === "all" || row.kind === kindFilter) &&
       (stateFilter === "all" ||
         String(row[statusField?.name ?? ""]) === stateFilter) &&
       (!search ||
@@ -155,6 +157,23 @@ export function ModulePanel({
             }}
           />
         </label>
+        {resource === "inquiries" && (
+          <Filter
+            label="Loại dịch vụ"
+            value={kindFilter}
+            onChange={(value) => {
+              setKindFilter(value);
+              setPage(1);
+            }}
+            options={[
+              ["all", "Tất cả loại"],
+              ["transfer", "Xe đưa đón"],
+              ["hotel", "Khách sạn"],
+              ["tour", "Tour du lịch"],
+              ["combo", "Combo"],
+            ]}
+          />
+        )}
         {statusOptions.length > 0 && (
           <Filter
             label="Lọc theo trạng thái"

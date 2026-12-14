@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { normalizePhoneInput } from "./phone-input";
 import { DialogField } from "@/components/catalog/dialog-field";
 import { Icon } from "@/components/ui/icon";
 import { useT } from "@/components/content";
@@ -16,6 +17,10 @@ export function PublicForm({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const isFastTrack = kind === "fast-track";
+  const feedback = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error || message) feedback.current?.focus();
+  }, [error, message]);
   return (
     <div className="public-form-layout">
       <form
@@ -23,12 +28,14 @@ export function PublicForm({
         aria-busy={busy}
         onSubmit={async (e) => {
           e.preventDefault();
+          if (busy) return;
           setBusy(true);
           setMessage("");
           setError("");
           const form = e.currentTarget;
           try {
             const fields = Object.fromEntries(new FormData(form));
+            fields.phone = normalizePhoneInput(String(fields.phone || ""));
             if (fields.arrival_at)
               fields.arrival_at = new Date(
                 String(fields.arrival_at) + "+07:00",
@@ -64,7 +71,7 @@ export function PublicForm({
               : t.support.requestTitle}
           </h2>
         </div>
-        <fieldset className="public-form-fields">
+        <fieldset disabled={busy} className="public-form-fields">
           <legend className="public-fieldset-title">
             {t.support.contactInfoLegend}
           </legend>
@@ -96,7 +103,7 @@ export function PublicForm({
           </div>
         </fieldset>
         {kind === "contact" ? (
-          <fieldset className="public-form-fields">
+          <fieldset disabled={busy} className="public-form-fields">
             <legend className="public-fieldset-title">
               {t.support.supportContentLegend}
             </legend>
@@ -128,7 +135,7 @@ export function PublicForm({
           </fieldset>
         ) : (
           <>
-            <fieldset className="public-form-fields">
+            <fieldset disabled={busy} className="public-form-fields">
               <legend className="public-fieldset-title">
                 {t.support.arrivalLegend}
               </legend>
@@ -170,12 +177,22 @@ export function PublicForm({
           </>
         )}
         {error && (
-          <p role="alert" className="public-feedback public-feedback-error">
+          <p
+            ref={feedback}
+            tabIndex={-1}
+            role="alert"
+            className="public-feedback public-feedback-error"
+          >
             {error}
           </p>
         )}
         {message && (
-          <p role="status" className="public-feedback public-feedback-success">
+          <p
+            ref={feedback}
+            tabIndex={-1}
+            role="status"
+            className="public-feedback public-feedback-success"
+          >
             {message}
           </p>
         )}

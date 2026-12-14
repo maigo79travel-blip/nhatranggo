@@ -6,7 +6,9 @@ import {
   useT,
 } from "@/components/content";
 import Link from "next/link";
+import { Icon } from "@/components/ui/icon";
 import type { ReactNode } from "react";
+import { NavigationPending } from "./navigation-pending";
 import { LanguageSelector } from "./language-selector";
 import { MobileNav } from "./mobile-nav";
 import { isLegacyServiceHref } from "@/modules/travel/service-routes";
@@ -37,10 +39,13 @@ function HeaderNavLink({
       }`}
     >
       <span>{children}</span>
+      <NavigationPending />
       <span
         aria-hidden="true"
         className={`mt-1 h-[4px] rounded-full bg-primary transition-all duration-200 ${
-          active ? "w-12 opacity-100" : "w-0 opacity-0 group-hover:w-6 group-hover:opacity-100"
+          active
+            ? "w-12 opacity-100"
+            : "w-0 opacity-0 group-hover:w-6 group-hover:opacity-100"
         }`}
       />
     </Link>
@@ -52,7 +57,9 @@ export function SiteHeader() {
   const pathname = usePathname();
   const search = useSearchParams();
   const navigation = navigationItems(content["site.navigation"]?.value).filter(
-    ({ href }) => !isLegacyServiceHref(href) && href.split(/[?#]/)[0].replace(/\/$/, "") !== "/tra-cuu",
+    ({ href }) =>
+      !isLegacyServiceHref(href) &&
+      href.split(/[?#]/)[0].replace(/\/$/, "") !== "/tra-cuu",
   );
   const contactLink = navigation.find((item) => item.href === "/lien-he");
   const activeHref = activeNavigationHref(
@@ -108,6 +115,16 @@ export function SiteHeader() {
           <div className="hidden sm:block">
             <LanguageSelector />
           </div>
+          <Link
+            href="/tra-cuu"
+            aria-label={t.pages.lookupTitle}
+            title={t.pages.lookupTitle}
+            className="hidden min-h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-primary hover:bg-surface-muted sm:inline-flex"
+            aria-current={pathname === "/tra-cuu" ? "page" : undefined}
+          >
+            <Icon name="manage_search" size={20} />
+            <span className="hidden 2xl:inline">{t.nav.lookup}</span>
+          </Link>
           <Link
             href="/lien-he"
             aria-current={activeHref === "/lien-he" ? "page" : undefined}

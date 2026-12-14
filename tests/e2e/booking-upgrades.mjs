@@ -43,7 +43,7 @@ try {
   // 1. /xe-dua-don ward zones, night surcharge, autocomplete, unified "Đặt xe" + Zalo/Copy/Hotline
   await page.goto(base + "/xe-dua-don");
   await page.locator("body[data-hydrated=true]").waitFor();
-  await expect(page.locator('header a[href="/tra-cuu"]')).toHaveCount(0);
+  await expect(page.locator('header a[href="/tra-cuu"]')).toHaveCount(1);
 
   await page.locator("#dropoff-select").click();
   await expect(
@@ -181,7 +181,7 @@ try {
   await expect(quoteCard).not.toContainText("123.456");
   assert.equal((await (await page.request.get(base + "/api/products/" + quoteTourId)).json()).basePrice, null);
 
-  await page.locator(`article[data-product-id="${pricedTourId}"]`).getByRole("button").click();
+  await page.locator(`article[data-product-id="${pricedTourId}"]`).getByRole("button", { name: "Đặt tour", exact: true }).click();
   const tourDialog = page.getByRole("dialog", { name: "Đặt tour", exact: true });
   await tourDialog.waitFor({ state: "visible" });
   await tourDialog.getByLabel("Họ và tên", { exact: true }).fill("Khách Đặt Tour QA");
@@ -251,7 +251,7 @@ try {
   await page.getByRole("button", { name: "Mở menu", exact: true }).click();
   await expect(
     page.getByRole("navigation", { name: "Điều hướng trên điện thoại" }).locator('a[href="/tra-cuu"]'),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
 
   // 5. Admin: "contacted" status & /admin/cai-dat/telegram (super_admin vs non-super_admin)
   await page.setViewportSize({ width: 1440, height: 1000 });

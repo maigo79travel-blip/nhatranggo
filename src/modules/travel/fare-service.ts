@@ -16,6 +16,34 @@ type FareRow = {
   returnPrice: number | null;
 };
 
+export async function listHomeTransferRoutes() {
+  const { rows } = await db.query<{
+    code: string;
+    category: TransferRouteCategory;
+    pickup: string;
+    pickup_name: string;
+    dropoff: string;
+    dropoff_name: string;
+    price: number;
+    vehicles: string[];
+  }>(
+    `SELECT DISTINCT ON (r.category)
+       r.code,r.category,pickup.code AS pickup,pickup.name AS pickup_name,
+       dropoff.code AS dropoff,dropoff.name AS dropoff_name,min(f.price)::int AS price,
+       array_agg(DISTINCT f.vehicle) AS vehicles
+     ${publicFareFrom}
+     JOIN transfer_vehicle_types v ON v.code=f.vehicle
+     WHERE ${publicFareWhere} AND v.passenger_capacity>=2
+       AND f.route=pickup.code||'_'||dropoff.code
+     GROUP BY r.code,r.category,pickup.code,pickup.name,dropoff.code,dropoff.name
+     ORDER BY r.category,
+       CASE r.code WHEN 'CXR_NT_CENTER' THEN 0 WHEN 'NT_CENTER_DALAT' THEN 0
+         WHEN 'NT_CENTER_BAI_DAI' THEN 0 ELSE 1 END,
+       min(f.price),r.code`,
+  );
+  return rows;
+}
+
 async function findFare(
   selection: string,
   params: readonly string[],

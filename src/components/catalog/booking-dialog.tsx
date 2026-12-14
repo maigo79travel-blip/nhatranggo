@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { normalizePhoneInput } from "@/modules/support/phone-input";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { BookingDraft } from "@/modules/travel/search";
 import type { TourDeparture } from "@/modules/travel/tour-departure-types";
 import { nextDate, vietnamToday } from "@/modules/travel/search";
@@ -20,6 +21,7 @@ import {
 } from "@/modules/travel/transfer-pricing";
 import { useRouter } from "next/navigation";
 import { requestSearchHref } from "@/modules/travel/service-routes";
+import { bookingFormCopy } from "./booking-form-copy";
 import { DialogField } from "./dialog-field";
 import { inquiryCopy } from "@/modules/support/inquiry-copy";
 
@@ -53,6 +55,12 @@ export function BookingDialogContent({
   const { locale, transferRoutes, fares } = useSiteData();
   const t = useT();
   const router = useRouter();
+  const copy = bookingFormCopy[locale];
+  const [formError, setFormError] = useState("");
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (formError) errorRef.current?.focus();
+  }, [formError]);
   const isPublic = submitBooking === submitPublicBooking;
   const publicSubmitLabel =
     product.type === "transfer"
@@ -265,6 +273,8 @@ export function BookingDialogContent({
     )
       return;
     setBusy(true);
+    setFormError("");
+    onError("");
     try {
       const values = Object.fromEntries(
         [...new FormData(event.currentTarget)].filter(
@@ -328,7 +338,7 @@ export function BookingDialogContent({
       setSubmittedSummary(buildSummary(result.id));
       setSuccess(result.id);
     } catch (e) {
-      onError((e as Error).message);
+      setFormError((e as Error).message);
       if (product.type === "tour")
         setDetailsRevision((previous) => previous + 1);
     } finally {
@@ -338,62 +348,78 @@ export function BookingDialogContent({
 
   return (
     <>
-      <h3 className="text-title-md mb-2">{product.title}</h3>
-      <p className="text-primary font-bold mb-3">
-        {referencePrice == null ? (
-          t.common.requestQuote
-        ) : (
-          <>
-            {t.booking.refPrice} {formatMoney(referencePrice, locale)} /{" "}
-            {roundTrip
-              ? t.booking.unitRoundTrip
-              : product.type === "hotel"
-                ? t.booking.unitHotel
-                : product.type === "transfer"
-                  ? t.booking.unitTransfer
-                  : t.booking.unitDefault}
-          </>
-        )}
-      </p>
-
-      {product.type === "transfer" && (
-        <div
-          className="mb-3 space-y-1.5 rounded-xl border border-border-subtle bg-surface-muted p-3 text-body-sm"
-          aria-live="polite"
-        >
-          {outbound ? (
-            <p className="font-medium text-on-surface">
-              {t.transfers.baseFare}{" "}
-              {formatMoney(
-                outbound.basePrice + (inbound ? inbound.basePrice : 0),
-                locale,
-              )}{" "}
-              · {t.transfers.nightFee}{" "}
-              {formatMoney(
-                outbound.nightSurcharge +
-                  (inbound ? inbound.nightSurcharge : 0),
-                locale,
-              )}
-            </p>
+      <div className="mb-5 rounded-2xl border border-border-subtle bg-surface-muted p-4">
+        <h3 className="text-lg font-bold leading-snug mb-2">{product.title}</h3>
+        <p className="text-primary font-bold mb-3">
+          {referencePrice == null ? (
+            t.common.requestQuote
           ) : (
-            <p className="font-medium text-on-surface">
-              {t.booking.unpricedTransferHint}
-            </p>
+            <>
+              {t.booking.refPrice} {formatMoney(referencePrice, locale)} /{" "}
+              {roundTrip
+                ? t.booking.unitRoundTrip
+                : product.type === "hotel"
+                  ? t.booking.unitHotel
+                  : product.type === "transfer"
+                    ? t.booking.unitTransfer
+                    : t.booking.unitDefault}
+            </>
           )}
-          <p className="text-xs text-on-surface-variant">
-            {transferTerms(route, t.transfers, routeCategory)}
-          </p>
-          <p className="text-xs text-on-surface-variant">
-            <strong>{t.transfers.nightSurchargeTitle}:</strong>{" "}
-            {t.transfers.nightSurchargeRule}
-          </p>
-        </div>
-      )}
-
-      {detailError && (
-        <p role="alert" className="text-error">
-          {detailError}. {t.booking.reopenHint}
         </p>
+
+        {product.type === "transfer" && (
+          <div
+            className="mb-3 space-y-1.5 rounded-xl border border-border-subtle bg-surface-muted p-3 text-body-sm"
+            aria-live="polite"
+          >
+            {outbound ? (
+              <p className="font-medium text-on-surface">
+                {t.transfers.baseFare}{" "}
+                {formatMoney(
+                  outbound.basePrice + (inbound ? inbound.basePrice : 0),
+                  locale,
+                )}{" "}
+                · {t.transfers.nightFee}{" "}
+                {formatMoney(
+                  outbound.nightSurcharge +
+                    (inbound ? inbound.nightSurcharge : 0),
+                  locale,
+                )}
+              </p>
+            ) : (
+              <p className="font-medium text-on-surface">
+                {t.booking.unpricedTransferHint}
+              </p>
+            )}
+            <p className="text-xs text-on-surface-variant">
+              {transferTerms(route, t.transfers, routeCategory)}
+            </p>
+            <p className="text-xs text-on-surface-variant">
+              <strong>{t.transfers.nightSurchargeTitle}:</strong>{" "}
+              {t.transfers.nightSurchargeRule}
+            </p>
+          </div>
+        )}
+      </div>
+      {loading && (
+        <p role="status" className="mb-4 text-sm text-on-surface-variant">
+          {copy.loading}
+        </p>
+      )}
+      {detailError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-error/20 bg-error/5 p-3 text-sm text-error"
+        >
+          <p>{detailError}</p>
+          <button
+            type="button"
+            className="mt-2 min-h-11 underline font-semibold"
+            onClick={() => setDetailsRevision((value) => value + 1)}
+          >
+            {t.common.retry}
+          </button>
+        </div>
       )}
       {success ? (
         <div
@@ -420,266 +446,328 @@ export function BookingDialogContent({
           )}
         </div>
       ) : (
-        <form className="space-y-2.5" onSubmit={handleSubmit}>
-          {initialValues.unpricedTour && (
-            <DialogField
-              name="requestedTour"
-              label={inquiryCopy[locale].destination}
-              value={requestedTour}
-              onChange={(event) => setRequestedTour(event.target.value)}
-              maxLength={300}
-            />
-          )}
-          {product.type === "hotel" && !!rooms.length && (
-            <div className="block">
-              <span className="mb-1 block text-body-sm">
-                {t.booking.roomType}
-              </span>
-              <CustomSelect
-                name="roomId"
-                ariaLabel={t.booking.roomType}
-                required
-                searchable={rooms.length > 5}
-                searchPlaceholder={t.booking.searchRoom}
-                value={roomId}
-                onChange={(id) => {
-                  const selected = rooms.find((item) => item.id === id);
-                  if (selected && selected.price == null) {
-                    router.push(
-                      requestSearchHref("hotel", {
-                        productId: product.id,
-                        q: `${product.title} · ${selected.title}`.slice(0, 300),
-                        date,
-                        returnDate: initialValues.returnDate ?? "",
-                        guests: String(initialValues.guests ?? 2),
-                      }),
-                    );
-                  } else setRoomId(id);
-                }}
-                placeholder={t.booking.selectRoom}
-                buttonClassName="w-full rounded-lg border border-border-default bg-white p-2 text-sm text-on-surface"
-                options={[
-                  { value: "", label: t.booking.selectRoom },
-                  ...rooms.map((room) => ({
-                    value: room.id,
-                    label: `${room.title} · ${room.price == null ? t.common.requestQuote : formatMoney(room.price, locale) + " " + t.booking.perNight} · ${t.booking.maxGuests} ${room.capacity} ${t.hotels.guestUnit}`,
-                  })),
-                ]}
+        <form
+          className="booking-form space-y-6"
+          onSubmit={handleSubmit}
+          aria-busy={busy}
+        >
+          <p className="text-xs text-on-surface-variant">{copy.required}</p>
+          <fieldset
+            disabled={busy}
+            className="min-w-0 space-y-4 border-b border-border-subtle pb-6"
+          >
+            <legend className="mb-4 text-base font-bold">{copy.trip}</legend>
+            {initialValues.unpricedTour && (
+              <DialogField
+                name="requestedTour"
+                label={inquiryCopy[locale].destination}
+                value={requestedTour}
+                onChange={(event) => setRequestedTour(event.target.value)}
+                maxLength={300}
               />
-            </div>
-          )}
-          <DialogField
-            label={t.booking.fullName}
-            name="name"
-            autoComplete="name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-            minLength={2}
-          />
-          <DialogField
-            label={t.booking.phone}
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            required
-            pattern="(0|\+84)[0-9]{9,10}"
-          />
-          {scheduled && !details.departures.length && (
-            <p className="text-error text-body-sm" role="status">
-              {t.errors.tourNoOpenDates}
-            </p>
-          )}
-          <div className="grid grid-cols-2 gap-3">
-            {scheduled ? (
-              <div className="min-w-0 text-body-sm">
-                <span className="mb-1 block">{t.booking.useDate}</span>
+            )}
+            {product.type === "hotel" && !!rooms.length && (
+              <div className="block">
+                <span className="mb-1 block text-body-sm">
+                  {t.booking.roomType}
+                </span>
                 <CustomSelect
-                  ariaLabel={t.booking.useDate}
-                  buttonClassName="min-h-11 rounded-lg border border-border-default bg-white p-2"
-                  name="date"
-                  value={departure?.date ?? ""}
-                  onChange={setDate}
+                  name="roomId"
+                  ariaLabel={t.booking.roomType}
                   required
-                  disabled={!details.departures.length}
-                  placeholder={t.booking.selectDeparture}
-                  options={details.departures.map((item) => ({
-                    value: item.date,
-                    label:
-                      dateFormatter.format(new Date(item.date)) +
-                      (item.remaining_seats !== null
-                        ? ` · ${t.booking.tourSeatsLeft.replace("{count}", String(item.remaining_seats))}`
-                        : ""),
-                  }))}
+                  searchable={rooms.length > 5}
+                  searchPlaceholder={t.booking.searchRoom}
+                  value={roomId}
+                  onChange={(id) => {
+                    const selected = rooms.find((item) => item.id === id);
+                    if (selected && selected.price == null) {
+                      router.push(
+                        requestSearchHref("hotel", {
+                          productId: product.id,
+                          q: `${product.title} · ${selected.title}`.slice(
+                            0,
+                            300,
+                          ),
+                          date,
+                          returnDate: initialValues.returnDate ?? "",
+                          guests: String(initialValues.guests ?? 2),
+                        }),
+                      );
+                    } else setRoomId(id);
+                  }}
+                  placeholder={t.booking.selectRoom}
+                  buttonClassName="w-full min-h-12 rounded-xl border border-border-default bg-surface p-3 text-base text-on-surface"
+                  options={[
+                    { value: "", label: t.booking.selectRoom },
+                    ...rooms.map((room) => ({
+                      value: room.id,
+                      label: `${room.title} · ${room.price == null ? t.common.requestQuote : formatMoney(room.price, locale) + " " + t.booking.perNight} · ${t.booking.maxGuests} ${room.capacity} ${t.hotels.guestUnit}`,
+                    })),
+                  ]}
                 />
               </div>
-            ) : (
-              <DialogField
-                label={
-                  product.type === "hotel"
-                    ? t.booking.checkIn
-                    : t.booking.useDate
-                }
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                name="date"
-                type="date"
-                required
-                min={vietnamToday()}
-              />
             )}
-            {product.type === "hotel" && (
-              <DialogField
-                label={t.booking.checkOut}
-                value={returnDate}
-                onChange={(e) => setReturnDate(e.target.value)}
-                min={date ? nextDate(date) : undefined}
-                name="returnDate"
-                type="date"
-                required
-              />
+            {scheduled && !details.departures.length && (
+              <p className="text-error text-body-sm" role="status">
+                {t.errors.tourNoOpenDates}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              {scheduled ? (
+                <div className="min-w-0 text-body-sm">
+                  <span className="mb-1 block">{t.booking.useDate}</span>
+                  <CustomSelect
+                    ariaLabel={t.booking.useDate}
+                    buttonClassName="min-h-12 rounded-xl border border-border-default bg-surface p-3 text-base"
+                    name="date"
+                    value={departure?.date ?? ""}
+                    onChange={setDate}
+                    required
+                    disabled={!details.departures.length}
+                    placeholder={t.booking.selectDeparture}
+                    options={details.departures.map((item) => ({
+                      value: item.date,
+                      label:
+                        dateFormatter.format(new Date(item.date)) +
+                        (item.remaining_seats !== null
+                          ? ` · ${t.booking.tourSeatsLeft.replace("{count}", String(item.remaining_seats))}`
+                          : ""),
+                    }))}
+                  />
+                </div>
+              ) : (
+                <DialogField
+                  label={
+                    product.type === "hotel"
+                      ? t.booking.checkIn
+                      : t.booking.useDate
+                  }
+                  value={date}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setDate(next);
+                    if (
+                      next &&
+                      returnDate &&
+                      product.type === "hotel" &&
+                      returnDate <= next
+                    )
+                      setReturnDate(nextDate(next));
+                    else if (
+                      next &&
+                      returnDate &&
+                      roundTrip &&
+                      returnDate < next
+                    )
+                      setReturnDate(next);
+                  }}
+                  name="date"
+                  type="date"
+                  required
+                  min={vietnamToday()}
+                />
+              )}
+              {product.type === "hotel" && (
+                <DialogField
+                  label={t.booking.checkOut}
+                  value={returnDate}
+                  onChange={(e) => setReturnDate(e.target.value)}
+                  min={date ? nextDate(date) : undefined}
+                  name="returnDate"
+                  type="date"
+                  required
+                />
+              )}
+              {product.type === "transfer" && (
+                <DialogField
+                  label={t.booking.pickupTime}
+                  name="departureTime"
+                  value={pickupTime}
+                  onChange={(event) => setPickupTime(event.target.value)}
+                  type="time"
+                  required
+                />
+              )}
+              <div className={product.type === "hotel" ? "col-span-2" : ""}>
+                <DialogField
+                  label={t.booking.guests}
+                  name="guests"
+                  type="number"
+                  value={guests}
+                  onChange={(event) => setGuests(event.target.value)}
+                  required
+                  min="1"
+                  max={maxGuests}
+                />
+              </div>
+            </div>
+            {roundTrip && (
+              <div className="grid grid-cols-2 gap-3">
+                <DialogField
+                  label={t.booking.returnDate}
+                  type="date"
+                  name="returnDate"
+                  min={date || vietnamToday()}
+                  value={returnDate}
+                  onChange={(event) => setReturnDate(event.target.value)}
+                  required
+                />
+                <DialogField
+                  label={t.booking.returnTime}
+                  type="time"
+                  name="returnTime"
+                  value={inboundTime}
+                  onChange={(event) => setInboundTime(event.target.value)}
+                  required
+                />
+              </div>
             )}
             {product.type === "transfer" && (
-              <DialogField
-                label={t.booking.pickupTime}
-                name="departureTime"
-                value={pickupTime}
-                onChange={(event) => setPickupTime(event.target.value)}
-                type="time"
-                required
-              />
+              <>
+                <AddressAutocomplete
+                  name="pickupAddress"
+                  label={t.transfers.pickupAddress}
+                  placeholder={t.transfers.pickupAddressPlaceholder}
+                  value={pickupAddress}
+                  onValueChange={(value, point) => {
+                    setPickupAddress(value);
+                    setPickupPoint(point);
+                  }}
+                  maxLength={300}
+                  required
+                />
+                <AddressAutocomplete
+                  name="dropoffAddress"
+                  label={t.transfers.dropoffAddress}
+                  placeholder={t.transfers.dropoffAddressPlaceholder}
+                  value={dropoffAddress}
+                  onValueChange={(value, point) => {
+                    setDropoffAddress(value);
+                    setDropoffPoint(point);
+                  }}
+                  maxLength={300}
+                  required
+                />
+                <p
+                  role="status"
+                  className="text-body-sm text-on-surface-variant"
+                >
+                  {t.transfers.distanceLabel} ·{" "}
+                  {distance.pending
+                    ? "…"
+                    : distance.km == null
+                      ? t.transfers.distanceUnavailable
+                      : `${distance.km.toLocaleString(intlLocaleFor(locale))} km`}
+                </p>
+                <a
+                  className="text-xs underline text-on-surface-variant"
+                  href="https://www.openstreetmap.org/copyright"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  © OpenStreetMap
+                </a>
+                {distance.km != null && (
+                  <input type="hidden" name="distanceKm" value={distance.km} />
+                )}
+                <DialogField
+                  name="bags"
+                  label={t.transfers.bags}
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={bags}
+                  onChange={(event) => setBags(event.target.value)}
+                  required
+                />
+                <DialogField
+                  label={t.booking.flightNumber}
+                  name="flightNumber"
+                  maxLength={30}
+                  pattern="[A-Za-z0-9 \-]*"
+                  value={flightNumber}
+                  onChange={(event) => setFlightNumber(event.target.value)}
+                />
+              </>
             )}
-            <div className={product.type === "hotel" ? "col-span-2" : ""}>
-              <DialogField
-                label={t.booking.guests}
-                name="guests"
-                type="number"
-                value={guests}
-                onChange={(event) => setGuests(event.target.value)}
-                required
-                min="1"
-                max={maxGuests}
-              />
-            </div>
-          </div>
-          {roundTrip && (
-            <div className="grid grid-cols-2 gap-3">
-              <DialogField
-                label={t.booking.returnDate}
-                type="date"
-                name="returnDate"
-                min={date || vietnamToday()}
-                value={returnDate}
-                onChange={(event) => setReturnDate(event.target.value)}
-                required
-              />
-              <DialogField
-                label={t.booking.returnTime}
-                type="time"
-                name="returnTime"
-                value={inboundTime}
-                onChange={(event) => setInboundTime(event.target.value)}
-                required
-              />
-            </div>
-          )}
-          {product.type === "transfer" && (
-            <>
-              <AddressAutocomplete
-                name="pickupAddress"
-                label={t.transfers.pickupAddress}
-                placeholder={t.transfers.pickupAddressPlaceholder}
-                value={pickupAddress}
-                onValueChange={(value, point) => {
-                  setPickupAddress(value);
-                  setPickupPoint(point);
-                }}
-                maxLength={300}
-                required
-              />
-              <AddressAutocomplete
-                name="dropoffAddress"
-                label={t.transfers.dropoffAddress}
-                placeholder={t.transfers.dropoffAddressPlaceholder}
-                value={dropoffAddress}
-                onValueChange={(value, point) => {
-                  setDropoffAddress(value);
-                  setDropoffPoint(point);
-                }}
-                maxLength={300}
-                required
-              />
-              <p role="status" className="text-body-sm text-on-surface-variant">
-                {t.transfers.distanceLabel} ·{" "}
-                {distance.pending
-                  ? "…"
-                  : distance.km == null
-                    ? t.transfers.distanceUnavailable
-                    : `${distance.km.toLocaleString(intlLocaleFor(locale))} km`}
-              </p>
-              <a
-                className="text-xs underline text-on-surface-variant"
-                href="https://www.openstreetmap.org/copyright"
-                target="_blank"
-                rel="noreferrer"
-              >
-                © OpenStreetMap
-              </a>
-              {distance.km != null && (
-                <input type="hidden" name="distanceKm" value={distance.km} />
-              )}
-              <DialogField
-                name="bags"
-                label={t.transfers.bags}
-                type="number"
-                min={0}
-                max={100}
-                value={bags}
-                onChange={(event) => setBags(event.target.value)}
-                required
-              />
-              <DialogField
-                label={t.booking.flightNumber}
-                name="flightNumber"
-                maxLength={30}
-                pattern="[A-Za-z0-9 \-]*"
-                value={flightNumber}
-                onChange={(event) => setFlightNumber(event.target.value)}
-              />
-            </>
-          )}
-          <label className="block text-body-sm">
-            {t.booking.notes}
+          </fieldset>
+          <fieldset
+            disabled={busy}
+            className="grid min-w-0 gap-4 sm:grid-cols-2"
+          >
+            <legend className="mb-4 text-base font-bold">
+              {t.support.contactInfoLegend}
+            </legend>
+            <DialogField
+              label={t.booking.fullName}
+              name="name"
+              autoComplete="name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              minLength={2}
+            />
+            <DialogField
+              label={t.booking.phone}
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              value={phone}
+              onChange={(event) =>
+                setPhone(normalizePhoneInput(event.target.value))
+              }
+              inputMode="tel"
+              maxLength={30}
+              required
+              pattern="(0|\+84)[0-9]{9,10}"
+            />
+          </fieldset>
+          <label className="block text-sm font-medium">
+            {t.booking.notes}{" "}
+            <span className="font-normal text-on-surface-variant">
+              · {copy.optional}
+            </span>
             <textarea
               name="notes"
+              aria-label={t.booking.notes}
               rows={2}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               maxLength={2000}
-              className="block w-full border border-border-default rounded-lg p-2 mt-1"
+              className="mt-2 block w-full min-w-0 rounded-xl border border-border-default bg-surface p-3 text-base font-normal focus:border-primary"
             />
           </label>
           <p className="text-body-sm text-on-surface-variant">
             {isPublic ? t.booking.publicHint : t.booking.adminHint}
           </p>
-          <button
-            disabled={
-              busy ||
-              distance.pending ||
-              loading ||
-              Boolean(detailError) ||
-              (scheduled && !departure)
-            }
-            className="w-full py-3 rounded-xl bg-primary text-white font-bold disabled:opacity-50"
-          >
-            {busy
-              ? t.booking.submitting
-              : isPublic
-                ? publicSubmitLabel
-                : t.booking.submitAdmin}
-          </button>
+          {formError && (
+            <p
+              ref={errorRef}
+              tabIndex={-1}
+              role="alert"
+              className="rounded-xl border border-error/20 bg-error/5 p-3 text-sm text-error"
+            >
+              {formError}
+            </p>
+          )}
+          <div className="sticky bottom-0 z-10 border-t border-border-subtle bg-surface py-3">
+            <button
+              disabled={
+                busy ||
+                distance.pending ||
+                loading ||
+                Boolean(detailError) ||
+                (scheduled && !departure)
+              }
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-base font-bold text-on-primary transition-colors hover:bg-brand-deep disabled:cursor-wait disabled:opacity-50"
+            >
+              {busy
+                ? t.booking.submitting
+                : isPublic
+                  ? publicSubmitLabel
+                  : t.booking.submitAdmin}
+            </button>
+          </div>
           {isPublic &&
             (product.type === "transfer" || product.type === "tour") && (
               <div className="border-t border-border-subtle pt-3">

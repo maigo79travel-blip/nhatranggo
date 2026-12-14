@@ -127,7 +127,9 @@ export async function ServiceSearchResults({
                 )}
           </p>
         </div>
-        {isTourCatalog && products.some(p => p.price != null) && <TourSortSelect type={type} params={params} />}
+        {isTourCatalog && products.some((p) => p.price != null) && (
+          <TourSortSelect type={type} params={params} />
+        )}
       </div>
       {(type === "hotel" || draft.date || draft.guests) && (
         <p className="text-sm text-on-surface-variant leading-relaxed mb-6 flex items-start gap-2">
@@ -148,10 +150,14 @@ export async function ServiceSearchResults({
           aria-label={t.serviceSearch.paginationAria}
         >
           {page > 1 && (
-            <Link href={pageHref(page - 1)}>{t.common.prevPage}</Link>
+            <Link className="public-contact-link" href={pageHref(page - 1)}>
+              {t.common.prevPage}
+            </Link>
           )}
           {rows.length > pageSize && (
-            <Link href={pageHref(page + 1)}>{t.common.nextPage}</Link>
+            <Link className="public-contact-link" href={pageHref(page + 1)}>
+              {t.common.nextPage}
+            </Link>
           )}
         </nav>
       )}

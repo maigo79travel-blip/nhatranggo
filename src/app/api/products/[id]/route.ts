@@ -3,7 +3,10 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { errorResponse } from "@/lib/http";
 import { getCurrentMessages } from "@/lib/i18n";
-import { publicProductPrice, publicProductWhere } from "@/modules/travel/product-visibility";
+import {
+  publicProductPrice,
+  publicProductWhere,
+} from "@/modules/travel/product-visibility";
 import { getTransferFareForProduct } from "@/modules/travel/fare-service";
 import { vietnamToday } from "@/modules/travel/search";
 import { listBookableTourDepartures } from "@/modules/travel/tour-availability";
@@ -37,7 +40,7 @@ export async function GET(
       product.type === "hotel"
         ? (
             await db.query(
-              "SELECT id,title,CASE WHEN price_verified THEN price END AS price,capacity FROM rooms WHERE product_id=$1 AND active AND supply_verified ORDER BY title,id",
+              "SELECT id,title,price,capacity,image,description FROM rooms WHERE product_id=$1 AND active ORDER BY price,id",
               [id],
             )
           ).rows

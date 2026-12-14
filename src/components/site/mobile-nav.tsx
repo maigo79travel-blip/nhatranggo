@@ -29,7 +29,11 @@ export function MobileNav() {
   const { content, locale } = useSiteData();
   const t = useT();
   const search = useSearchParams();
-  const savedItems = navigationItems(content["site.mobile-navigation"]?.value).filter(({href}) => href.split(/[?#]/)[0].replace(/\/$/, "") !== "/tra-cuu");
+  const savedItems = navigationItems(
+    content["site.mobile-navigation"]?.value,
+  ).filter(
+    ({ href }) => href.split(/[?#]/)[0].replace(/\/$/, "") !== "/tra-cuu",
+  );
   const firstLegacyItem = savedItems.findIndex((item) =>
     isLegacyServiceHref(item.href),
   );
@@ -99,6 +103,15 @@ export function MobileNav() {
               {localizedNavLabel(href, label, locale, t.nav)}
             </Link>
           ))}
+          <Link
+            href="/tra-cuu"
+            onClick={() => setOpen(false)}
+            aria-current={pathname === "/tra-cuu" ? "page" : undefined}
+            className="mt-2 flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle p-3 font-semibold text-primary hover:bg-surface-muted"
+          >
+            <Icon name="manage_search" />
+            {t.pages.lookupTitle}
+          </Link>
           <div className="sm:hidden px-3 pt-2">
             <LanguageSelector id="mobile-site-language" />
           </div>

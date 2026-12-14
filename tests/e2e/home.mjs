@@ -8,6 +8,7 @@ const base = process.env.TEST_URL || "http://localhost:3001";
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const tag = "homeqa-" + Date.now(),
   hotelId = tag + "-hotel",
+  cityHotelId = tag + "-city-hotel",
   tourId = tag + "-tour",
   comboId = tag + "-combo",
   hiddenComboId = tag + "-hidden-combo",
@@ -21,6 +22,8 @@ try {
     "INSERT INTO products(id,type,title,price,location,active) VALUES($1,'hotel',$2,500000,'Cam Ranh',true),($3,'tour',$4,200000,'Nha Trang',true)",
     [hotelId, tag + " hotel Resort", tourId, tag + " tour"],
   );
+  await db.query("UPDATE products SET location='Bãi Dài, Cam Ranh',description='Khách sạn sát biển dành cho gia đình có hồ bơi vô cực',original_price=700000 WHERE id=$1",[hotelId]);
+  await db.query("INSERT INTO products(id,type,title,price,location,active,supply_verified,price_verified) VALUES($1,'hotel',$2,600000,'Nha Trang',true,true,true)",[cityHotelId,'City hotel QA '+Date.now()]);
   await db.query(
     "INSERT INTO products(id,type,title,price,location,active,featured) VALUES($1,'combo',$1,700000,'Nha Trang',true,true),($2,'combo',$2,500000,'Nha Trang',false,true)",
     [comboId, hiddenComboId],
@@ -59,6 +62,10 @@ try {
     await page.locator("body[data-hydrated=true]").waitFor();
   }
   await home();
+  await expect(page.locator('[data-home-benefits] > li')).toHaveCount(4);
+  await expect(page.locator('[data-home-service-offer]')).toHaveCount(2);
+  await expect(page.locator('[data-home-offer-banner]')).toBeVisible();
+  await expect(page.locator('#home-hotels [data-hotel-filter]')).toHaveCount(5);
   const search = page.locator("[data-home-search]");
   await expect(search.locator('[data-service-type="hotel"]')).toHaveAttribute(
     "aria-pressed",
@@ -132,7 +139,7 @@ try {
   assert.ok(originalIds.includes(hotelId));
   const otherCount = (await page.locator("main [data-product-id]").count()) - originalIds.length;
   for (const [filter, present] of [
-    ["resort",hotelId], ["all",hotelId],
+    ["cam-ranh",hotelId], ["nha-trang",cityHotelId], ["near-beach",hotelId], ["infinity-pool",hotelId], ["all",hotelId],
   ]) {
     const trigger = hotels.locator(`[data-hotel-filter="${filter}"]`);
     if (filter !== "all") {
@@ -270,7 +277,7 @@ try {
   await page.waitForURL("**/blog/" + tag);
   await expect(page.locator("h1")).toHaveText("Bài kiểm tra Home " + tag);
   await home();
-  await expect(search.getByRole("link",{name:"Resort Bãi Dài Cam Ranh",exact:true})).toHaveCount(0);
+  await expect(search.getByRole("link",{name:"Resort Bãi Dài Cam Ranh",exact:true})).toHaveCount(1);
   // Search selections flow into a real booking and the database snapshot.
   await home();
   await search
@@ -412,7 +419,7 @@ try {
       "aria-pressed",
       "true",
     );
-    await hotels.locator('[data-hotel-filter="resort"]').click();
+    await hotels.locator('[data-hotel-filter="cam-ranh"]').click();
     await expect(hotels.locator(`[data-product-id="${hotelId}"]`)).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     if (width === 1440 || width === 390)
@@ -434,7 +441,7 @@ try {
   await db.query("DELETE FROM rooms WHERE product_id=$1", [hotelId]);
   await db.query("DELETE FROM departures WHERE product_id=$1", [tourId]);
   await db.query("DELETE FROM products WHERE id=ANY($1::text[])", [
-    [hotelId, tourId, comboId, hiddenComboId],
+    [hotelId, cityHotelId, tourId, comboId, hiddenComboId],
   ]);
   await db.query("DELETE FROM customers WHERE phone=$1", [phone]);
   await db.query("DELETE FROM articles WHERE id=ANY($1::uuid[])", [

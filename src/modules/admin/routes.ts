@@ -85,15 +85,19 @@ export const adminPages: Record<string, PageInfo> = {
   },
   "/admin/dat-cho": {
     createTitle: "Tạo đơn đặt chỗ thủ công",
-    label: "Đặt chỗ",
+    label: "Quản lý đơn đặt",
     icon: "confirmation_number",
     resource: "bookings",
-    description: "Xác nhận, phân công và theo dõi các đơn xe, phòng và tour.",
+    description:
+      "Xem đơn đặt xe, khách sạn, tour và combo. Xác nhận đơn, phân công người phụ trách và theo dõi trạng thái.",
     publicHref: "/tra-cuu",
   },
   "/admin/yeu-cau-bao-gia": {
-    label: "Yêu cầu báo giá", icon: "contact_support", resource: "inquiries",
-    description: "Tiếp nhận lịch trình, phân công nhân viên và xác nhận giá với khách.",
+    label: "Yêu cầu báo giá",
+    icon: "contact_support",
+    resource: "inquiries",
+    description:
+      "Tiếp nhận lịch trình, phân công nhân viên và xác nhận giá với khách.",
   },
   "/admin/khach-hang": {
     createTitle: "Thêm khách hàng",

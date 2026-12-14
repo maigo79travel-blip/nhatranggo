@@ -412,7 +412,7 @@ export const messagesEn: Messages = {
     callHotline: "Call hotline",
     zaloFallbackHint: "If Zalo does not open, copy the trip details or call our hotline directly.",
     unpricedTransferHint: "This route or schedule requires staff confirmation for the final price.",
-    refPrice: "Reference price:",
+    refPrice: "Price:",
     unitHotel: "room/night",
     unitTransfer: "trip",
     unitDefault: "person",

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Form from "next/form";
+import { SearchSubmit } from "@/components/site/search-submit";
 import Link from "next/link";
 import { FilterField, FilterSelect } from "@/components/site/filter-field";
 import { Icon } from "@/components/ui/icon";
@@ -76,14 +77,12 @@ export function ServiceFilters({
             })),
           ]}
         />
-        <button
+        <SearchSubmit
           className="public-primary-button catalog-search-submit"
-          type="submit"
-          aria-label={t.serviceFilters.submit}
+          ariaLabel={t.serviceFilters.submit}
         >
-          <Icon name="search" className="text-xl" />
           <span className="hidden sm:inline">{t.serviceFilters.submit}</span>
-        </button>
+        </SearchSubmit>
       </div>
 
       <div className="catalog-refinements">

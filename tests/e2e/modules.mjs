@@ -582,6 +582,21 @@ try {
     `/api/admin/bookings?page=1&q=${booking.id}&status=cancelled`,
   );
   assert.equal(excluded.total, 0);
+  const withoutPage = await call(
+    admin,
+    "GET",
+    `/api/admin/bookings?q=${booking.id}&status=completed&type=hotel`,
+  );
+  assert.equal(withoutPage.total, 1);
+  assert.equal(withoutPage.page, 1);
+  assert.equal(withoutPage.data[0].id, booking.id);
+  await call(
+    admin,
+    "GET",
+    "/api/admin/bookings?from=2099-12-02&to=2099-12-01",
+    undefined,
+    400,
+  );
   const workbook = await admin.get(
     `/api/admin/booking-export?format=xlsx&q=${booking.id}`,
   );
@@ -694,7 +709,7 @@ try {
     await anonymous.get("/khach-san?destination=" + destination.id)
   ).text();
   assert.ok(translated.includes(published.title));
-  assert.ok(!translated.includes("Translated " + tag));
+  assert.ok(translated.includes("Translated " + tag));
   assert.ok(translated.includes('lang="en"'));
   await call(anonymous, "POST", "/api/locale", { locale: "vi" });
   for (const role of ["booking", "editor"]) {
@@ -1340,7 +1355,7 @@ try {
       await locale.get("/khach-san?destination=" + destination.id)
     ).text();
     assert.ok(russianListing.includes(published.title));
-    assert.ok(!russianListing.includes(translatedTitle));
+    assert.ok(russianListing.includes(translatedTitle));
   } finally {
     await locale.dispose();
   }
@@ -1364,7 +1379,9 @@ try {
   );
   await ui.setViewportSize({ width: 1440, height: 1000 });
 
-  await nav.getByRole("link", { name: "Đặt chỗ", exact: true }).click();
+  await nav.getByRole("link", { name: "Quản lý đơn đặt", exact: true }).click();
+  await expect(nav.locator('a[href^="/admin/dat-cho/"]')).toHaveCount(0);
+  await expect(ui.getByLabel("Loại dịch vụ", { exact: true })).toBeVisible();
   await ui.getByRole("link", { name: "Tạo đơn thủ công", exact: true }).click();
   const manual = ui.getByRole("main");
   await manual.getByLabel("Dịch vụ", { exact: true }).click();

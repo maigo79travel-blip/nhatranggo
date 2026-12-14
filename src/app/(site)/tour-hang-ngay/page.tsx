@@ -1,3 +1,5 @@
+import { SiteDataProvider } from "@/components/content";
+import { ToursFaq } from "./_components/tours-faq";
 import { CatalogProvider } from "@/components/catalog/catalog-provider";
 import { PublicPage } from "@/components/site/public-page";
 import { PublicEmptyState } from "@/components/site/public-ui";
@@ -63,7 +65,7 @@ export default async function ToursPage({
             </h2>
             <div className="flex flex-wrap items-center gap-3">
               {featured.length > 0 && <CustomTourButton />}
-              {products.some(p => p.price != null) && <TourSortSelect />}
+              {products.some((p) => p.price != null) && <TourSortSelect />}
             </div>
           </div>
           {featured.length ? (
@@ -87,6 +89,9 @@ export default async function ToursPage({
           </section>
         )}
       </CatalogProvider>
+      <SiteDataProvider data={{ content }}>
+        <ToursFaq stepsTitle={t.tours.stepsTitle} />
+      </SiteDataProvider>
     </PublicPage>
   );
 }

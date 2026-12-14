@@ -170,11 +170,16 @@ async function handle(request: Request, context: Context) {
             )
           ).rows,
         });
-      if (resource === "bookings" && searchParams.has("page"))
+      if (
+        resource === "bookings" &&
+        ["page", "q", "type", "status", "from", "to"].some((key) =>
+          searchParams.has(key),
+        )
+      )
         return Response.json(
           await listAdminBookings(
             readBookingFilters(searchParams),
-            bookingPageSchema.parse(searchParams.get("page")),
+            bookingPageSchema.parse(searchParams.get("page") ?? "1"),
           ),
         );
       if (bookable) {

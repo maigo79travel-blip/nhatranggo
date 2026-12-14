@@ -16,7 +16,9 @@ import { HomeHero } from "./_components/home-hero";
 import { HomeFlashDeals } from "./_components/home-flash-deals";
 import { HomeHotels } from "./_components/home-hotels";
 import { HomeTours } from "./_components/home-tours";
+import { HomeTransfers } from "./_components/home-transfers";
 import { HomeDestinations } from "./_components/home-destinations";
+import { HomeOfferBanner } from "./_components/home-offer-banner";
 import { HomeArticles } from "./_components/home-articles";
 
 export default async function HomePage({
@@ -47,6 +49,7 @@ export default async function HomePage({
           image={heroImage}
           search={{
             initialType,
+            suggestions: navigation.suggestions,
             hotelChoices,
             transferChoices: transferChoices.map(({ label }) => ({ label })),
           }}
@@ -54,8 +57,12 @@ export default async function HomePage({
         <HomeFlashDeals products={data.products} />
         <HomeHotels />
         <HomeTours />
+        <HomeTransfers />
         <HomeDestinations destinations={navigation.destinations} />
         <HomeArticles />
+        {data.products.some((product) => product.type === "combo") && (
+          <HomeOfferBanner />
+        )}
       </SitePageFrame>
     </CatalogScope>
   );

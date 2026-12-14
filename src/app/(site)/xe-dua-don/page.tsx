@@ -9,6 +9,7 @@ import { SitePageFrame } from "@/components/site/site-page-frame";
 import { pageMetadata } from "@/lib/page-metadata";
 import { TransfersHero } from "./_components/transfers-hero";
 import { TransfersFareTable } from "./_components/transfers-fare-table";
+import { TransfersBenefits } from "./_components/transfers-benefits";
 import { TransfersFleet } from "./_components/transfers-fleet";
 import { TransfersProcess } from "./_components/transfers-process";
 
@@ -33,6 +34,7 @@ export default async function TransfersPage({
           <TransfersHero />
           <TransfersFareTable />
           <TransfersFleet />
+          <TransfersBenefits />
           <TransfersProcess />
         </TransfersVehicleSelection>
       </SitePageFrame>

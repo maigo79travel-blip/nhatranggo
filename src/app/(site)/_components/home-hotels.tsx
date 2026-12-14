@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/ui/icon";
 import { useEffect, useState } from "react";
 import { HomeHeading, HomeSectionLink } from "./home-heading";
 import {
@@ -13,8 +14,7 @@ import {
   type HomeHotelFilter,
 } from "@/modules/travel/home-catalog-options";
 import type { Product } from "@/lib/types";
-import { Icon } from "@/components/ui/icon";
-import { PriceStack } from "@/components/price-stack";
+import { PriceStack, ProductDiscount } from "@/components/price-stack";
 import { CatalogCard, ProductField } from "@/components/catalog";
 import { HomeCardRating } from "./home-card-rating";
 export function HomeHotels() {
@@ -66,7 +66,7 @@ export function HomeHotels() {
     >
       <HomeHeading contentKey="home.text-095">
         <div className="flex max-w-full flex-wrap items-center gap-2">
-          {homeHotelFilters.map((value) => (
+          {homeHotelFilters.map((value, index) => (
             <button
               key={value}
               type="button"
@@ -83,7 +83,9 @@ export function HomeHotels() {
                   : "bg-surface-muted text-on-surface hover:bg-surface-tinted"
               }`}
             >
-              {value === "all" ? t.hotels.categoryAll : t.hotels.categoryResort}
+              <ContentText
+                contentKey={"home.text-" + String(96 + index).padStart(3, "0")}
+              />
             </button>
           ))}
           <HomeSectionLink contentKey="home.attributes-007" href="/khach-san">
@@ -124,6 +126,12 @@ export function HomeHotels() {
       <SiteDataProvider data={{ products }}>
         <div className="grid grid-cols-1 gap-x-3 gap-y-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-y-[30px]">
           {products.map((product) => {
+            const amenities = ["field-010", "field-011"]
+              .map((key) => product.content?.[key]?.value)
+              .filter(
+                (val): val is string =>
+                  typeof val === "string" && val.length > 0,
+              );
             const shortLocation =
               product.location.split(",")[0]?.trim() || product.location;
 
@@ -143,6 +151,10 @@ export function HomeHotels() {
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
                   />
+                  <ProductDiscount
+                    productId={product.id}
+                    className="absolute top-4 left-5 rounded-full bg-promo-highlight px-[18px] py-2 text-sm font-extrabold text-on-surface"
+                  />
                 </div>
 
                 <div className="flex flex-1 flex-col justify-between p-5 lg:p-6">
@@ -150,7 +162,11 @@ export function HomeHotels() {
                     <div className="flex items-center justify-between text-body-sm font-body-sm mb-2 gap-2">
                       <HomeCardRating rating={product.rating} variant="hotel" />
                       <span className="inline-flex items-center gap-1 text-on-surface-variant font-label-sm text-label-sm truncate">
-                        <Icon name="pin" size={14} className="shrink-0 text-primary" />
+                        <Icon
+                          name="pin"
+                          size={14}
+                          className="shrink-0 text-primary"
+                        />
                         <span className="truncate">{shortLocation}</span>
                       </span>
                     </div>
@@ -163,7 +179,20 @@ export function HomeHotels() {
                     />
 
                     <div className="mt-3 flex flex-col gap-1.5 lg:min-h-[50px]">
-                      {product.description ? (
+                      {amenities.length > 0 ? (
+                        amenities.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant"
+                          >
+                            <Icon
+                              name={"check"}
+                              className="text-[16px] text-primary shrink-0"
+                            />
+                            <span className="truncate">{item}</span>
+                          </div>
+                        ))
+                      ) : product.description ? (
                         <p className="text-body-sm text-on-surface-variant line-clamp-2">
                           {product.description}
                         </p>

@@ -167,10 +167,10 @@ export function formatTelegramBookingMessage(
           ? ""
           : "/người";
     lines.push(
-      `<b>Giá tham khảo:</b> ${escapeTelegramHtml(formatVnd(payload.referencePrice) + unit + nightText)}`,
+      `<b>Giá:</b> ${escapeTelegramHtml(formatVnd(payload.referencePrice) + unit + nightText)}`,
     );
   } else {
-    lines.push("<b>Giá tham khảo:</b> Cần nhân viên liên hệ báo giá cuối cùng");
+    lines.push("<b>Giá:</b> Cần nhân viên liên hệ báo giá cuối cùng");
   }
 
   if (payload.notes?.trim()) {

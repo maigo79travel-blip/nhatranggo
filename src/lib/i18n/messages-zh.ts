@@ -409,7 +409,7 @@ export const messagesZh: Messages = {
     callHotline: "拨打热线",
     zaloFallbackHint: "若无法打开 Zalo，您可复制行程信息或直接拨打客服热线。",
     unpricedTransferHint: "此路线或日期需由客服核实并确认最终报价。",
-    refPrice: "参考价格：",
+    refPrice: "价格：",
     unitHotel: "间/晚",
     unitTransfer: "趟",
     unitDefault: "人",

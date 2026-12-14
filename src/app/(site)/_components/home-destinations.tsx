@@ -64,6 +64,11 @@ export function HomeDestinations({
                     <ContentText contentKey={item.title} />
                   </h3>
                 </div>
+                <p
+                  className={`mt-1 ${featured && collage ? "text-sm lg:text-lg" : "text-xs sm:text-sm"}`}
+                >
+                  <ContentText contentKey={item.detail} />
+                </p>
               </div>
               {featured && collage && (
                 <span

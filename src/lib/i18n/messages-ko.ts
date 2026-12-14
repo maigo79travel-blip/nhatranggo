@@ -412,7 +412,7 @@ export const messagesKo: Messages = {
     callHotline: "핫라인 전화",
     zaloFallbackHint: "Zalo가 열리지 않을 경우 일정 정보를 복사하거나 핫라인으로 직접 전화해 주세요.",
     unpricedTransferHint: "이 노선 또는 일정은 담당자 확인 후 최종 요금을 안내해 드립니다.",
-    refPrice: "참고 요금:",
+    refPrice: "요금:",
     unitHotel: "객실/1박",
     unitTransfer: "편도",
     unitDefault: "1인",

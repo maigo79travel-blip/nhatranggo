@@ -412,7 +412,7 @@ export const messagesVi: Messages = {
     callHotline: "Gọi hotline",
     zaloFallbackHint: "Nếu không mở được Zalo, bạn có thể sao chép thông tin chuyến hoặc gọi trực tiếp hotline.",
     unpricedTransferHint: "Tuyến hoặc lịch trình này cần nhân viên xác nhận giá cuối cùng trước khi chốt chuyến.",
-    refPrice: "Giá tham khảo:",
+    refPrice: "Giá:",
     unitHotel: "phòng/đêm",
     unitTransfer: "chuyến",
     unitDefault: "người",

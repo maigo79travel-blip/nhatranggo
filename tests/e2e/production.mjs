@@ -138,6 +138,10 @@ try {
       exact: true,
     });
     await expect(floating.locator("[data-contact-channel]")).toHaveCount(6);
+    if (width < 768) {
+      await expect(floating.locator('[data-contact-channel]').first()).not.toBeVisible();
+      await floating.getByRole('button', {name:'Liên hệ',exact:true}).click();
+    }
     for (const channel of [
       "telephone",
       "zalo",
@@ -186,7 +190,7 @@ try {
     await expect(dialog).toContainText(contact.international);
     await page.keyboard.press("Escape");
     await expect(dialog).not.toBeVisible();
-    await expect(kakao).toBeFocused();
+    await expect(width < 768 ? floating.locator('.floating-contact-toggle') : kakao).toBeFocused();
     await page.locator("h1").click();
     if (width === 390 || width === 1920)
       await page.screenshot({

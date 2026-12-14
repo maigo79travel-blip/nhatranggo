@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import type { HomeSuggestion } from "./home-navigation";
+import { SearchSubmit } from "@/components/site/search-submit";
 
 import { Icon, type IconName } from "@/components/ui/icon";
 import Form from "next/form";
@@ -56,12 +59,14 @@ export type HomeSearchProps = {
   hotelChoices: SearchChoice[];
   transferChoices: SearchChoice[];
   initialType: ServiceType;
+  suggestions?: HomeSuggestion[];
 };
 
 export function HomeSearch({
   hotelChoices,
   transferChoices,
   initialType,
+  suggestions = [],
 }: HomeSearchProps) {
   const [type, setType] = useState<ServiceType>(initialType);
   const [date, setDate] = useState("");
@@ -269,18 +274,33 @@ export function HomeSearch({
             />
           )}
 
-          <button
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-on-primary transition-colors hover:bg-primary-hover min-[380px]:col-span-2 xl:col-span-1"
-            type="submit"
-          >
-            <Icon name="search" className="text-[18px]" />
+          <SearchSubmit className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-on-primary transition-colors hover:bg-primary-hover min-[380px]:col-span-2 xl:col-span-1">
             {locale === "vi" ? (
               <ContentText contentKey="home.text-058" />
             ) : (
               t.home.search.submit
             )}
-          </button>
+          </SearchSubmit>
         </Form>
+        {suggestions.length > 0 && (
+          <div
+            data-home-suggestions
+            className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
+          >
+            <span className="text-on-surface-variant">
+              <ContentText contentKey="home.text-059" />
+            </span>
+            {suggestions.map((item) => (
+              <Link
+                key={item.contentKey}
+                href={item.href}
+                className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
+              >
+                <ContentText contentKey={item.title} />
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -12,14 +12,14 @@ import { tourBookedGuests } from "./tour-availability";
 import {
   homeHotelTerms,
   homeProductLimits,
-  type HomeHotelFilter,
+  type HomeHotelQueryFilter,
 } from "./home-catalog-options";
 
 const sortOrders = {
   recommended: "p.position,p.id",
   price: "price NULLS LAST,p.id",
   "price-desc": "price DESC NULLS LAST,p.id",
-  rating: "p.position,p.id",
+  rating: "p.rating DESC NULLS LAST,p.position,p.id",
 } as const;
 
 const accents =
@@ -28,20 +28,22 @@ const ascii = normalizeSearch(accents);
 const pattern = (value: string) =>
   "%" + normalizeSearch(value).replace(/[\\%_]/g, "\\$&") + "%";
 
-const localizedTitle = "CASE WHEN p.type='transfer' THEN COALESCE(t.value->>'title',p.title) ELSE p.title END";
-const localizedLocation = "CASE WHEN p.type='transfer' THEN COALESCE(t.value->>'location',p.location) ELSE p.location END";
+const localizedTitle = "COALESCE(t.value->>'title',p.title)";
+const localizedLocation = "COALESCE(t.value->>'location',p.location)";
 const localizedSearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation})), '${accents}', '${ascii}')`;
-const categorySearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation},p.title,p.location,p.verified_details)), '${accents}', '${ascii}')`;
+const categorySearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation},p.title,p.location,concat_ws(' ',p.description,p.content::text))), '${accents}', '${ascii}')`;
+
+const geographicSearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation},p.title,p.location)),'${accents}','${ascii}')`;
 
 export async function listHomeProducts(locale: Locale) {
   const { rows } = await db.query<Product>(
     `SELECT card.*
      FROM unnest($2::text[], $3::int[]) AS section(type, size)
      CROSS JOIN LATERAL (
-       SELECT ${publicProductFields()},p.featured
+       SELECT ${publicProductFields("p.price")},p.featured
        FROM products p LEFT JOIN translations t
          ON t.entity='product' AND t.entity_key=p.id AND t.locale=$1
-       WHERE p.type=section.type AND p.active AND p.supply_verified
+       WHERE p.type=section.type AND p.active AND (p.type='hotel' OR p.supply_verified)
        ORDER BY p.featured DESC,p.position,p.id LIMIT section.size
      ) AS card
      ORDER BY card.featured DESC,card.position,card.id`,
@@ -58,7 +60,7 @@ export async function findHomeSearchTypes(
   const { rows } = await db.query<{ query: string; types: string[] }>(
     `SELECT suggestion.query, array_agg(DISTINCT p.type) AS types
      FROM unnest($2::text[], $3::text[]) AS suggestion(query, pattern)
-     JOIN products p ON p.active AND p.supply_verified AND p.type IN ('hotel','tour','combo')
+     JOIN products p ON p.active AND (p.type='hotel' OR p.supply_verified) AND p.type IN ('hotel','tour','combo')
      LEFT JOIN translations t
        ON t.entity='product' AND t.entity_key=p.id AND t.locale=$1
      WHERE ${localizedSearch} LIKE suggestion.pattern
@@ -89,7 +91,7 @@ export async function listPublicProducts({
   query?: string;
   sort?: keyof typeof sortOrders;
   featuredFirst?: boolean;
-  homeHotelFilter?: HomeHotelFilter;
+  homeHotelFilter?: HomeHotelQueryFilter;
   destination?: string;
   productId?: string;
   area?: string;
@@ -121,8 +123,14 @@ export async function listPublicProducts({
       `${categorySearch} LIKE ANY(${bind(categoryTerms.map(pattern))}::text[])`,
     );
   if (homeHotelFilter && homeHotelFilter !== "all") {
+    const filterSearch =
+      homeHotelFilter === "cam-ranh" || homeHotelFilter === "nha-trang"
+        ? geographicSearch
+        : categorySearch;
     where.push(
-      `${categorySearch} LIKE ANY(${bind(homeHotelTerms[homeHotelFilter].map(pattern))}::text[])`,
+      homeHotelFilter === "special-deal"
+        ? "p.original_price > p.price"
+        : `${filterSearch} LIKE ANY(${bind(homeHotelTerms[homeHotelFilter].map(pattern))}::text[])`,
     );
   }
   const departureJoin = date
@@ -134,8 +142,8 @@ export async function listPublicProducts({
       OR (d.active AND (d.capacity IS NULL OR d.capacity-${tourBookedGuests}>=${bind(guests ?? 1)})))`);
   if (guests) {
     const capacity = bind(guests);
-    where.push(`(p.type<>'hotel' OR NOT EXISTS (SELECT 1 FROM rooms r WHERE r.product_id=p.id AND r.active AND r.supply_verified)
-      OR EXISTS (SELECT 1 FROM rooms r WHERE r.product_id=p.id AND r.active AND r.supply_verified AND r.capacity>=${capacity}))`);
+    where.push(`(p.type<>'hotel' OR NOT EXISTS (SELECT 1 FROM rooms r WHERE r.product_id=p.id AND r.active)
+      OR EXISTS (SELECT 1 FROM rooms r WHERE r.product_id=p.id AND r.active AND r.capacity>=${capacity}))`);
     where.push(`(p.type<>'transfer' OR EXISTS (SELECT 1 FROM transfer_vehicle_types v
       WHERE v.code=split_part(p.id,'-',3) AND v.passenger_capacity>=${capacity}))`);
   }

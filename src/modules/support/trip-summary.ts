@@ -60,7 +60,8 @@ export function formatTripSummary(
   }
   if (data.returnDate) {
     const returnTimePart = data.returnTime ? ` ${data.returnTime}` : "";
-    const label = data.kind === "hotel" ? t.booking.checkOut : t.booking.returnDate;
+    const label =
+      data.kind === "hotel" ? t.booking.checkOut : t.booking.returnDate;
     lines.push(`${label}: ${data.returnDate}${returnTimePart}`);
   }
   if (data.pickupAddress) {
@@ -70,7 +71,9 @@ export function formatTripSummary(
     lines.push(`${t.transfers.dropoffAddress}: ${data.dropoffAddress}`);
   }
   if (data.distanceKm != null) {
-    lines.push(`${t.transfers.distanceLabel}: ${data.distanceKm.toLocaleString(locale)} km`);
+    lines.push(
+      `${t.transfers.distanceLabel}: ${data.distanceKm.toLocaleString(locale)} km`,
+    );
   }
   if (data.flightNumber) {
     lines.push(`${t.booking.flightNumber}: ${data.flightNumber}`);
@@ -78,7 +81,11 @@ export function formatTripSummary(
   if (data.guests != null && String(data.guests) !== "") {
     lines.push(`${t.booking.guests}: ${data.guests}`);
   }
-  if (data.kind === "transfer" && data.bags != null && String(data.bags) !== "") {
+  if (
+    data.kind === "transfer" &&
+    data.bags != null &&
+    String(data.bags) !== ""
+  ) {
     lines.push(`${t.transfers.bags}: ${data.bags}`);
   }
   if (data.referencePrice != null) {
@@ -87,7 +94,9 @@ export function formatTripSummary(
         ? ` (${t.transfers.nightFee}: ${formatMoney(data.nightSurcharge, locale)})`
         : "";
     const unit = data.kind === "tour" ? ` ${t.tours.perGuest}` : "";
-    lines.push(`${t.booking.refPrice} ${formatMoney(data.referencePrice, locale)}${unit}${nightNote}`);
+    lines.push(
+      `${t.booking.refPrice} ${formatMoney(data.referencePrice, locale)}${unit}${nightNote}`,
+    );
   } else {
     lines.push(`${t.booking.refPrice} ${t.common.requestQuote}`);
   }
@@ -112,18 +121,25 @@ export async function copyText(text: string): Promise<boolean> {
   } catch {
     // Fallback to textarea copy below for restricted webviews.
   }
+  const previous = document.activeElement;
+  const textarea = document.createElement("textarea");
   try {
-    const textarea = document.createElement("textarea");
     textarea.value = text;
     textarea.setAttribute("readonly", "");
     textarea.style.position = "fixed";
     textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
+    textarea.tabIndex = -1;
+    const container = previous?.closest("dialog[open]") ?? document.body;
+    container.appendChild(textarea);
+    textarea.focus({ preventScroll: true });
     textarea.select();
     const ok = document.execCommand("copy");
-    textarea.remove();
     return ok;
   } catch {
     return false;
+  } finally {
+    textarea.remove();
+    if (previous instanceof HTMLElement)
+      previous.focus({ preventScroll: true });
   }
 }
