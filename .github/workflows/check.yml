@@ -43,6 +43,10 @@ jobs:
           done
           curl -fsS http://localhost:3001/api/health
       - run: npm run test:deployment && npm test && npm run test:cms && npm run test:modules && npm run test:home && npm run test:navigation && npm run test:production && npm run test:i18n
+      - name: Verify admin Telegram settings on the disposable CI database
+        run: npm run test:telegram-settings
+        env:
+          TEST_DISPOSABLE_DB: "1"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

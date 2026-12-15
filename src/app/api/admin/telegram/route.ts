@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { AppError } from "@/lib/errors";
 import { errorResponse, readJson } from "@/lib/http";
-import { sameOrigin } from "@/lib/request-security";
+import { rateLimit, sameOrigin } from "@/lib/request-security";
 import { adminUser } from "@/modules/admin/auth";
 import { escapeTelegramHtml } from "@/modules/notifications/telegram-format";
 import {
@@ -12,21 +12,39 @@ import {
 
 const saveSchema = z.object({
   enabled: z.boolean(),
-  botToken: z.string().trim().max(300).regex(/^\d+:[A-Za-z0-9_-]+$/, "Bot Token không đúng định dạng.").optional(),
+  botToken: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(/^\d+:[A-Za-z0-9_-]+$/, "Bot Token không đúng định dạng.")
+    .optional(),
   clearBotToken: z.boolean().optional(),
-  chatId: z.string().trim().max(120).default(""),
+  chatId: z
+    .string()
+    .trim()
+    .max(120)
+    .refine(
+      (v) => !v || /^(?:-?[1-9]\d*|@[A-Za-z][A-Za-z0-9_]{4,31})$/.test(v),
+      "Chat ID phải là ID dạng số hoặc @username của nhóm/kênh.",
+    )
+    .default(""),
   threadId: z
     .string()
     .trim()
     .max(30)
-    .refine((v) => !v || /^\d+$/.test(v), "Thread ID chỉ gồm chữ số")
+    .refine(
+      (v) => !v || (/^[1-9]\d*$/.test(v) && Number.isSafeInteger(Number(v))),
+      "Topic ID phải là số nguyên dương hợp lệ",
+    )
     .default(""),
   notifyTransfers: z.boolean(),
   notifyTours: z.boolean(),
   notifyOther: z.boolean(),
 });
 
-const testSchema = saveSchema.pick({ botToken: true, chatId: true, threadId: true }).partial();
+const testSchema = saveSchema
+  .pick({ botToken: true, chatId: true, threadId: true })
+  .partial();
 
 async function requireSuperAdmin(request: Request) {
   const user = await adminUser();
@@ -70,6 +88,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireSuperAdmin(request);
     const input = testSchema.parse(await readJson(request));
+    await rateLimit(request, "admin-telegram-test", 5, 60, user.id);
     const result = await sendTelegramMessage(
       `🔔 <b>Tin nhắn kiểm tra NhaTrangGo</b>\nNgười gửi thử: ${escapeTelegramHtml(user.username)}\nKết nối Telegram từ Admin đang hoạt động bình thường.`,
       {

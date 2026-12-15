@@ -57,3 +57,13 @@ Merge/push vào production branch `main` kích hoạt Vercel: build ứng dụng
 Runner dùng advisory lock theo phiên để tuần tự hóa migration đồng thời. Mỗi file chạy trong transaction; `schema_migrations` ghi nhận file đã áp dụng nên redeploy không chạy lại. Nếu file thứ hai lỗi, file thứ nhất đã commit vẫn được giữ; sửa lỗi rồi redeploy sẽ tiếp tục phần còn thiếu. Không sửa nội dung migration đã áp dụng, hãy thêm file SQL mới.
 
 Migration tự động chỉ phù hợp với thay đổi tương thích code đang chạy (thêm bảng/cột, backfill có điều kiện). Xóa/đổi tên cột cần triển khai nhiều bước. Giữ backup trước thay đổi dữ liệu lớn; rollback code không tự rollback database. Luồng này không chờ workflow GitHub hoàn tất: bật branch protection yêu cầu CI thành công trước khi merge vào main.
+
+## Cấu hình thông báo Telegram trong Admin
+
+Đăng nhập tài khoản Quản trị viên (`super_admin`), vào **Cài đặt → Thông báo Telegram** (`/admin/cai-dat/telegram`). Nhập Bot Token, Chat ID, Topic ID nếu cần; bật loại đơn muốn nhận (xe, tour, khách sạn/combo), bật thông báo tự động và lưu. Nút gửi thử dùng thông tin đang nhập, không tự lưu.
+
+Token không được trả nguyên vẹn qua API hoặc điền lại vào input. Để trống ô token để giữ nguyên, nhập token mới để thay bot; muốn xóa thì tắt thông báo và chọn xóa token. Xóa Topic ID sẽ gửi vào cuộc trò chuyện chính. Cấu hình lưu ở bảng `notification_settings` có sẵn, không cần migration mới, không cần sửa biến môi trường hoặc redeploy sau mỗi lần thay đổi.
+
+Các biến TELEGRAM_* chỉ hỗ trợ chuyển tiếp cấu hình cũ. Lần lưu đầu sẽ giữ token dự phòng nếu vẫn đang dùng; sau khi admin chủ động xóa và lưu, giá trị môi trường không tự bật token/topic trở lại. Chỉ super_admin được xem hoặc sửa; gửi thử giới hạn 5 lần/phút cho mỗi tài khoản.
+
+Kiểm thử `test:telegram-settings` chỉ chạy với `TEST_DISPOSABLE_DB=1` trên database riêng, dùng token giả và chặn gửi tin thử ở lớp trình duyệt; không dùng database hoặc bot production.
