@@ -83,7 +83,7 @@ export function BookingDialogContent({
   const [inboundTime, setInboundTime] = useState(
     initialValues.returnTime ?? "",
   );
-  const [roomId, setRoomId] = useState("");
+  const [roomId, setRoomId] = useState(initialValues.roomId || "");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [guests, setGuests] = useState(String(initialValues.guests ?? 2));
@@ -250,7 +250,16 @@ export function BookingDialogContent({
       .then(async (result) => {
         const body = await result.json();
         if (!result.ok) throw Error(body.error);
-        if (!controller.signal.aborted) setDetails(body);
+        if (!controller.signal.aborted) {
+          setDetails(body);
+          if (
+            initialValues.roomId &&
+            !body.rooms?.some(
+              (room: { id: string }) => room.id === initialValues.roomId,
+            )
+          )
+            setRoomId("");
+        }
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
@@ -260,7 +269,12 @@ export function BookingDialogContent({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [product.id, initialValues.maxGuests, detailsRevision]);
+  }, [
+    product.id,
+    initialValues.maxGuests,
+    initialValues.roomId,
+    detailsRevision,
+  ]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

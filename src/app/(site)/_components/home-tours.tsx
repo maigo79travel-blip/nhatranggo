@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { DetailCardLink } from "@/components/catalog/detail-card-link";
 import { tourDetailHref } from "@/modules/travel/tour-detail-fields";
 import { HomeHeading, HomeSectionLink } from "./home-heading";
 import { ContentText, useSiteData, useT } from "@/components/content";
@@ -52,14 +52,14 @@ export function HomeTours() {
                       </span>
                     )}
                   </div>
-                  <Link href={tourDetailHref(tour.id)}>
+                  <DetailCardLink href={tourDetailHref(tour.id)}>
                     <ProductField
                       id={tour.id}
                       field="title"
                       tag="h3"
                       className="font-title-md text-lg font-extrabold text-on-surface group-hover:text-primary transition-colors leading-snug line-clamp-2"
                     />
-                  </Link>
+                  </DetailCardLink>
                 </div>
                 <div className="mt-5 flex items-end justify-between price-actions flex-wrap gap-3">
                   <PriceStack productId={tour.id}>
@@ -70,7 +70,10 @@ export function HomeTours() {
                       className="text-[clamp(1.125rem,2.25vw,1.625rem)] font-extrabold leading-tight text-sale-price"
                     />
                   </PriceStack>
-                  <button type="button" className="home-booking-button">
+                  <button
+                    type="button"
+                    className="home-booking-button relative z-20"
+                  >
                     {tour.price == null
                       ? t.common.requestQuote
                       : t.home.bookTour}

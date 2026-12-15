@@ -9,6 +9,7 @@ import {
 } from "@/modules/travel/product-visibility";
 import { getTransferFareForProduct } from "@/modules/travel/fare-service";
 import { vietnamToday } from "@/modules/travel/search";
+import { listPublicHotelRooms } from "@/modules/travel/hotel-detail";
 import { listBookableTourDepartures } from "@/modules/travel/tour-availability";
 
 export async function GET(
@@ -37,14 +38,7 @@ export async function GET(
     ]);
     if (!product) throw new AppError(t.errors.productNotFound, 404);
     const rooms =
-      product.type === "hotel"
-        ? (
-            await db.query(
-              "SELECT id,title,price,capacity,image,description FROM rooms WHERE product_id=$1 AND active ORDER BY price,id",
-              [id],
-            )
-          ).rows
-        : [];
+      product.type === "hotel" ? await listPublicHotelRooms(id) : [];
     const departures =
       product.type === "tour"
         ? await listBookableTourDepartures(id, vietnamToday())

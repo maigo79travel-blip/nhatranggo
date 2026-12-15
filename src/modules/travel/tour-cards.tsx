@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { tourDetailHref } from "./tour-detail-fields";
+import { productDetailHref } from "./product-detail-href";
+import { DetailCardLink } from "@/components/catalog/detail-card-link";
 import { tourDetailCopy } from "./tour-detail-copy";
 import { useCatalog } from "@/components/catalog/catalog-context";
 import { SiteDataProvider, useSiteData, useT } from "@/components/content";
@@ -59,7 +60,7 @@ export function TourCards({
             key={product.id}
             data-service-id={product.id}
             data-product-id={product.id}
-            className="group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border-subtle bg-surface shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-card-hover"
+            className="group relative flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border-subtle bg-surface shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-card-hover"
           >
             <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-surface-brand">
               {isPublicImageUrl(product.image) ? (
@@ -108,12 +109,12 @@ export function TourCards({
                 title={product.title}
               >
                 {product.type === "tour" ? (
-                  <Link
-                    href={tourDetailHref(product.id)}
-                    className="line-clamp-3 rounded-md transition-colors hover:text-primary"
+                  <DetailCardLink
+                    href={productDetailHref(product, draft)!}
+                    className="rounded-md transition-colors hover:text-primary"
                   >
-                    {product.title}
-                  </Link>
+                    <span className="line-clamp-3">{product.title}</span>
+                  </DetailCardLink>
                 ) : (
                   <button
                     type="button"
@@ -143,8 +144,8 @@ export function TourCards({
                   </PriceStack>
                   {product.type === "tour" && (
                     <Link
-                      href={`${tourDetailHref(product.id)}#lich-trinh`}
-                      className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                      href={`${productDetailHref(product, draft)}#lich-trinh`}
+                      className="relative z-20 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
                     >
                       {tourDetailCopy[locale].details}
                       <Icon name="chevron_right" size={18} />
@@ -153,7 +154,7 @@ export function TourCards({
                 </div>
                 <button
                   type="button"
-                  className="public-primary-button w-full rounded-xl px-4"
+                  className="public-primary-button relative z-20 w-full rounded-xl px-4"
                   onClick={() => catalog.open(product, draft)}
                 >
                   {product.price == null

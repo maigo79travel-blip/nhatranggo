@@ -34,7 +34,11 @@ export async function PublicPage({
             <Icon name="chevron_right" />
             {parentBreadcrumb && (
               <>
-                <Link href={parentBreadcrumb.href}>
+                <Link
+                  href={parentBreadcrumb.href}
+                  title={parentBreadcrumb.label}
+                  className="min-w-0 max-w-[50%] !shrink truncate"
+                >
                   {parentBreadcrumb.label}
                 </Link>
                 <Icon name="chevron_right" />

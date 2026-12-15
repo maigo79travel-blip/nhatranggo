@@ -5,13 +5,19 @@ import { useProduct } from "@/components/content";
 
 export function shouldOpenCard(event: MouseEvent) {
   if (event.defaultPrevented) return false;
-  if (typeof window !== "undefined" && window.getSelection()?.toString().trim()) {
+  if (
+    typeof window !== "undefined" &&
+    window.getSelection()?.toString().trim()
+  ) {
     return false;
   }
   const target = event.target as HTMLElement;
   const interactive = target.closest("a,input,select,textarea,label");
   if (interactive) {
-    if (interactive.tagName === "A" && interactive.getAttribute("href") === "#") {
+    if (
+      interactive.tagName === "A" &&
+      interactive.getAttribute("href") === "#"
+    ) {
       event.preventDefault();
       return true;
     }
@@ -41,7 +47,9 @@ export function CatalogCard({
     tag,
     {
       ...props,
-      className: className ? `${className} cursor-pointer` : "cursor-pointer",
+      className: className
+        ? `${className} relative cursor-pointer`
+        : "relative cursor-pointer",
       "data-product-id": productId,
       onClick: (event: MouseEvent) => {
         if (shouldOpenCard(event)) {

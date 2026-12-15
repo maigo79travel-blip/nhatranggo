@@ -1,4 +1,6 @@
 "use client";
+import { DetailCardLink } from "@/components/catalog/detail-card-link";
+import { hotelDetailHref } from "@/modules/travel/product-detail-href";
 import { Icon } from "@/components/ui/icon";
 import { useEffect, useState } from "react";
 import { HomeHeading, HomeSectionLink } from "./home-heading";
@@ -113,7 +115,7 @@ export function HomeHotels() {
       {result?.error && (
         <button
           type="button"
-          className="home-booking-button"
+          className="home-booking-button relative z-20"
           onClick={() => {
             setResults(undefined);
             setRetry((value) => value + 1);
@@ -171,12 +173,14 @@ export function HomeHotels() {
                       </span>
                     </div>
 
-                    <ProductField
-                      id={product.id}
-                      field="title"
-                      tag="h3"
-                      className="font-title-md text-lg font-extrabold text-on-surface line-clamp-1"
-                    />
+                    <DetailCardLink href={hotelDetailHref(product.id)}>
+                      <ProductField
+                        id={product.id}
+                        field="title"
+                        tag="h3"
+                        className="font-title-md text-lg font-extrabold text-on-surface line-clamp-1"
+                      />
+                    </DetailCardLink>
 
                     <div className="mt-3 flex flex-col gap-1.5 lg:min-h-[50px]">
                       {amenities.length > 0 ? (
@@ -213,7 +217,10 @@ export function HomeHotels() {
                         </span>
                       </ProductField>
                     </PriceStack>
-                    <button type="button" className="home-booking-button">
+                    <button
+                      type="button"
+                      className="home-booking-button relative z-20"
+                    >
                       {t.hotels.viewRoomsBook}
                     </button>
                   </div>

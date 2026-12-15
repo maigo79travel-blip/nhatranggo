@@ -12,7 +12,11 @@ import { getTourDetail } from "@/modules/travel/tour-detail";
 import { tourDetailCopy } from "@/modules/travel/tour-detail-copy";
 import { TourBookButton } from "@/modules/travel/tour-book-button";
 
-type Props = { params: Promise<{ id: string }> };
+import { bookingDraft } from "@/modules/travel/search";
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
+};
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const detail = await getTourDetail(
     (await params).id,
@@ -24,7 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: detail.summary.slice(0, 160) || detail.product.title,
   };
 }
-export default async function TourDetailPage({ params }: Props) {
+export default async function TourDetailPage({ params, searchParams }: Props) {
+  const draft = bookingDraft(await searchParams);
   const locale = await getPublicLocale();
   const detail = await getTourDetail((await params).id, locale);
   if (!detail) notFound();
@@ -48,6 +53,7 @@ export default async function TourDetailPage({ params }: Props) {
     "rounded-2xl border border-border-subtle bg-surface p-5 sm:p-7";
   return (
     <PublicPage
+      className="[overflow-wrap:anywhere]"
       title={product.title}
       parentBreadcrumb={{ href: "/tour-hang-ngay", label: t.nav.tours }}
     >
@@ -228,7 +234,7 @@ export default async function TourDetailPage({ params }: Props) {
                 </>
               )}
             </div>
-            <TourBookButton product={product} />
+            <TourBookButton product={product} initialValues={draft} />
             <Link
               href={requestHref}
               className="public-contact-link w-full justify-center"
