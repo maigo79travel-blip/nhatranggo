@@ -81,4 +81,4 @@ Trước khi chạy bản mới, cấu hình `DATABASE_URL`, `APP_URL` và chạ
 
 Hosting Việt Nam, TLS, backup/restore và cPanel không được tự cấu hình bởi repository này. Xuất booking hiện là CSV UTF-8 để mở bằng Excel; chưa có thanh toán online, tồn kho thời gian thực, kho upload ảnh hoặc tự động gửi email/SMS. Những chức năng đó không được coi là module đã triển khai.
 
-Hướng dẫn Vercel + Supabase: [docs/vercel.md](docs/vercel.md). Script database ưu tiên `DIRECT_URL` cho session pooler; runtime dùng `DATABASE_URL` cho transaction pooler.
+Hướng dẫn Vercel + Supabase: [docs/vercel.md](docs/vercel.md). Script database ưu tiên `DIRECT_URL` cho session pooler; runtime dùng `DATABASE_URL` cho transaction pooler. Vercel production tự chạy migration còn thiếu sau build, trước khi hoàn tất deploy; Preview chỉ build. Cần cấu hình `DIRECT_URL` trong môi trường Production.
