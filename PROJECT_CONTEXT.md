@@ -2,8 +2,13 @@
 
 ## Cập nhật triển khai 2026-12-15
 
+- Nhánh hiện tại bổ sung điều hướng card khách sạn/tour bằng native Link phủ toàn card, giữ nút đặt nhanh riêng. Trang `/khach-san/[id]` có giới thiệu, tiện ích/chính sách và loại phòng; `/khach-san/[id]/phong/[roomId]` có chi tiết phòng và đặt đúng roomId. Ngày/số khách được giữ qua URL và form; tour detail dùng lại ngữ cảnh tìm kiếm. Dữ liệu phòng/API dùng chung truy vấn whitelist, phòng ẩn/khác khách sạn trả 404, phòng chưa xác minh giá chỉ hỏi phòng. Không cần migration.
+- Tại lần kiểm tra này, cả local/Supabase chưa có hạng phòng active. Nhập dữ liệu thật tại `/admin/khach-san/loai-phong`; UI hiển thị liên hệ khi chưa có phòng, không tự tạo giá/phòng giả. E2E `test:product-details` dùng DB tạm với các fixture và kiểm tra click ảnh/card, room detail, lưu đúng room/giá/ngày/số khách, XSS, 404 và responsive 320–1440.
+
+- Telegram admin được hoàn thiện tại `/admin/cai-dat/telegram`: hướng dẫn kết nối, lưu/thay/xóa token, Chat ID/Topic ID, nhóm thông báo và gửi thử; chỉ super_admin. Lưu qua notification_settings đã có, không cần migration. Giữ tương thích cấu hình cũ dùng env; sau khi chủ động xóa/tắt trong admin, env không tự kích hoạt lại token/topic. Tests dùng DB tạm và token giả, không gửi Telegram thật.
+
 - Production từng trả Home 500/API sản phẩm 503 sau merge PR #8 vì thiếu 13 migration (080–098). Đã backup schema public và dữ liệu tại `.local/db-backups/pre-auto-migrate-2026-12-15T16-15-25-059Z.dump`, thử toàn bộ migration trong transaction rồi rollback, sau đó migrate thật thành công. Supabase hiện có đủ 38/38 migration; không chạy seed tổng.
-- Đã kiểm tra website production: Home, Tour, Xe đưa đón, API khách sạn đều HTTP 200. Cờ xác minh mới vẫn false cho 11 tour/3 combo đang active; admin cần duyệt trước khi các dịch vụ này được hiển thị theo chính sách xác minh. Không tự bật cờ hoặc ghi đè dữ liệu admin.
+- Sau khi người dùng yêu cầu seed, đã backup và đồng bộ đúng 28 sản phẩm seed từ local lên Supabase (14 hotel, 11 tour, 3 combo), gồm cờ hiển thị/giá và 11 lộ trình tour. Không nhập draft/QA, không sửa đơn/tài khoản/Telegram. Kiểm tra API production đủ 14/11/3; Home và tour detail trả 200. Chạy lại kế hoạch đồng bộ cho 0 thay đổi. Receipt theo bản ghi `.local/db-backups/public-catalog-seed-rows-1797352332273.json`.
 - `vercel.json` dùng `node scripts/vercel-build.mjs`: build thành công rồi migrate production trước khi deploy hoàn tất. Production bắt buộc DIRECT_URL session/direct, Preview/local không migrate. Thiếu cấu hình hoặc lỗi migration chặn deployment mới. Không tự seed/reset admin. Nếu dashboard ghi đè Build Command, đổi về lệnh này hoặc dùng cấu hình repository; bật system environment variables. Xem `docs/vercel.md`.
 - Các ghi chú trạng thái Supabase/local bên dưới là lịch sử cũ, không dùng để kết luận schema production hiện tại.
 

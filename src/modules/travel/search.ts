@@ -1,6 +1,7 @@
 import type { Product } from "@/lib/types";
 
 export type BookingDraft = {
+  roomId?: string;
   date?: string;
   departureTime?: string;
   returnTime?: string;

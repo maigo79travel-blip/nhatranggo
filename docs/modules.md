@@ -44,3 +44,12 @@ Phạm vi đối chiếu: sự hiện diện và luồng sử dụng của modul
 ## Kiểm thử
 
 `npm run test:modules` dùng PostgreSQL và server thực để kiểm tra CRUD, công bố/nháp, tuyến/giá, phòng/lịch tour, booking/lịch sử/xuất danh sách, CRM, Fast-track, liên hệ, bản dịch và phân quyền. Test tạo dữ liệu có mã riêng và xóa dữ liệu đó ở cuối; chỉ chạy trên database phát triển/kiểm thử.
+
+## Chi tiết khách sạn, phòng và tour
+
+- Bấm ảnh hoặc nội dung card khách sạn/tour trên Home, danh sách và kết quả tìm kiếm để mở trang chi tiết. Link là liên kết thật, hỗ trợ bàn phím và mở tab mới; nút đặt nhanh hoạt động riêng.
+- `/khach-san/[id]`: giới thiệu, vị trí, tiện ích/chính sách, giá khách sạn và các loại phòng đang bật từ database.
+- `/khach-san/[id]/phong/[roomId]`: ảnh/mô tả/sức chứa/giá theo phòng, chọn đặt đúng phòng và giữ ngày/số khách. Phòng không thuộc khách sạn hoặc đã ẩn trả 404; thông tin/ảnh thiếu được ghi rõ, không tạo nội dung giả.
+- `/tour-hang-ngay/[id]`: lịch trình và thông tin tour, giữ ngày/số khách đã tìm khi mở form đặt.
+- Admin nhập phòng thật tại **Khách sạn → Loại phòng** (`/admin/khach-san/loai-phong`). Phòng active có thể được xem; chỉ phòng được xác minh nguồn cung và giá mới hiển thị giá đặt trực tiếp. Phòng chưa xác minh giá đi qua yêu cầu tư vấn. Server tiếp tục kiểm tra sản phẩm, phòng, trạng thái và sức chứa khi lưu đơn.
+- Dùng bảng products/rooms/content hiện có; không cần migration. `test:product-details` cần `TEST_DISPOSABLE_DB=1` và database thử riêng, không chạy với Supabase production.

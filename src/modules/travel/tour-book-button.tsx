@@ -1,17 +1,12 @@
-"use client";
-import { useCatalog } from "@/components/catalog/catalog-context";
-import { useT } from "@/components/content";
+import { ProductBookButton } from "./product-book-button";
 import type { Product } from "@/lib/types";
-export function TourBookButton({ product }: { product: Product }) {
-  const catalog = useCatalog();
-  const t = useT();
-  return (
-    <button
-      type="button"
-      className="public-primary-button w-full"
-      onClick={() => catalog.open(product)}
-    >
-      {product.price == null ? t.common.requestQuote : t.home.bookTour}
-    </button>
-  );
+import type { BookingDraft } from "./search";
+export function TourBookButton({
+  product,
+  initialValues,
+}: {
+  product: Product;
+  initialValues?: BookingDraft;
+}) {
+  return <ProductBookButton product={product} initialValues={initialValues} />;
 }

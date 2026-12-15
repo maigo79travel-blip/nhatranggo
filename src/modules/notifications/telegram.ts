@@ -48,11 +48,17 @@ export async function getTelegramConfig(): Promise<ResolvedTelegramConfig> {
   const dbChat = (row?.chat_id || "").trim();
   const dbThread = (row?.thread_id || "").trim();
 
-  const botToken = dbToken || envToken;
-  const chatId = dbChat || envChat;
-  const threadId = dbThread || envThread;
+  // Bootstrap untouched rows and enabled legacy settings that still rely on
+  // an environment token. Explicitly clearing a disabled configuration stays cleared.
+  const legacy = !row?.updated_by || Boolean(row?.enabled && !dbToken);
+  const botToken = dbToken || (legacy ? envToken : "");
+  const chatId = dbChat || (legacy ? envChat : "");
+  const threadId = dbThread || (legacy ? envThread : "");
   const envFallbackActive = Boolean(
-    (!dbToken && envToken) || (!dbChat && envChat),
+    legacy &&
+    ((!dbToken && envToken) ||
+      (!dbChat && envChat) ||
+      (!dbThread && envThread)),
   );
 
   return {
@@ -104,11 +110,11 @@ export async function saveTelegramConfig(input: {
   // another administrator has just rotated it.
   const tokenChange = input.clearBotToken ? "" : input.botToken?.trim() || null;
   const saved = await db.query(
-    `UPDATE notification_settings SET enabled=$1, bot_token=COALESCE($2,bot_token),
+    `UPDATE notification_settings SET enabled=$1, bot_token=COALESCE($2,NULLIF(bot_token,''),CASE WHEN updated_by='' OR enabled THEN $9 ELSE '' END),
        chat_id=$3, thread_id=$4, notify_transfers=$5, notify_tours=$6,
        notify_other=$7, updated_at=now(), updated_by=$8
      WHERE id='telegram' AND (NOT $1 OR (
-       (COALESCE($2,bot_token)<>'' OR $9) AND ($3<>'' OR $10)
+       COALESCE($2,NULLIF(bot_token,''),CASE WHEN updated_by='' OR enabled THEN $9 ELSE '' END)<>'' AND $3<>''
      ))`,
     [
       input.enabled,
@@ -119,8 +125,7 @@ export async function saveTelegramConfig(input: {
       input.notifyTours,
       input.notifyOther,
       input.updatedBy,
-      Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim()),
-      Boolean(process.env.TELEGRAM_CHAT_ID?.trim()),
+      (process.env.TELEGRAM_BOT_TOKEN || "").trim(),
     ],
   );
   if (!saved.rowCount)

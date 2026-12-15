@@ -1,4 +1,6 @@
 "use client";
+import { DetailCardLink } from "@/components/catalog/detail-card-link";
+import { productDetailHref } from "./product-detail-href";
 import { shouldOpenCard } from "@/components/catalog/catalog-card";
 import { useCatalog } from "@/components/catalog/catalog-context";
 import { useSiteData, useT } from "@/components/content";
@@ -24,9 +26,10 @@ export function ServiceCards({
           key={p.id}
           data-service-id={p.id}
           data-product-id={p.id}
-          className="public-service-card cursor-pointer"
+          className="public-service-card relative cursor-pointer"
           onClick={(event) => {
-            if (shouldOpenCard(event)) catalog.open(p, initialValues);
+            if (!productDetailHref(p) && shouldOpenCard(event))
+              catalog.open(p, initialValues);
           }}
         >
           <div className="public-card-image">
@@ -56,8 +59,14 @@ export function ServiceCards({
                 <span>{t.serviceSearch.ratingLabel}</span>
               </p>
             )}
-            <h2 className="text-xl font-bold leading-snug line-clamp-2">
-              {p.title}
+            <h2 className="text-xl font-bold leading-snug">
+              {productDetailHref(p, initialValues) ? (
+                <DetailCardLink href={productDetailHref(p, initialValues)!}>
+                  <span className="line-clamp-2">{p.title}</span>
+                </DetailCardLink>
+              ) : (
+                p.title
+              )}
             </h2>
             <p className="flex gap-1.5 text-sm text-on-surface-variant leading-relaxed">
               <Icon name="location_on" className="text-lg shrink-0 mt-0.5" />
@@ -87,7 +96,11 @@ export function ServiceCards({
                   )}
               </div>
               <button
-                className="public-primary-button w-full mt-4"
+                className="public-primary-button relative z-20 w-full mt-4"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  catalog.open(p, initialValues);
+                }}
                 type="button"
               >
                 {p.type === "hotel"
