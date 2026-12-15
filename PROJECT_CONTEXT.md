@@ -1,5 +1,13 @@
 # Context bàn giao NhaTrangGo
 
+## Cập nhật triển khai 2026-12-15
+
+- Production từng trả Home 500/API sản phẩm 503 sau merge PR #8 vì thiếu 13 migration (080–098). Đã backup schema public và dữ liệu tại `.local/db-backups/pre-auto-migrate-2026-12-15T16-15-25-059Z.dump`, thử toàn bộ migration trong transaction rồi rollback, sau đó migrate thật thành công. Supabase hiện có đủ 38/38 migration; không chạy seed tổng.
+- Đã kiểm tra website production: Home, Tour, Xe đưa đón, API khách sạn đều HTTP 200. Cờ xác minh mới vẫn false cho 11 tour/3 combo đang active; admin cần duyệt trước khi các dịch vụ này được hiển thị theo chính sách xác minh. Không tự bật cờ hoặc ghi đè dữ liệu admin.
+- `vercel.json` dùng `node scripts/vercel-build.mjs`: build thành công rồi migrate production trước khi deploy hoàn tất. Production bắt buộc DIRECT_URL session/direct, Preview/local không migrate. Thiếu cấu hình hoặc lỗi migration chặn deployment mới. Không tự seed/reset admin. Nếu dashboard ghi đè Build Command, đổi về lệnh này hoặc dùng cấu hình repository; bật system environment variables. Xem `docs/vercel.md`.
+- Các ghi chú trạng thái Supabase/local bên dưới là lịch sử cũ, không dùng để kết luận schema production hiện tại.
+
+
 **Cập nhật lúc 21:22 ngày 27/11/2026 (UTC+7).** NhaTrangGo là website gửi yêu cầu đặt xe, phòng, tour, combo và dịch vụ sân bay. Chủ web dùng Admin để quản lý nội dung, giá và vận hành đơn. Tài liệu gốc là [ĐỀ ÁN NÂNG CẤP.docx](<ĐỀ ÁN NÂNG CẤP.docx>). Tình trạng production cần kiểm tra lại khi bắt đầu chat mới.
 
 ## Điểm tiếp tục hiện tại

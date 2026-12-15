@@ -23,7 +23,7 @@
     "test:production": "node --env-file=.env tests/e2e/production.mjs",
     "test:i18n": "node --test tests/unit/i18n.mjs && node --env-file=.env tests/e2e/i18n.mjs",
     "fonts:refresh": "node scripts/maintenance/fonts.mjs",
-    "test:deployment": "node tests/unit/deployment.mjs",
+    "test:deployment": "node tests/unit/deployment.mjs && node --test tests/unit/vercel-build.mjs",
     "test:theme": "node --test tests/unit/theme.mjs",
     "test:tour-details": "node --env-file=.env tests/e2e/tour-details.mjs",
     "db:seed:tour-itineraries": "node --env-file=.env scripts/seed-tour-itineraries.mjs",

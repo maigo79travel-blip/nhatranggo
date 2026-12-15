@@ -1,6 +1,6 @@
 # Deploy NhaTrangGo lên Vercel và Supabase
 
-Repository đã có `vercel.json` chọn Next.js, Node.js 22 được pin trong `package.json`, build command `npm run build` và function region `icn1` (Seoul). Điều chỉnh region nếu chuyển database sang khu vực khác.
+Repository đã có `vercel.json` chọn Next.js, Node.js 22 được pin trong `package.json`, build command `node scripts/vercel-build.mjs` và function region `icn1` (Seoul). Điều chỉnh region nếu chuyển database sang khu vực khác.
 
 ## Supabase
 
@@ -38,7 +38,7 @@ Nếu đã có dữ liệu, chỉ chạy migration, không khởi tạo lại d�
 1. Import repository GitHub `maigo79travel-blip/nhatranggo`, nhánh `main`.
 2. Framework Next.js, Root Directory `./`, Install/Build/Output để theo cấu hình repository.
    Install Command là `npm ci --include=dev`, bảo đảm Tailwind, Autoprefixer và TypeScript vẫn được cài khi môi trường đặt `NODE_ENV=production` hoặc `NPM_CONFIG_OMIT=dev`. Các gói này cần trong lúc build. Nếu đã ghi đè Install Command trên dashboard, dùng cùng lệnh này.
-3. Thêm biến môi trường **Production**: `DATABASE_URL` là URI transaction pooler. Đánh dấu giá trị này là Sensitive. Không dùng tiền tố `NEXT_PUBLIC_`.
+3. Thêm biến môi trường **Production**: `DATABASE_URL` là URI transaction pooler (6543), `DIRECT_URL` là URI session pooler (5432) hoặc kết nối trực tiếp. Đánh dấu các giá trị này là Sensitive. Không dùng tiền tố `NEXT_PUBLIC_`. Bật tự cung cấp System Environment Variables để có `VERCEL_ENV`. Nếu dashboard có ghi đè Build Command, bỏ ghi đè hoặc dùng `node scripts/vercel-build.mjs`.
 4. `APP_URL` là URL HTTPS chính thức khi đã có domain; nếu chưa đặt, server tự lấy production URL từ Vercel. Preview chấp nhận deployment URL và branch URL do Vercel cung cấp. Vercel tự bật cookie Secure và sử dụng IP do proxy Vercel cung cấp; self-host vẫn dùng cấu hình `TRUST_PROXY` riêng.
 5. Deploy và kiểm tra `/api/health`, trang chủ, `/khach-san`, đăng nhập `/admin` và một yêu cầu đặt chỗ được phép thử nghiệm.
 
@@ -47,3 +47,13 @@ Chỉ dùng database riêng cho Preview/Development. Các test e2e trong reposit
 Trên Vercel, build bỏ qua đóng gói standalone; local/Docker vẫn giữ standalone và `npm start`. Pool runtime trên Vercel được giới hạn 3 kết nối mỗi instance và gắn `attachDatabasePool` để thu hồi kết nối idle khi function tạm nghỉ. Vercel không chạy `npm start` hay `prestart`; môi trường triển khai phải được cấu hình tại dashboard.
 
 Tài liệu đối chiếu: [Supabase connections](https://supabase.com/docs/guides/database/connecting-to-postgres), [Vercel pool lifecycle](https://vercel.com/docs/functions/functions-api-reference/vercel-functions-package#attachdatabasepool), [Vercel system variables](https://vercel.com/docs/environment-variables/system-environment-variables).
+
+## Tự migrate khi merge vào main
+
+Merge/push vào production branch `main` kích hoạt Vercel: build ứng dụng → chạy `scripts/database.mjs migrate` qua `DIRECT_URL` → hoàn tất deploy. Thiếu `DIRECT_URL`, dùng transaction pooler, build lỗi hoặc migration lỗi sẽ chặn deployment mới. Không tự chạy seed hoặc tạo/reset tài khoản admin.
+
+`VERCEL_ENV=production` quyết định có chạy migration; Preview/Development chỉ build. CI vẫn migrate database kiểm thử riêng, không kết nối Supabase production. Không cấu hình `VERCEL_ENV` thủ công cho Preview.
+
+Runner dùng advisory lock theo phiên để tuần tự hóa migration đồng thời. Mỗi file chạy trong transaction; `schema_migrations` ghi nhận file đã áp dụng nên redeploy không chạy lại. Nếu file thứ hai lỗi, file thứ nhất đã commit vẫn được giữ; sửa lỗi rồi redeploy sẽ tiếp tục phần còn thiếu. Không sửa nội dung migration đã áp dụng, hãy thêm file SQL mới.
+
+Migration tự động chỉ phù hợp với thay đổi tương thích code đang chạy (thêm bảng/cột, backfill có điều kiện). Xóa/đổi tên cột cần triển khai nhiều bước. Giữ backup trước thay đổi dữ liệu lớn; rollback code không tự rollback database. Luồng này không chờ workflow GitHub hoàn tất: bật branch protection yêu cầu CI thành công trước khi merge vào main.
