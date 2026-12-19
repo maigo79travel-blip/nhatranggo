@@ -1,5 +1,15 @@
 import type { NextConfig } from "next";
+import { execFileSync } from "node:child_process";
+import { resolveBuildInfo } from "./scripts/lib/build-info.mjs";
+import { version } from "./package.json";
 import { serviceRoutes } from "./src/modules/travel/service-routes";
+
+const buildInfo = resolveBuildInfo(version, process.env, () =>
+  execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }),
+);
 
 const isDevelopment = process.env.NODE_ENV === "development";
 const contentSecurityPolicy = [
@@ -15,6 +25,11 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const config: NextConfig = {
+  env: {
+    NEXT_PUBLIC_APP_VERSION: buildInfo.version,
+    NEXT_PUBLIC_BUILD_COMMIT: buildInfo.commit,
+    NEXT_PUBLIC_BUILD_ENVIRONMENT: buildInfo.environment,
+  },
   ...(process.env.VERCEL ? {} : { output: "standalone" as const }),
   poweredByHeader: false,
   reactStrictMode: true,

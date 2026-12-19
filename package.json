@@ -23,14 +23,16 @@
     "test:production": "node --env-file=.env tests/e2e/production.mjs",
     "test:i18n": "node --test tests/unit/i18n.mjs && node --env-file=.env tests/e2e/i18n.mjs",
     "fonts:refresh": "node scripts/maintenance/fonts.mjs",
-    "test:deployment": "node tests/unit/deployment.mjs && node --test tests/unit/vercel-build.mjs",
+    "test:deployment": "node tests/unit/deployment.mjs && node --test tests/unit/vercel-build.mjs tests/unit/build-info.mjs",
     "test:theme": "node --test tests/unit/theme.mjs",
     "test:tour-details": "node --env-file=.env tests/e2e/tour-details.mjs",
     "db:seed:tour-itineraries": "node --env-file=.env scripts/seed-tour-itineraries.mjs",
     "test:public-ux": "node --env-file=.env tests/e2e/public-ux.mjs",
     "test:restored-content": "node --env-file=.env tests/e2e/restored-content.mjs",
     "test:telegram-settings": "node --env-file=.env tests/e2e/telegram-settings.mjs",
-    "test:product-details": "node --env-file=.env tests/e2e/product-details.mjs"
+    "test:product-details": "node --env-file=.env tests/e2e/product-details.mjs",
+    "test:footer": "node --env-file=.env tests/e2e/footer.mjs",
+    "test:transfers-design": "node --env-file=.env tests/e2e/transfers-design.mjs"
   },
   "dependencies": {
     "@vercel/functions": "^3.11.3",

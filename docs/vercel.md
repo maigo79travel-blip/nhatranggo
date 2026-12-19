@@ -67,3 +67,9 @@ Token không được trả nguyên vẹn qua API hoặc điền lại vào inpu
 Các biến TELEGRAM_* chỉ hỗ trợ chuyển tiếp cấu hình cũ. Lần lưu đầu sẽ giữ token dự phòng nếu vẫn đang dùng; sau khi admin chủ động xóa và lưu, giá trị môi trường không tự bật token/topic trở lại. Chỉ super_admin được xem hoặc sửa; gửi thử giới hạn 5 lần/phút cho mỗi tài khoản.
 
 Kiểm thử `test:telegram-settings` chỉ chạy với `TEST_DISPOSABLE_DB=1` trên database riêng, dùng token giả và chặn gửi tin thử ở lớp trình duyệt; không dùng database hoặc bot production.
+
+## Nhận biết phiên bản đang chạy
+
+Cuối footer hiển thị phiên bản từ `package.json`, môi trường và 7 ký tự đầu của commit. `/api/version` trả về cùng ba thông tin, không cần kết nối database và không cache. Khi build trên Vercel, mã commit lấy từ `VERCEL_GIT_COMMIT_SHA`; local lấy từ Git HEAD. Bật System Environment Variables trong Vercel để nhận đúng thông tin này. Thay đổi cấu hình cần build lại.
+
+Footer dùng email trong CMS trước, nếu chưa nhập thì dùng `lienhe@nhatranggo.vn` từ `src/config/brand.json`. Các trang thông tin chỉ hiện khi đã xuất bản; khi chưa có trang nào, cột giới thiệu dùng các đường dẫn liên hệ, blog và tra cứu đang hoạt động. Thay đổi footer và phiên bản không cần migration hoặc seed database.

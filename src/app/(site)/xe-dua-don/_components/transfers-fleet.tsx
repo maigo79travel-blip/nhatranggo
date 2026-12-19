@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import { Icon } from "@/components/ui/icon";
 import {
   ContentText,
@@ -13,7 +14,7 @@ import {
   transferVehicleOptions,
 } from "./transfer-options";
 import { formatMoney } from "@/lib/i18n/format";
-import { TransferHeading } from "./transfers-ui";
+import { TransferHeading, TransferZaloLink } from "./transfers-ui";
 import { useTransferVehicle } from "./transfers-vehicle-selection";
 
 const fleetVehicles = [
@@ -66,7 +67,7 @@ export function TransfersFleet() {
           </p>
         </TransferHeading>
 
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:mt-10 lg:grid-cols-3">
+        <div className="transfer-fleet-grid mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4">
           {fleetVehicles.map((item) => {
             const vehicle = vehicles.find(
               (option) => option.id === item.vehicle,
@@ -84,77 +85,106 @@ export function TransfersFleet() {
                 : airportRoute.title
               : t.transfers.airportPriceLabel;
             return (
-              <article
-                key={item.vehicle}
-                className="flex flex-col overflow-hidden rounded-[20px] border border-brand-light bg-surface"
-              >
-                <div className="relative aspect-[1.75] overflow-hidden bg-surface-tinted">
-                  <ContentElement
-                    contentKey={item.imgAttr}
-                    tag="img"
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                  />
-                  <span className="absolute left-3 top-3 rounded-full bg-surface px-3 py-1 text-xs font-bold text-primary sm:text-sm">
-                    <ContentText contentKey={item.badge} />
-                  </span>
-                </div>
-
-                <div className="flex flex-1 flex-col p-[18px]">
-                  <h3 className="text-lg font-bold">
-                    <ContentText contentKey={item.title} />
-                  </h3>
-                  <p className="mt-2 text-sm text-on-surface-variant">
-                    <ContentText contentKey={item.models} />
-                  </p>
-                  <ul className="my-4 grid grid-cols-2 gap-2 text-xs">
-                    <li>
-                      {t.transfers.maxGuestsTemplate.replace(
-                        "{n}",
-                        String(vehicle.maxGuests),
-                      )}
-                    </li>
-                    {item.specs.map((specKey) => (
-                      <li key={specKey} className="flex items-start gap-1">
-                        <Icon
-                          name="check"
-                          className="shrink-0 text-sm text-primary"
-                        />
-                        <ContentText contentKey={specKey} />
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-auto flex flex-wrap items-end justify-between gap-2">
-                    <div>
-                      {price != null ? (
-                        <>
-                          <span className="block text-sm text-on-surface-variant">
-                            {routeLabel}
-                          </span>
-                          <span className="text-xl font-bold text-primary">
-                            {formatMoney(price, locale)}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-sm text-on-surface-variant">
-                          {t.transfers.contactForQuote}
-                        </span>
-                      )}
-                    </div>
-                    <a
-                      href={quoteAnchor}
-                      onClick={() => selectVehicle(item.vehicle)}
-                      className="transfer-pill transfer-pill-muted px-3"
-                    >
-                      {t.transfers.selectVehicle}
-                      <span className="sr-only">
-                        {" "}
-                        — <ContentText contentKey={item.title} />
-                      </span>
-                    </a>
+              <Fragment key={item.vehicle}>
+                <article className="transfer-vehicle-card flex flex-col overflow-hidden rounded-[20px] border border-brand-light bg-surface">
+                  <div className="relative aspect-[1.75] overflow-hidden bg-surface-tinted">
+                    <ContentElement
+                      contentKey={item.imgAttr}
+                      tag="img"
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
+                    <span className="absolute left-3 top-3 rounded-full bg-surface px-3 py-1 text-xs font-bold text-primary sm:text-sm">
+                      <ContentText contentKey={item.badge} />
+                    </span>
                   </div>
-                </div>
-              </article>
+
+                  <div className="transfer-vehicle-info flex flex-1 flex-col p-[18px]">
+                    <h3 className="text-lg font-bold">
+                      <ContentText contentKey={item.title} />
+                    </h3>
+                    <p className="mt-2 text-sm text-on-surface-variant">
+                      <ContentText contentKey={item.models} />
+                    </p>
+                    <ul className="my-4 grid grid-cols-2 gap-2 text-xs">
+                      <li>
+                        {t.transfers.maxGuestsTemplate.replace(
+                          "{n}",
+                          String(vehicle.maxGuests),
+                        )}
+                      </li>
+                      {item.specs.map((specKey) => (
+                        <li key={specKey} className="flex items-start gap-1">
+                          <Icon
+                            name="check"
+                            className="shrink-0 text-sm text-primary"
+                          />
+                          <ContentText contentKey={specKey} />
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-auto flex flex-wrap items-end justify-between gap-2">
+                      <div>
+                        {price != null ? (
+                          <>
+                            <span className="block text-sm text-on-surface-variant">
+                              {routeLabel}
+                            </span>
+                            <span className="text-xl font-bold text-primary">
+                              {formatMoney(price, locale)}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-sm text-on-surface-variant">
+                            {t.transfers.contactForQuote}
+                          </span>
+                        )}
+                      </div>
+                      <a
+                        href={quoteAnchor}
+                        onClick={() => selectVehicle(item.vehicle)}
+                        className="transfer-pill transfer-pill-muted px-3"
+                      >
+                        {t.transfers.selectVehicle}
+                        <span className="sr-only">
+                          {" "}
+                          — <ContentText contentKey={item.title} />
+                        </span>
+                      </a>
+                    </div>
+                  </div>
+                </article>
+                {item.vehicle === "7cho" && (
+                  <article className="transfer-vehicle-card transfer-vehicle-vip flex flex-col overflow-hidden rounded-[20px] border border-promo-highlight bg-surface">
+                    <div className="relative aspect-[1.75] overflow-hidden bg-surface-tinted">
+                      <img
+                        src="/images/figma/transfers/limousine.webp"
+                        alt="Dcar Limousine"
+                        width={400}
+                        height={195}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="absolute left-3 top-3 rounded-full bg-promo-highlight px-3 py-1 text-xs font-bold">
+                        VIP
+                      </span>
+                    </div>
+                    <div className="transfer-vehicle-info flex flex-1 flex-col p-[18px]">
+                      <h3 className="text-lg font-bold">
+                        Dcar Limousine 9 VIP
+                      </h3>
+                      <p className="mt-2 text-sm text-on-surface-variant">
+                        {t.transfers.contactForQuote}
+                      </p>
+                      <div className="mt-auto pt-6">
+                        <TransferZaloLink>
+                          {t.common.requestQuote}
+                        </TransferZaloLink>
+                      </div>
+                    </div>
+                  </article>
+                )}
+              </Fragment>
             );
           })}
         </div>

@@ -55,6 +55,8 @@
     "deep-ink": "#001A29",
     "cyan-500": "#0094C8",
     "cyan-700": "#007DA9",
+    "figma-cyan-360": "#00B9F0",
+    "figma-blue-720": "#0052CC",
     "admin-slate-50": "#F5F7FB",
     "admin-slate-200": "#E5EBF1",
     "admin-slate-400": "#95ACBB",
@@ -112,6 +114,8 @@
       "on-promo": "white"
     },
     "decoration": {
+      "travel-gradient-start": "figma-cyan-360",
+      "travel-gradient-end": "figma-blue-720",
       "brand-deep": "blue-800",
       "brand-accent": "cyan-500",
       "brand-gradient-start": "cyan-700",

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import type { Metadata } from "next";
 import { getPublicLocale, getSiteContent } from "@/lib/catalog";
@@ -35,19 +36,22 @@ export default async function SiteLayout({
          WHERE status='published' AND locale IN ($1, 'vi')
          ORDER BY slug, (locale = $1) DESC
        ) pages
-       ORDER BY title`,
+       ORDER BY CASE slug
+         WHEN 'gioi-thieu' THEN 0 WHEN 'dieu-khoan-su-dung' THEN 1
+         WHEN 'chinh-sach-bao-mat' THEN 2 WHEN 'ho-tro-khach-hang' THEN 3
+         ELSE 4 END, title`,
       [locale],
     ),
   ]);
   const messages = getMessages(locale);
   const informationLinks = pages.rows.map((page) => (
     <li key={page.slug}>
-      <a
+      <Link
         className="hover:text-primary transition-colors"
         href={"/thong-tin/" + page.slug}
       >
         {page.title}
-      </a>
+      </Link>
     </li>
   ));
   return (

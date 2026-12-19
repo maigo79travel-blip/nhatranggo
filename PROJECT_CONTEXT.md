@@ -84,5 +84,9 @@ Kiểm thử trình duyệt cần Chromium và server trỏ đúng database ki�
 
 ## Tài liệu tham chiếu
 
+Footer triển khai theo Figma `100:2153`, gồm bốn cột, SVG riêng tại `public/icons/figma-footer/`, CSS tại `src/components/site/site-footer.css`. Email mặc định được chủ web cho phép dùng `lienhe@nhatranggo.vn`, CMS có email sẽ ghi đè. Phiên bản/commit/môi trường nằm cuối footer và `/api/version`, sinh lúc build qua `scripts/lib/build-info.mjs`; không cần migration. Kiểm thử `test:footer` kiểm tra giao diện responsive, tài nguyên SVG và thông tin phiên bản; `test:deployment` kiểm tra nguồn metadata.
+
+Trang đặt xe đối chiếu lại Figma `100:317`: báo giá gọn, bốn mục lợi ích, bốn thẻ xe. Limousine chỉ là liên kết tư vấn vì hệ thống chưa có loại xe/nguồn cung/giá tương ứng; không thêm giá mẫu, không nới validation API. Xe 4/7/16 chỗ vẫn lấy giá thật và mở form đặt xe. Điều kiện phụ thu thực tế được giữ dù khác số liệu minh họa trong Figma. Sao chép chuyến/hotline ở hero được thu gọn trong disclosure, vẫn hiển thị đầy đủ ở các form khác. Kiểm thử `test:transfers-design` kiểm tra năm kích thước màn hình, dropdown, chọn xe, API báo giá và kiểm tra lượt về, không tạo đơn thử.
+
 - [README](README.md) · [Kiến trúc](docs/architecture.md) · [Đối chiếu đề án](docs/modules.md) · [Triển khai](docs/vercel.md)
 - File Figma BOOKING. [Trang chủ](https://www.figma.com/design/P2QPQwAEQqKg6i9fGhqosz/BOOKING?node-id=48-771&m=dev) · [Màu](https://www.figma.com/design/P2QPQwAEQqKg6i9fGhqosz/BOOKING?node-id=314-859&m=dev) · [Xe đưa đón](https://www.figma.com/design/P2QPQwAEQqKg6i9fGhqosz/BOOKING?node-id=100-317&m=dev) · [Khách sạn](https://www.figma.com/design/P2QPQwAEQqKg6i9fGhqosz/BOOKING?node-id=275-670&m=dev)

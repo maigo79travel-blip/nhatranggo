@@ -21,8 +21,8 @@
   color: rgb(var(--color-primary));
   background-image: linear-gradient(
     100deg,
-    rgb(var(--color-brand-accent)),
-    rgb(var(--color-blue-700))
+    rgb(var(--color-travel-gradient-start)),
+    rgb(var(--color-travel-gradient-end))
   );
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -51,7 +51,7 @@
 }
 
 .transfer-hero-heading .transfer-accent {
-  font-size: clamp(1.85rem, 3.45vw, 3.125rem);
+  font-size: clamp(1.85rem, 3.34vw, 3rem);
 }
 
 .transfer-quote {
@@ -73,6 +73,25 @@
 
 .transfer-quote-result {
   @apply flex flex-col items-start justify-between gap-4 rounded-[22px] bg-surface-muted p-4 lg:flex-row lg:items-center;
+}
+
+.transfer-quote-result > :first-child {
+  min-width: 0;
+  flex: 1;
+}
+
+.transfer-quote-actions {
+  flex-shrink: 0;
+  align-items: flex-start;
+}
+
+.transfer-quote-actions > :last-child {
+  max-width: 14rem;
+}
+
+.transfer-quote-actions > :last-child > div > a {
+  color: rgb(var(--color-on-primary));
+  background-color: rgb(var(--color-primary));
 }
 
 .transfer-button,
@@ -105,20 +124,28 @@
 }
 
 .transfer-highlights {
-  @apply mt-10 grid grid-cols-2 gap-4 pb-8 lg:mt-14 lg:grid-cols-4;
+  @apply mt-8 grid grid-cols-2 gap-4 pb-6 lg:mt-11 lg:grid-cols-4;
+}
+
+.transfer-highlights li {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.transfer-highlights .transfer-feature-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0;
+  background: transparent;
 }
 
 .transfer-feature-icon {
   @apply inline-flex h-10 w-10 items-center justify-center rounded-xl bg-surface-muted text-primary;
 }
 
-.transfer-highlights .transfer-feature-icon,
 .transfer-benefit-icon {
   @apply rounded-full;
-}
-
-.transfer-highlights .transfer-feature-icon {
-  @apply bg-surface-brand;
 }
 
 .transfer-benefit-icon {
@@ -133,8 +160,8 @@
   color: rgb(var(--color-on-primary));
   background: linear-gradient(
     100deg,
-    rgb(var(--color-blue-700)),
-    rgb(var(--color-primary))
+    rgb(var(--color-primary)),
+    rgb(var(--color-blue-300))
   );
   border-radius: 1rem;
 }
@@ -169,6 +196,32 @@
   font-size: clamp(1.65rem, 2.3vw, 2rem);
 }
 
+.transfer-vehicle-info > p {
+  min-height: 2.5rem;
+}
+
+.transfer-vehicle-info > :last-child > div > span:first-child {
+  display: block;
+  max-width: 28ch;
+  font-size: 0.75rem;
+}
+
+.transfer-vehicle-card {
+  transition:
+    box-shadow 160ms ease,
+    border-color 160ms ease;
+}
+
+.transfer-vehicle-card:hover,
+.transfer-vehicle-card:focus-within {
+  box-shadow: 0 8px 24px rgb(var(--color-shadow-brand) / 0.12);
+}
+
+.transfer-vehicle-vip .transfer-pill {
+  background: rgb(var(--color-promo-highlight));
+  color: rgb(var(--color-on-surface));
+}
+
 .transfer-benefits-heading .transfer-accent {
   display: block;
   margin-top: 0.3rem;
@@ -191,8 +244,26 @@
 
 @media (min-width: 1200px) {
   .transfer-quote-fields {
-    grid-template-columns: 1fr 1.08fr minmax(12rem, 1.12fr) 1.04fr auto;
+    grid-template-columns: 1fr 1.08fr minmax(13.5rem, 1.12fr) 1.04fr auto;
     align-items: center;
+  }
+}
+
+@media (min-width: 1280px) {
+  .transfer-service-options .transfer-pill,
+  .transfer-service-options > :last-child {
+    font-size: 0.75rem;
+  }
+
+  .transfer-quote-result {
+    gap: 1.5rem;
+    padding-block: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transfer-vehicle-card {
+    transition: none;
   }
 }
 

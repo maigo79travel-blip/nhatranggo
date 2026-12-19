@@ -1,21 +1,29 @@
 "use client";
 import Link from "next/link";
-import { Icon } from "@/components/ui/icon";
-import { useSiteData, useT } from "@/components/content";
+import {
+  useSiteData,
+  useT,
+  ContentText,
+  ContentElement,
+} from "@/components/content";
 import { contactInfo, contentImageUrl } from "@/lib/content-values";
-import { ContentText, ContentElement } from "@/components/content";
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import brand from "@/config/brand.json";
+import { BuildVersion } from "./build-version";
+import "./site-footer.css";
 
-const connectedChannels = [
-  { key: "facebook", label: "Facebook", image: "/icons/contact/facebook.png" },
-  { key: "zalo", label: "Zalo", image: "/icons/contact/zalo.png" },
-  { key: "whatsapp", label: "WhatsApp", image: "/icons/contact/whatsapp.png" },
-  { key: "telegram", label: "Telegram", image: "/icons/contact/telegram.png" },
-  { key: "instagram", label: "Instagram", icon: "social-instagram" },
-  { key: "youtube", label: "YouTube", icon: "social-youtube" },
-  { key: "tiktok", label: "TikTok", icon: "social-tiktok" },
+const socialLinks = [
+  { key: "facebook", label: "Facebook" },
+  { key: "instagram", label: "Instagram" },
+  { key: "youtube", label: "YouTube" },
+  { key: "tiktok", label: "TikTok" },
 ] as const;
+
+function ContactIcon({ name }: { name: "phone" | "mail" | "pin" }) {
+  return (
+    <img src={`/icons/figma-footer/${name}.svg`} alt="" className="shrink-0" />
+  );
+}
 
 export function SiteFooter({
   informationLinks,
@@ -25,14 +33,11 @@ export function SiteFooter({
   const { content, locale } = useSiteData();
   const t = useT();
   const contact = contactInfo(content);
-  const activeChannels = connectedChannels
-    .map((item) => ({
-      ...item,
-      url: contact[item.key] || ("icon" in item ? "/lien-he" : ""),
-    }))
-    .filter((item) => /^https:\/\//i.test(item.url) || item.url === "/lien-he");
-
-  const serviceItems = [
+  const logo = contentImageUrl(
+    content["site.logo"]?.value,
+    "/images/figma/logo-mark.png",
+  );
+  const services = [
     { href: "/khach-san", label: t.footer.services.hotels },
     { href: "/tour-hang-ngay", label: t.footer.services.tours },
     { href: "/xe-dua-don", label: t.footer.services.transfers },
@@ -40,186 +45,145 @@ export function SiteFooter({
     { href: "/#combo", label: t.footer.services.combos },
     { href: "/tour-hang-ngay?type=combo", label: t.footer.services.deals },
   ];
-
-  const supportItems = [
-    { href: "/tra-cuu", label: t.pages.lookupTitle },
-    { href: "/lien-he", label: t.pages.contactTitle },
-    { href: "/blog", label: t.nav.blog },
-  ];
-
-  const addressValue = content["footer.text-026"]?.value;
-  const hasAddress =
-    typeof addressValue === "string" && addressValue.trim().length > 0;
+  const address = content["footer.text-026"]?.value;
+  const canonicalPhone = (value: string) =>
+    value.replace(/\D/g, "").replace(/^84(?=\d{9,10}$)/, "0");
+  const distinctInternational =
+    contact.international &&
+    canonicalPhone(contact.international) !==
+      canonicalPhone(contact.phone || contact.telephone || "");
   const internationalHref = contact.international
     ? `tel:${contact.international.replace(/[^+\d]/g, "")}`
     : "";
-
   return (
     <footer
-      className="site-footer w-full border-t border-border-subtle/70 bg-background text-on-surface pt-10 pb-24 md:pb-8"
+      className="site-footer bg-background text-on-surface"
       id="lien-he"
+      data-figma-node="100:2153"
     >
       <div className="site-container">
-        <div className="grid grid-cols-1 gap-8 pb-10 md:grid-cols-2 lg:grid-cols-12">
-          <div className="lg:col-span-4 flex flex-col gap-4">
-            <Link href="/" className="flex items-center gap-3.5 w-fit">
-              <div className="h-[56px] w-[56px] rounded-xl overflow-hidden shrink-0 bg-surface-muted flex items-center justify-center shadow-sm">
+        <div className="site-footer-grid">
+          <div className="site-footer-brand">
+            <Link href="/" className="site-footer-brand-link">
+              <span className="site-footer-logo">
                 <img
-                  src={contentImageUrl(
-                    content["site.logo"]?.value,
-                    "/images/figma/logo-mark.png",
-                  )}
+                  src={logo}
                   alt={brand.name}
-                  className="w-full h-full object-contain"
+                  className={
+                    logo === "/images/figma/logo-mark.png"
+                      ? "site-footer-logo-figma"
+                      : "site-footer-logo-custom"
+                  }
                 />
-              </div>
-              <div className="flex flex-col leading-[20px]">
-                <span className="text-sm font-extrabold text-on-surface tracking-tight uppercase">
+              </span>
+              <span className="flex min-w-0 flex-col leading-5">
+                <span className="font-extrabold uppercase">
                   <ContentText contentKey="footer.text-023" />
                 </span>
-                <span className="text-xs font-medium text-on-surface-variant uppercase tracking-wide">
+                <span className="font-normal uppercase text-on-surface-variant">
                   <ContentText contentKey="footer.text-024" />
                 </span>
-              </div>
+              </span>
             </Link>
-            <p className="text-sm font-medium text-on-surface-variant leading-relaxed max-w-[300px]">
+            <p className="site-footer-description">
               <ContentText contentKey="footer.text-025" />
             </p>
-            {activeChannels.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                {activeChannels.map((item) => (
-                  <a
+            <div className="site-footer-socials">
+              {socialLinks.map((item) => {
+                const url = /^https:\/\//i.test(contact[item.key] || "")
+                  ? contact[item.key]
+                  : "/lien-he";
+                return (
+                  <Link
                     key={item.key}
-                    href={item.url}
-                    target={
-                      item.url.startsWith("https:") ? "_blank" : undefined
+                    href={url}
+                    target={url.startsWith("https:") ? "_blank" : undefined}
+                    rel={
+                      url.startsWith("https:")
+                        ? "noopener noreferrer"
+                        : undefined
                     }
-                    rel="noopener noreferrer"
                     aria-label={item.label}
                     title={item.label}
-                    className="grid h-11 w-11 place-items-center rounded-xl border border-border-subtle bg-white p-1.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40"
+                    className="site-footer-social-link"
                   >
-                    {"image" in item ? (
-                      <img
-                        src={item.image}
-                        alt=""
-                        className="h-5 w-5 object-contain"
-                      />
-                    ) : (
-                      <Icon name={item.icon} size={22} />
-                    )}
-                  </a>
-                ))}
-              </div>
-            )}
+                    <span className="site-footer-social-tile">
+                      <img src={`/icons/figma-footer/${item.key}.svg`} alt="" />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-
-          <div className="lg:col-span-2 flex flex-col gap-3">
-            <h2 className="text-sm font-extrabold leading-[20px] text-on-surface">
+          <div className="site-footer-column">
+            <h2>
               {locale === "vi" ? (
                 <ContentText contentKey="footer.text-031" />
               ) : (
                 t.footer.servicesTitle
               )}
             </h2>
-            <ul className="flex flex-col gap-2.5 text-sm font-medium leading-[20px] text-on-surface-variant">
-              {serviceItems.map((item) => (
+            <ul>
+              {services.map((item) => (
                 <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="hover:text-primary transition-colors"
-                  >
-                    {item.label}
-                  </Link>
+                  <Link href={item.href}>{item.label}</Link>
                 </li>
               ))}
             </ul>
           </div>
-
-          <div className="lg:col-span-3 flex flex-col gap-3">
-            <h2 className="text-sm font-extrabold leading-[20px] text-on-surface">
-              {t.footer.supportTitle}
+          <div className="site-footer-column">
+            <h2>
+              {locale === "vi" ? (
+                <ContentText contentKey="footer.text-038" />
+              ) : (
+                t.footer.aboutTitle
+              )}
             </h2>
-            <ul className="flex flex-col gap-2.5 text-sm font-medium leading-[20px] text-on-surface-variant">
-              {supportItems.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="hover:text-primary transition-colors"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-              {informationLinks}
+            <ul>
+              {Children.count(informationLinks)
+                ? informationLinks
+                : [
+                    { href: "/lien-he", label: t.nav.contact },
+                    { href: "/blog", label: t.nav.blog },
+                    { href: "/tra-cuu", label: t.pages.lookupTitle },
+                  ].map((item) => (
+                    <li key={item.href}>
+                      <Link href={item.href}>{item.label}</Link>
+                    </li>
+                  ))}
             </ul>
           </div>
-
-          <div className="lg:col-span-3 flex flex-col gap-3">
-            <h2 className="text-sm font-extrabold leading-[20px] text-on-surface">
-              {t.footer.contactTitle}
-            </h2>
-            <div className="flex flex-col gap-3 text-sm font-medium leading-[20px] text-on-surface-variant">
+          <div className="site-footer-column site-footer-contact">
+            <h2>{t.nav.contact}</h2>
+            <div className="site-footer-contact-list">
               {(contact.phone || contact.telephone) && (
-                <ContentElement
-                  contentKey="footer.attributes-001"
-                  tag="a"
-                  className="hover:text-primary transition-colors flex items-center gap-2.5"
-                >
-                  <Icon
-                    name="call"
-                    className="text-[20px] text-primary shrink-0"
-                  />
-                  <span>
-                    {locale === "vi" ? (
-                      <ContentText contentKey="footer.text-027" />
-                    ) : (
-                      t.footer.hotlinePrefix
-                    )}{" "}
-                    <strong className="text-on-surface font-semibold">
+                <div className="site-footer-contact-row">
+                  <ContactIcon name="phone" />
+                  <div className="flex min-w-0 flex-col">
+                    <ContentElement contentKey="footer.attributes-001" tag="a">
                       <ContentText contentKey="footer.text-028" />
-                    </strong>
-                  </span>
-                </ContentElement>
+                    </ContentElement>
+                    {internationalHref && distinctInternational && (
+                      <a href={internationalHref} className="block">
+                        {contact.international}
+                      </a>
+                    )}
+                  </div>
+                </div>
               )}
-              {contact.international && internationalHref && (
-                <a
-                  href={internationalHref}
-                  className="hover:text-primary transition-colors flex items-center gap-2.5"
-                >
-                  <Icon
-                    name="travel_explore"
-                    className="text-[20px] text-primary shrink-0"
-                  />
-                  <span>
-                    {t.footer.internationalPrefix}{" "}
-                    <strong className="text-on-surface font-semibold">
-                      {contact.international}
-                    </strong>
-                  </span>
-                </a>
-              )}
-              {contact.email && (
-                <ContentElement
-                  contentKey="footer.attributes-002"
-                  tag="a"
-                  className="hover:text-primary transition-colors flex items-center gap-2.5"
-                >
-                  <Icon
-                    name="mail"
-                    className="text-[20px] text-primary shrink-0"
-                  />
-                  <span>
+              <div className="site-footer-contact-row">
+                <ContactIcon name="mail" />
+                {contact.email ? (
+                  <ContentElement contentKey="footer.attributes-002" tag="a">
                     <ContentText contentKey="footer.text-029" />
-                  </span>
-                </ContentElement>
-              )}
-              {hasAddress && (
-                <div className="flex items-start gap-2.5">
-                  <Icon
-                    name="location_on"
-                    className="text-[20px] text-primary shrink-0 mt-0.5"
-                  />
+                  </ContentElement>
+                ) : (
+                  <a href={`mailto:${brand.email}`}>{brand.email}</a>
+                )}
+              </div>
+              {typeof address === "string" && address.trim() && (
+                <div className="site-footer-contact-row">
+                  <ContactIcon name="pin" />
                   <span>
                     <ContentText contentKey="footer.text-026" />
                   </span>
@@ -228,11 +192,11 @@ export function SiteFooter({
             </div>
           </div>
         </div>
-
-        <div className="border-t border-border-subtle/70 pt-5 text-sm font-medium text-on-surface-variant">
+        <div className="site-footer-bottom">
           <p>
             <ContentText contentKey="footer.text-052" />
           </p>
+          <BuildVersion />
         </div>
       </div>
     </footer>

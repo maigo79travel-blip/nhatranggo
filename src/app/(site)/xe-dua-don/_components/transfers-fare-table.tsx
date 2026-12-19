@@ -36,7 +36,7 @@ export function TransfersFareTable() {
     transferRoutes.find((route) => route.id === routeTab)?.icon || "route";
 
   return (
-    <section className="transfer-section">
+    <section id="bang-gia-xe" className="transfer-section scroll-mt-24">
       <div className="site-container">
         <TransferHeading
           eyebrow="transfers.text-071"
@@ -86,7 +86,10 @@ export function TransfersFareTable() {
                   </th>
                   {vehicles.map((vehicle) => (
                     <th scope="col" key={vehicle.id}>
-                      <Icon name={vehicle.icon} className="mx-auto mb-1 block shrink-0 text-lg" />
+                      <Icon
+                        name={vehicle.icon}
+                        className="mx-auto mb-1 block shrink-0 text-lg"
+                      />
                       <span className="block">
                         {t.transfers.vehicles[vehicle.id].label}
                       </span>
@@ -107,9 +110,7 @@ export function TransfersFareTable() {
               <tbody>
                 {!visibleRows.length && (
                   <tr>
-                    <td colSpan={vehicles.length + 2}>
-                      {t.common.noResults}
-                    </td>
+                    <td colSpan={vehicles.length + 2}>{t.common.noResults}</td>
                   </tr>
                 )}
                 {visibleRows.map((row) => {
@@ -142,8 +143,20 @@ export function TransfersFareTable() {
                     <tr key={row.code}>
                       <td>
                         <div className="flex items-center gap-3">
-                          <Icon name={routeIcon} className="transfer-feature-icon shrink-0 text-xl" />
-                          <div><p className="font-bold">{routeTitle}</p><small>{transferTerms(row.code, t.transfers, row.category)}</small></div>
+                          <Icon
+                            name={routeIcon}
+                            className="transfer-feature-icon shrink-0 text-xl"
+                          />
+                          <div>
+                            <p className="font-bold">{routeTitle}</p>
+                            <small>
+                              {transferTerms(
+                                row.code,
+                                t.transfers,
+                                row.category,
+                              )}
+                            </small>
+                          </div>
                         </div>
                       </td>
                       {offers.map(({ vehicle, product }) => (
@@ -159,18 +172,25 @@ export function TransfersFareTable() {
                             onClick={() =>
                               catalog.open(booking, {
                                 maxGuests: offer?.vehicle.maxGuests,
-                                pickup: t.destinations[row.pickup] || row.pickup,
-                                dropoff: t.destinations[row.dropoff] || row.dropoff,
+                                pickup:
+                                  t.destinations[row.pickup] || row.pickup,
+                                dropoff:
+                                  t.destinations[row.dropoff] || row.dropoff,
                                 pickupCode: row.pickup,
                                 dropoffCode: row.dropoff,
                                 vehicle: offer?.vehicle.id,
-                                vehicleLabel: offer ? t.transfers.vehicles[offer.vehicle.id].label : undefined,
+                                vehicleLabel: offer
+                                  ? t.transfers.vehicles[offer.vehicle.id].label
+                                  : undefined,
                                 routeCategory: row.category,
                               })
                             }
                           >
                             {t.transfers.bookBtn}{" "}
-                            <Icon name="arrow_forward" className="shrink-0 text-base" />
+                            <Icon
+                              name="arrow_forward"
+                              className="shrink-0 text-base"
+                            />
                           </button>
                         ) : (
                           <button
@@ -190,12 +210,15 @@ export function TransfersFareTable() {
                                 },
                                 {
                                   maxGuests: offer?.vehicle.maxGuests ?? 15,
-                                  pickup: t.destinations[row.pickup] || row.pickup,
-                                  dropoff: t.destinations[row.dropoff] || row.dropoff,
+                                  pickup:
+                                    t.destinations[row.pickup] || row.pickup,
+                                  dropoff:
+                                    t.destinations[row.dropoff] || row.dropoff,
                                   pickupCode: row.pickup,
                                   dropoffCode: row.dropoff,
                                   vehicle: selectedVehicle,
-                                  vehicleLabel: t.transfers.vehicles[selectedVehicle].label,
+                                  vehicleLabel:
+                                    t.transfers.vehicles[selectedVehicle].label,
                                   unpricedTransfer: true,
                                   routeCategory: row.category,
                                 },
@@ -203,7 +226,10 @@ export function TransfersFareTable() {
                             }
                           >
                             {t.transfers.bookBtn}{" "}
-                            <Icon name="arrow_forward" className="shrink-0 text-base" />
+                            <Icon
+                              name="arrow_forward"
+                              className="shrink-0 text-base"
+                            />
                           </button>
                         )}
                       </td>
@@ -213,7 +239,10 @@ export function TransfersFareTable() {
               </tbody>
             </table>
           </div>
-          <div className="mt-4 space-y-2 rounded-2xl bg-surface-muted px-5 py-4 text-sm text-on-surface-variant">
+          <div
+            id="dieu-kien-gia-xe"
+            className="mt-4 scroll-mt-24 space-y-2 rounded-2xl bg-surface-muted px-5 py-4 text-sm text-on-surface-variant"
+          >
             <div className="flex flex-wrap justify-between gap-2">
               <p>{t.transfers.fareNote}</p>
               <Link
@@ -226,7 +255,8 @@ export function TransfersFareTable() {
               </Link>
             </div>
             <p className="text-xs">
-              <strong>{t.transfers.nightSurchargeTitle}:</strong> {t.transfers.nightSurchargeRule}
+              <strong>{t.transfers.nightSurchargeTitle}:</strong>{" "}
+              {t.transfers.nightSurchargeRule}
             </p>
           </div>
         </div>
