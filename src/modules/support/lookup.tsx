@@ -46,7 +46,11 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
                 "phone",
                 normalizePhoneInput(params.get("phone") || ""),
               );
-              const result = await fetch("/api/bookings?" + params);
+              const result = await fetch("/api/bookings/lookup", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(Object.fromEntries(params)),
+              });
               const body = await result.json();
               if (!result.ok) throw Error(body.error);
               setData({ ...body, id: params.get("id") });

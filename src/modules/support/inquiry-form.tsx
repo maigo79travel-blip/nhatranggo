@@ -48,35 +48,34 @@ export function InquiryForm({
   const vehicle = Object.entries(vehicles).find(
     ([code, item]) => code === draft.vehicle || item.label === draft.vehicle,
   );
-  const summary =
-    kind === "tour" || transfer
-      ? formatTripSummary(
-          {
-            kind,
-            requestId: receipt || undefined,
-            serviceTitle: transfer
-              ? t.booking.transferTitle
-              : draft.q || t.tours.customTourRequest,
-            date,
-            guests: draft.guests || 2,
-            customerName: draft.name,
-            phone: draft.phone,
-            notes: draft.notes,
-            roundTrip,
-            pickupAddress: transfer ? pickup : undefined,
-            dropoffAddress: transfer ? dropoff : undefined,
-            departureTime: transfer ? draft.departureTime : undefined,
-            returnDate: transfer && roundTrip ? returnDate : undefined,
-            returnTime: transfer && roundTrip ? draft.returnTime : undefined,
-            distanceKm: transfer ? distance.km : null,
-            vehicleLabel: transfer ? vehicle?.[1].label : undefined,
-            bags: transfer ? draft.bags : undefined,
-            flightNumber: transfer ? draft.flightNumber : undefined,
-          },
-          t,
-          locale,
-        )
-      : undefined;
+  const summary = formatTripSummary(
+    {
+      kind,
+      requestId: receipt || undefined,
+      serviceTitle: transfer
+        ? t.booking.transferTitle
+        : draft.q ||
+          (kind === "tour" ? t.tours.customTourRequest : c.destination),
+      date,
+      guests: draft.guests || 2,
+      customerName: draft.name,
+      phone: draft.phone,
+      notes: draft.notes,
+      roundTrip,
+      pickupAddress: transfer ? pickup : undefined,
+      dropoffAddress: transfer ? dropoff : undefined,
+      departureTime: transfer ? draft.departureTime : undefined,
+      returnDate:
+        kind === "hotel" || (transfer && roundTrip) ? returnDate : undefined,
+      returnTime: transfer && roundTrip ? draft.returnTime : undefined,
+      distanceKm: transfer ? distance.km : null,
+      vehicleLabel: transfer ? vehicle?.[1].label : undefined,
+      bags: transfer ? draft.bags : undefined,
+      flightNumber: transfer ? draft.flightNumber : undefined,
+    },
+    t,
+    locale,
+  );
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || distance.pending) return;
@@ -120,26 +119,22 @@ export function InquiryForm({
   return (
     <form
       onSubmit={submit}
-      onChange={
-        kind === "tour" || transfer
-          ? (event) => {
-              const target = event.target;
-              if (
-                target instanceof HTMLInputElement ||
-                target instanceof HTMLTextAreaElement ||
-                target instanceof HTMLSelectElement
-              ) {
-                setDraft((previous) => ({
-                  ...previous,
-                  [target.name]:
-                    target.name === "phone"
-                      ? normalizePhoneInput(target.value)
-                      : target.value,
-                }));
-              }
-            }
-          : undefined
-      }
+      onChange={(event) => {
+        const target = event.target;
+        if (
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLTextAreaElement ||
+          target instanceof HTMLSelectElement
+        ) {
+          setDraft((previous) => ({
+            ...previous,
+            [target.name]:
+              target.name === "phone"
+                ? normalizePhoneInput(target.value)
+                : target.value,
+          }));
+        }
+      }}
       aria-busy={busy}
       className="public-form public-form-card max-w-3xl mx-auto space-y-6"
     >
@@ -375,7 +370,7 @@ export function InquiryForm({
           {busy ? t.support.submitting : c.submit}
         </button>
       </div>
-      {summary && <ContactBookingActions summary={summary} compact />}
+      <ContactBookingActions summary={summary} compact />
     </form>
   );
 }

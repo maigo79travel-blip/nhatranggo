@@ -8,12 +8,12 @@ import {
   publicProductWhere,
 } from "@/modules/travel/product-visibility";
 import { getTransferFareForProduct } from "@/modules/travel/fare-service";
-import { vietnamToday } from "@/modules/travel/search";
+import { bookingDraft, vietnamToday } from "@/modules/travel/search";
 import { listPublicHotelRooms } from "@/modules/travel/hotel-detail";
 import { listBookableTourDepartures } from "@/modules/travel/tour-availability";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
@@ -37,8 +37,13 @@ export async function GET(
       ),
     ]);
     if (!product) throw new AppError(t.errors.productNotFound, 404);
+    const draft = bookingDraft(
+      Object.fromEntries(new URL(request.url).searchParams),
+    );
     const rooms =
-      product.type === "hotel" ? await listPublicHotelRooms(id) : [];
+      product.type === "hotel"
+        ? await listPublicHotelRooms(id, draft.date, draft.returnDate)
+        : [];
     const departures =
       product.type === "tour"
         ? await listBookableTourDepartures(id, vietnamToday())

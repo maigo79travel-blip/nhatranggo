@@ -1,4 +1,5 @@
 "use client";
+import { ProductDetailAction } from "@/modules/travel/product-detail-action";
 
 import { Icon } from "@/components/ui/icon";
 import type { Product } from "@/lib/types";
@@ -147,6 +148,7 @@ export function HotelCard({
           {mealNote && (
             <p className="text-sm text-on-surface-variant">{mealNote}</p>
           )}
+          <ProductDetailAction product={product} draft={draft} />
           <button
             type="button"
             className="hotel-button relative z-20"

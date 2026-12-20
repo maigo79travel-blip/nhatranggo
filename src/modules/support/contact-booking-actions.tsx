@@ -20,7 +20,11 @@ export function ContactBookingActions({
   const [copied, setCopied] = useState(false);
   const [manualCopy, setManualCopy] = useState(false);
   const contact = contactInfo(content);
-  const zaloHref = /^https:\/\//i.test(contact.zalo || "") ? contact.zalo : "";
+  const zaloHref = /^https:\/\/(?:www\.)?zalo\.me\/[a-zA-Z0-9_.-]+\/?$/.test(
+    contact.zalo || "",
+  )
+    ? contact.zalo
+    : "";
   const collapseActions = collapseSecondary && Boolean(zaloHref);
   const telDigits = (contact.telephone || contact.phone || "").replace(
     /[^\d+]/g,
@@ -49,7 +53,7 @@ export function ContactBookingActions({
             onClick={() => {
               void handleCopy();
             }}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary bg-primary/10 px-3.5 py-2 text-sm font-bold text-primary transition-colors hover:bg-primary hover:text-white"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary bg-primary px-4 py-3 text-sm font-bold text-on-primary transition-colors hover:bg-brand-deep"
           >
             <img
               src="/icons/contact/zalo.png"
@@ -86,7 +90,7 @@ export function ContactBookingActions({
               />
               {t.booking.copyTripInfo}
             </button>
-            {telHref && (
+            {collapseSecondary && telHref && (
               <a
                 href={telHref}
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-white px-3.5 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
@@ -98,6 +102,11 @@ export function ContactBookingActions({
           </div>
         </details>
       </div>
+      {!zaloHref && (
+        <p role="alert" className="text-sm">
+          {t.booking.zaloUnavailable}
+        </p>
+      )}
       {manualCopy && (
         <label className="block text-sm">
           {t.booking.copyTripInfo}

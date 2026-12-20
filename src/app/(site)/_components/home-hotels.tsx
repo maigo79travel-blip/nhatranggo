@@ -1,4 +1,6 @@
 "use client";
+import { hotelDisplayDetails } from "@/modules/travel/hotel-display-details";
+import { ProductDetailAction } from "@/modules/travel/product-detail-action";
 import { DetailCardLink } from "@/components/catalog/detail-card-link";
 import { hotelDetailHref } from "@/modules/travel/product-detail-href";
 import { Icon } from "@/components/ui/icon";
@@ -17,7 +19,8 @@ import {
 } from "@/modules/travel/home-catalog-options";
 import type { Product } from "@/lib/types";
 import { PriceStack, ProductDiscount } from "@/components/price-stack";
-import { CatalogCard, ProductField } from "@/components/catalog";
+import { ProductBookButton } from "@/modules/travel/product-book-button";
+import { ProductField } from "@/components/catalog";
 import { HomeCardRating } from "./home-card-rating";
 export function HomeHotels() {
   const t = useT();
@@ -128,21 +131,18 @@ export function HomeHotels() {
       <SiteDataProvider data={{ products }}>
         <div className="grid grid-cols-1 gap-x-3 gap-y-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-y-[30px]">
           {products.map((product) => {
-            const amenities = ["field-010", "field-011"]
-              .map((key) => product.content?.[key]?.value)
-              .filter(
-                (val): val is string =>
-                  typeof val === "string" && val.length > 0,
-              );
+            const amenities = hotelDisplayDetails(product).amenities.slice(
+              0,
+              2,
+            );
             const shortLocation =
               product.location.split(",")[0]?.trim() || product.location;
 
             return (
-              <CatalogCard
+              <article
                 key={product.id}
-                className="group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border-default bg-white shadow-card transition-shadow hover:shadow-card-hover xl:min-h-[476px]"
-                productId={product.id}
-                tag="div"
+                className="group relative flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border-default bg-white shadow-card transition-shadow hover:shadow-card-hover xl:min-h-[476px]"
+                data-product-id={product.id}
               >
                 <div className="relative aspect-[1.98] w-full overflow-hidden bg-surface-muted">
                   <ProductField
@@ -204,7 +204,8 @@ export function HomeHotels() {
                     </div>
                   </div>
 
-                  <div className="price-actions mt-4 flex flex-wrap items-end justify-between gap-2">
+                  <ProductDetailAction product={product} />
+                  <div className="price-actions mt-1 flex flex-wrap items-end justify-between gap-2">
                     <PriceStack productId={product.id}>
                       <ProductField
                         id={product.id}
@@ -217,15 +218,14 @@ export function HomeHotels() {
                         </span>
                       </ProductField>
                     </PriceStack>
-                    <button
-                      type="button"
-                      className="home-booking-button relative z-20"
-                    >
-                      {t.hotels.viewRoomsBook}
-                    </button>
+                    <ProductBookButton
+                      product={product}
+                      label={t.hotels.viewRoomsBook}
+                      className="home-booking-button"
+                    />
                   </div>
                 </div>
-              </CatalogCard>
+              </article>
             );
           })}
         </div>

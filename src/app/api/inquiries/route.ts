@@ -6,7 +6,7 @@ import { AppError } from "@/lib/errors";
 import { readJson, errorResponse } from "@/lib/http";
 import { requireSameOrigin, rateLimit } from "@/lib/request-security";
 import { bookingSchema } from "@/modules/bookings/validation";
-import { notifyNewBooking } from "@/modules/notifications/telegram";
+import { flushNotifications } from "@/modules/notifications/queue";
 
 const shortText = z.string().trim().max(300).default("");
 const schema = bookingSchema
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       .filter(Boolean)
       .join("\n");
     const result = await db.query(
-      "INSERT INTO travel_inquiries(id,submission_key,kind,title,name,phone,departure_date,return_date,departure_time,guests,details,return_time,pickup_address,dropoff_address,vehicle,flight_number,bags,distance_km) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) ON CONFLICT(submission_key) DO NOTHING RETURNING id,created_at::text",
+      "WITH created AS (INSERT INTO travel_inquiries(id,submission_key,kind,title,name,phone,departure_date,return_date,departure_time,guests,details,return_time,pickup_address,dropoff_address,vehicle,flight_number,bags,distance_km) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) ON CONFLICT(submission_key) DO NOTHING RETURNING id) INSERT INTO notification_jobs(source,request_id) SELECT 'inquiry', id FROM created RETURNING request_id AS id",
       [
         randomUUID(),
         data.submissionKey,
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
         transfer && data.vehicle ? data.vehicle : null,
         transfer && data.flightNumber ? data.flightNumber : null,
         transfer && data.bags != null ? data.bags : null,
-        transfer ? data.distanceKm ?? null : null,
+        transfer ? (data.distanceKm ?? null) : null,
       ],
     );
     const row =
@@ -102,33 +102,7 @@ export async function POST(request: Request) {
         )
       ).rows[0];
     if (!row) throw new AppError("Mã gửi yêu cầu không hợp lệ.", 409);
-    if (result.rowCount) {
-      after(() =>
-        notifyNewBooking({
-          kind: data.type,
-          source: "inquiry",
-          requestId: row.id,
-          customerName: data.name,
-          phone: data.phone,
-          serviceTitle: data.q || title,
-          vehicle: transfer ? data.vehicle || null : null,
-          routeLabel: transfer ? `${data.pickup} → ${data.dropoff}` : null,
-          pickupAddress: transfer ? data.pickupAddress || null : null,
-          dropoffAddress: transfer ? data.dropoffAddress || null : null,
-          departureDate: data.date,
-          departureTime: transfer ? data.departureTime || null : null,
-          returnDate: transfer || data.type === "hotel" ? data.returnDate || null : null,
-          returnTime: transfer ? data.returnTime || null : null,
-          flightNumber: transfer ? data.flightNumber || null : null,
-          guests: data.guests,
-          distanceKm: transfer ? data.distanceKm : null,
-          bags: transfer ? data.bags ?? null : null,
-          referencePrice: null,
-          notes: data.notes,
-          createdAt: row.created_at,
-        }),
-      );
-    }
+    if (result.rowCount) after(() => flushNotifications());
     return Response.json(
       { id: row.id, status: "pending" },
       { status: result.rowCount ? 201 : 200 },

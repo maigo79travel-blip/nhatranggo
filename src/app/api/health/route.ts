@@ -1,16 +1,18 @@
 import { db } from "@/lib/db";
-
 export async function GET() {
+  const headers = { "Cache-Control": "no-store" };
   try {
+    const expected: string[] = JSON.parse(process.env.APP_MIGRATIONS || "[]");
     const {
       rows: [schema],
-    } = await db.query<{ ready: boolean }>(
-      "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE name=$1) AS ready",
-      ["020_public_catalog_copy.sql"],
+    } = await db.query(
+      "SELECT count(*)::int AS applied FROM schema_migrations WHERE name=ANY($1::text[])",
+      [expected],
     );
-    if (schema.ready) return Response.json({ status: "ok" });
+    if (expected.length && schema.applied === expected.length)
+      return Response.json({ status: "ok" }, { headers });
   } catch {
-    return Response.json({ status: "unavailable" }, { status: 503 });
+    // Avoid exposing credentials or schema details on this public endpoint.
   }
-  return Response.json({ status: "unavailable" }, { status: 503 });
+  return Response.json({ status: "unavailable" }, { status: 503, headers });
 }

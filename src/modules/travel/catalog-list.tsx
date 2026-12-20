@@ -1,4 +1,5 @@
 "use client";
+import { ProductDetailAction } from "@/modules/travel/product-detail-action";
 import { DetailCardLink } from "@/components/catalog/detail-card-link";
 import { productDetailHref } from "./product-detail-href";
 import { shouldOpenCard } from "@/components/catalog/catalog-card";
@@ -76,6 +77,7 @@ export function ServiceCards({
               <p className="line-clamp-3 text-sm">{p.description}</p>
             )}
             <div className="public-card-bottom">
+              <ProductDetailAction product={p} draft={initialValues} />
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 {p.price != null && (
                   <span className="text-sm text-on-surface-variant">

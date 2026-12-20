@@ -9,7 +9,10 @@ import { getMessages } from "@/lib/i18n";
 import { formatMoney } from "@/lib/i18n/format";
 import { getHotelDetail } from "@/modules/travel/hotel-detail";
 import { hotelDetailCopy } from "@/modules/travel/hotel-detail-copy";
-import { hotelDisplayDetails } from "@/modules/travel/hotel-display-details";
+import {
+  hotelDisplayDetails,
+  hotelServicesField,
+} from "@/modules/travel/hotel-display-details";
 import { HotelRoomList } from "@/modules/travel/hotel-room-list";
 import { bookingDraft } from "@/modules/travel/search";
 
@@ -41,6 +44,18 @@ export default async function HotelDetailPage({ params, searchParams }: Props) {
   const t = getMessages(locale);
   const { amenities, policy, mealNote, starLabel } =
     hotelDisplayDetails(product);
+  const extra = product.content?.[hotelServicesField.key];
+  const services = Array.from(
+    new Set([
+      ...amenities,
+      ...(extra?.kind === "text" && typeof extra.value === "string"
+        ? extra.value
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean)
+        : []),
+    ]),
+  );
   const section =
     "rounded-2xl border border-border-subtle bg-surface p-5 sm:p-7";
   return (
@@ -60,7 +75,7 @@ export default async function HotelDetailPage({ params, searchParams }: Props) {
                 className="aspect-[16/9] w-full rounded-2xl object-cover"
               />
             )}
-            <section id="gioi-thieu" className={section}>
+            <section id="gioi-thieu" className={`${section} scroll-mt-28`}>
               <h2 className="mb-4 text-xl font-bold">{copy.overview}</h2>
               {starLabel && (
                 <p className="mb-3 text-sm font-semibold text-primary">
@@ -79,19 +94,22 @@ export default async function HotelDetailPage({ params, searchParams }: Props) {
                 </p>
               )}
             </section>
-            {(amenities.length > 0 || policy || mealNote) && (
+            {services.length > 0 && (
+              <section id="dich-vu" className={`${section} scroll-mt-28`}>
+                <h2 className="mb-4 text-xl font-bold">{copy.services}</h2>
+                <ul className="mb-4 grid gap-3 sm:grid-cols-2">
+                  {services.map((item) => (
+                    <li key={item} className="flex gap-2 text-sm">
+                      <Icon name="check" className="shrink-0 text-primary" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {(policy || mealNote) && (
               <section className={section}>
                 <h2 className="mb-4 text-xl font-bold">{copy.policy}</h2>
-                {amenities.length > 0 && (
-                  <ul className="mb-4 grid gap-3 sm:grid-cols-2">
-                    {amenities.map((item) => (
-                      <li key={item} className="flex gap-2 text-sm">
-                        <Icon name="check" className="shrink-0 text-primary" />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                )}
                 {policy && (
                   <p className="whitespace-pre-line text-sm leading-relaxed text-on-surface-variant">
                     {policy}

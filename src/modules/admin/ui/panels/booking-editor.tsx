@@ -16,7 +16,13 @@ export function BookingEditor({
   busy: boolean;
   onSave: (b: unknown) => Promise<void>;
 }) {
-  const quote = row.transfer_quote as { basePrice: number; nightSurcharge: number; returnBasePrice: number | null; returnNightSurcharge: number | null; total: number } | null;
+  const quote = row.transfer_quote as {
+    basePrice: number;
+    nightSurcharge: number;
+    returnBasePrice: number | null;
+    returnNightSurcharge: number | null;
+    total: number;
+  } | null;
   const [partners, setPartners] = useState<Row[]>([]);
   const [history, setHistory] = useState<Row[]>([]);
   const [error, setError] = useState("");
@@ -43,11 +49,16 @@ export function BookingEditor({
     const form = new FormData(element);
     void onSave({
       id: row.id,
+      revision: row.revision,
+      paid_amount: form.get("paid_amount"),
+      partner_cost: form.get("partner_cost"),
       status: markContacted ? "contacted" : form.get("status"),
       partner_id: form.get("partner_id") || null,
       internal_notes: form.get("internal_notes"),
       confirmed_total: form.get("confirmed_total") || null,
-      assignee: form.get("assignee"), availability_checked: form.has("availability_checked"), needs_followup: form.has("needs_followup"),
+      assignee: form.get("assignee"),
+      availability_checked: form.has("availability_checked"),
+      needs_followup: form.has("needs_followup"),
       name: form.get("name"),
       phone: form.get("phone"),
     });
@@ -107,11 +118,30 @@ export function BookingEditor({
           ...(row.return_unit_price != null
             ? [["Giá tham khảo lượt về", money(Number(row.return_unit_price))]]
             : []),
-          ...(row.pickup_address ? [["Địa chỉ đón",row.pickup_address]] : []),
-          ...(row.dropoff_address ? [["Địa chỉ trả",row.dropoff_address]] : []),
-          ...(row.distance_km != null ? [["Quãng đường ước tính (lượt đi)", `${row.distance_km} km`]] : []),
-          ...(row.bags != null ? [["Kiện hành lý",row.bags]] : []),
-          ...(quote ? [["Giá cơ bản lượt đi",money(quote.basePrice)],["Phụ thu đêm lượt đi",money(quote.nightSurcharge)],...(quote.returnBasePrice != null ? [["Giá cơ bản lượt về",money(quote.returnBasePrice)],["Phụ thu đêm lượt về",money(quote.returnNightSurcharge ?? 0)]] : []), ["Tổng tham khảo khi đặt",money(quote.total)]] : []),
+          ...(row.pickup_address ? [["Địa chỉ đón", row.pickup_address]] : []),
+          ...(row.dropoff_address
+            ? [["Địa chỉ trả", row.dropoff_address]]
+            : []),
+          ...(row.distance_km != null
+            ? [["Quãng đường ước tính (lượt đi)", `${row.distance_km} km`]]
+            : []),
+          ...(row.bags != null ? [["Kiện hành lý", row.bags]] : []),
+          ...(quote
+            ? [
+                ["Giá cơ bản lượt đi", money(quote.basePrice)],
+                ["Phụ thu đêm lượt đi", money(quote.nightSurcharge)],
+                ...(quote.returnBasePrice != null
+                  ? [
+                      ["Giá cơ bản lượt về", money(quote.returnBasePrice)],
+                      [
+                        "Phụ thu đêm lượt về",
+                        money(quote.returnNightSurcharge ?? 0),
+                      ],
+                    ]
+                  : []),
+                ["Tổng tham khảo khi đặt", money(quote.total)],
+              ]
+            : []),
           ["Số khách", row.guests],
           ["Giá tham khảo đã ghi nhận", money(Number(row.unit_price))],
           ["Ghi chú", row.notes],
@@ -183,9 +213,31 @@ export function BookingEditor({
         />
       </div>
       <>
-        <label className="ad-field">Người phụ trách<input className="ad-input" name="assignee" maxLength={120} defaultValue={String(row.assignee ?? "")} /></label>
-        <label><input type="checkbox" name="availability_checked" defaultChecked={Boolean(row.availability_checked)}/> Đã xác minh khả năng cung cấp và điều kiện với đối tác</label>
-        <label><input type="checkbox" name="needs_followup" defaultChecked={Boolean(row.needs_followup)}/> Cần hỏi lại khách</label>
+        <label className="ad-field">
+          Người phụ trách
+          <input
+            className="ad-input"
+            name="assignee"
+            maxLength={120}
+            defaultValue={String(row.assignee ?? "")}
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="availability_checked"
+            defaultChecked={Boolean(row.availability_checked)}
+          />{" "}
+          Đã xác minh khả năng cung cấp và điều kiện với đối tác
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            name="needs_followup"
+            defaultChecked={Boolean(row.needs_followup)}
+          />{" "}
+          Cần hỏi lại khách
+        </label>
       </>
       <label className="ad-field">
         Tổng giá đã xác nhận (VND)
@@ -197,6 +249,38 @@ export function BookingEditor({
           defaultValue={String(row.confirmed_total ?? "")}
         />
       </label>
+      <label className="ad-field">
+        Đã thu, gồm tiền cọc (VND)
+        <input
+          type="number"
+          name="paid_amount"
+          min="0"
+          max="1000000000000"
+          defaultValue={String(row.paid_amount ?? 0)}
+          className="ad-input"
+          required
+        />
+      </label>
+      <label className="ad-field">
+        Chi phí đối tác (VND)
+        <input
+          type="number"
+          name="partner_cost"
+          min="0"
+          max="1000000000000"
+          defaultValue={String(row.partner_cost ?? 0)}
+          className="ad-input"
+          required
+        />
+      </label>
+      {row.confirmed_total != null && (
+        <p>
+          Còn phải thu{" "}
+          {money(Number(row.confirmed_total) - Number(row.paid_amount ?? 0))} ·
+          Lãi gộp{" "}
+          {money(Number(row.confirmed_total) - Number(row.partner_cost ?? 0))}
+        </p>
+      )}
       <label className="ad-field">
         Ghi chú nội bộ
         <textarea
@@ -211,7 +295,9 @@ export function BookingEditor({
         {history.map((h, i) => (
           <li key={i}>
             {dateLabel(h.created_at)} · {String(h.status)} ·{" "}
-            {String(h.username || "Khách")} · {String(h.notes)} {h.confirmed_total != null && " · " + money(Number(h.confirmed_total))}
+            {String(h.username || "Khách")} · {String(h.notes)}{" "}
+            {h.confirmed_total != null &&
+              " · " + money(Number(h.confirmed_total))}
           </li>
         ))}
       </ul>

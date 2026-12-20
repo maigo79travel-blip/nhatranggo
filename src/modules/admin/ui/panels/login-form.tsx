@@ -13,6 +13,7 @@ export function Login() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [requiresOtp, setRequiresOtp] = useState(false);
   const [show, setShow] = useState(false);
 
   return (
@@ -33,12 +34,13 @@ export function Login() {
               setBusy(true);
               setMessage("");
               try {
-                await api(
+                const result = await api(
                   "session",
                   "POST",
                   Object.fromEntries(new FormData(e.currentTarget)),
                 );
-                router.refresh();
+                if (result.requiresOtp) setRequiresOtp(true);
+                else router.refresh();
               } catch (error) {
                 setMessage((error as Error).message);
               } finally {
@@ -74,6 +76,21 @@ export function Login() {
                 </button>
               </span>
             </label>
+            {requiresOtp && (
+              <label className="ad-field">
+                Mã xác thực từ ứng dụng
+                <input
+                  className="ad-input"
+                  name="code"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  autoFocus
+                />
+              </label>
+            )}
             {message && (
               <div className="ad-login-error" role="alert">
                 <Icon name="error" />

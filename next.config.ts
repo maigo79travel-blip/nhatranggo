@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import type { NextConfig } from "next";
 import { execFileSync } from "node:child_process";
 import { resolveBuildInfo } from "./scripts/lib/build-info.mjs";
@@ -26,6 +27,11 @@ const contentSecurityPolicy = [
 
 const config: NextConfig = {
   env: {
+    APP_MIGRATIONS: JSON.stringify(
+      readdirSync("db")
+        .filter((name) => /^\d.*\.sql$/.test(name))
+        .sort(),
+    ),
     NEXT_PUBLIC_APP_VERSION: buildInfo.version,
     NEXT_PUBLIC_BUILD_COMMIT: buildInfo.commit,
     NEXT_PUBLIC_BUILD_ENVIRONMENT: buildInfo.environment,

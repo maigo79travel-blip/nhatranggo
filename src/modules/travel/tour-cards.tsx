@@ -1,9 +1,7 @@
 "use client";
-
-import Link from "next/link";
+import { ProductDetailAction } from "@/modules/travel/product-detail-action";
 import { productDetailHref } from "./product-detail-href";
 import { DetailCardLink } from "@/components/catalog/detail-card-link";
-import { tourDetailCopy } from "./tour-detail-copy";
 import { useCatalog } from "@/components/catalog/catalog-context";
 import { SiteDataProvider, useSiteData, useT } from "@/components/content";
 import { PriceStack } from "@/components/price-stack";
@@ -108,22 +106,12 @@ export function TourCards({
                 className="min-h-[3.9rem] break-words text-lg font-extrabold leading-snug text-on-surface"
                 title={product.title}
               >
-                {product.type === "tour" ? (
-                  <DetailCardLink
-                    href={productDetailHref(product, draft)!}
-                    className="rounded-md transition-colors hover:text-primary"
-                  >
-                    <span className="line-clamp-3">{product.title}</span>
-                  </DetailCardLink>
-                ) : (
-                  <button
-                    type="button"
-                    className="line-clamp-3 w-full whitespace-normal rounded-md text-left hover:text-primary"
-                    onClick={() => catalog.open(product, draft)}
-                  >
-                    {product.title}
-                  </button>
-                )}
+                <DetailCardLink
+                  href={productDetailHref(product, draft)!}
+                  className="rounded-md transition-colors hover:text-primary"
+                >
+                  <span className="line-clamp-3">{product.title}</span>
+                </DetailCardLink>
               </h3>
               <div className="mt-auto grid gap-4 border-t border-border-subtle pt-4">
                 <div className="flex flex-wrap items-end justify-between gap-2">
@@ -142,15 +130,7 @@ export function TourCards({
                       </span>
                     )}
                   </PriceStack>
-                  {product.type === "tour" && (
-                    <Link
-                      href={`${productDetailHref(product, draft)}#lich-trinh`}
-                      className="relative z-20 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
-                    >
-                      {tourDetailCopy[locale].details}
-                      <Icon name="chevron_right" size={18} />
-                    </Link>
-                  )}
+                  <ProductDetailAction product={product} draft={draft} />
                 </div>
                 <button
                   type="button"

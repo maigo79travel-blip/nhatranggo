@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/lib/types";
 import { CustomSelect } from "@/components/ui/custom-select";
-import {
-  tourDetailFields,
-  tourDetailKeys,
-} from "@/modules/travel/tour-detail-fields";
+import { tourDetailFields } from "@/modules/travel/tour-detail-fields";
+import { hotelDetailFields } from "@/modules/travel/hotel-display-details";
 import { fastTrackRatesKey } from "@/modules/support/fast-track-rates";
 import { api, inputClass, type Row } from "./api";
 import { ImageField } from "./primitives/admin-image";
@@ -58,10 +56,17 @@ export function ProductEditor({
     destinations: Row[];
     partners: Row[];
   }>({ destinations: [], partners: [] });
-  const hasDetailFields =
-    !creating || Object.keys(product.content || {}).length > 0;
-  const isHotel = fixedType === "hotel";
+  const isHotel = (fixedType ?? product.type) === "hotel";
   const isTour = (fixedType ?? product.type) === "tour";
+  const detailFields = isTour
+    ? tourDetailFields
+    : isHotel
+      ? hotelDetailFields
+      : [];
+  const otherFields = Object.entries(product.content || {}).filter(
+    ([key]) => !detailFields.some((field) => field.key === key),
+  );
+  const hasDetailFields = otherFields.length > 0;
   const productName = isHotel
     ? "khách sạn"
     : fixedType === "combo"
@@ -98,27 +103,23 @@ export function ProductEditor({
         try {
           const f = new FormData(e.currentTarget);
           const content = Object.fromEntries(
-            Object.entries(product.content || {})
-              .filter(([key]) => !isTour || !tourDetailKeys.has(key))
-              .map(([key, entry]) => [
-                key,
-                {
-                  ...entry,
-                  value:
-                    entry.kind === "text"
-                      ? String(f.get("content:" + key))
-                      : JSON.parse(String(f.get("content:" + key))),
-                },
-              ]),
+            otherFields.map(([key, entry]) => [
+              key,
+              {
+                ...entry,
+                value:
+                  entry.kind === "text"
+                    ? String(f.get("content:" + key))
+                    : JSON.parse(String(f.get("content:" + key))),
+              },
+            ]),
           );
-          if (isTour) {
-            for (const field of tourDetailFields) {
-              content[field.key] = {
-                kind: "text",
-                label: field.label,
-                value: String(f.get("content:" + field.key) ?? "").trim(),
-              };
-            }
+          for (const field of detailFields) {
+            content[field.key] = {
+              kind: "text",
+              label: field.label,
+              value: String(f.get("content:" + field.key) ?? "").trim(),
+            };
           }
           void onSave({
             ...product,
@@ -295,20 +296,22 @@ export function ProductEditor({
             defaultValue={product.description}
           />
         </label>
-        {isTour && (
+        {detailFields.length > 0 && (
           <details
             className="rounded-xl border border-border-subtle p-4"
             open={creating}
           >
             <summary className="cursor-pointer font-bold">
-              Trang chi tiết tour & lịch trình
+              {isHotel
+                ? "Dịch vụ & tiện ích khách sạn"
+                : "Trang chi tiết tour & lịch trình"}
             </summary>
             <p className="mt-2 text-sm text-on-surface-variant">
-              Nội dung này hiển thị trên trang chi tiết tour. Chỉ nhập thông tin
-              đã được nhà cung cấp xác nhận.
+              Nội dung này hiển thị trên trang chi tiết. Chỉ nhập thông tin đã
+              được nhà cung cấp xác nhận.
             </p>
             <div className="mt-4 grid gap-5">
-              {tourDetailFields.map((field) => (
+              {detailFields.map((field) => (
                 <label className="block text-sm" key={field.key}>
                   <span className="font-semibold">{field.label}</span>
                   <textarea
@@ -389,27 +392,25 @@ export function ProductEditor({
             {isHotel
               ? "Nhãn ưu đãi, tiện ích và liên kết ("
               : "Nhãn ưu đãi, tiện ích, lịch trình và liên kết ("}
-            {Object.keys(product.content || {}).length})
+            {otherFields.length})
           </summary>
           <div className="mt-4 space-y-4">
-            {Object.entries(product.content || {})
-              .filter(([key]) => !isTour || !tourDetailKeys.has(key))
-              .map(([key, entry]) => (
-                <label className="block text-body-sm" key={key}>
-                  <span className="block text-on-surface-variant mb-1 break-words">
-                    {key} · {entry.label}
-                  </span>
-                  <textarea
-                    className={`${inputClass} ${entry.kind === "text" ? "min-h-16" : "min-h-28 font-mono"}`}
-                    name={"content:" + key}
-                    defaultValue={
-                      entry.kind === "text"
-                        ? String(entry.value)
-                        : JSON.stringify(entry.value, null, 2)
-                    }
-                  />
-                </label>
-              ))}
+            {otherFields.map(([key, entry]) => (
+              <label className="block text-body-sm" key={key}>
+                <span className="block text-on-surface-variant mb-1 break-words">
+                  {key} · {entry.label}
+                </span>
+                <textarea
+                  className={`${inputClass} ${entry.kind === "text" ? "min-h-16" : "min-h-28 font-mono"}`}
+                  name={"content:" + key}
+                  defaultValue={
+                    entry.kind === "text"
+                      ? String(entry.value)
+                      : JSON.stringify(entry.value, null, 2)
+                  }
+                />
+              </label>
+            ))}
           </div>
         </details>
       )}

@@ -8,17 +8,19 @@ export function ProductBookButton({
   product,
   initialValues,
   label,
+  className = "public-primary-button w-full",
 }: {
   product: Product;
   initialValues?: BookingDraft;
   label?: string;
+  className?: string;
 }) {
   const catalog = useCatalog();
   const t = useT();
   return (
     <button
       type="button"
-      className="public-primary-button relative z-20 w-full"
+      className={`relative z-20 ${className}`}
       onClick={() => catalog.open(product, initialValues)}
     >
       {label ||
@@ -26,7 +28,9 @@ export function ProductBookButton({
           ? t.common.requestQuote
           : product.type === "hotel"
             ? t.hotels.viewRoomsBook
-            : t.home.bookTour)}
+            : product.type === "combo"
+              ? t.home.bookCombo
+              : t.home.bookTour)}
     </button>
   );
 }

@@ -337,6 +337,8 @@ export interface Messages {
     copyTripInfo: string;
     copiedTripInfo: string;
     callHotline: string;
+    roomsUnavailable: string;
+    zaloUnavailable: string;
     zaloFallbackHint: string;
     unpricedTransferHint: string;
     refPrice: string;

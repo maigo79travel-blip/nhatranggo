@@ -75,10 +75,12 @@ try {
     .click();
   await expect(page).toHaveURL(base + "/tra-cuu");
   const id = "11111111-1111-4111-8111-111111111111";
-  await page.route("**/api/bookings?**", (route) => {
+  await page.route("**/api/bookings/lookup", (route) => {
     const url = new URL(route.request().url());
-    assert.equal(url.searchParams.get("phone"), "0901234567");
-    assert.equal(url.searchParams.get("id"), id);
+    assert.equal(url.search, "");
+    assert.equal(route.request().method(),"POST");
+    assert.equal(route.request().postDataJSON().phone,"0901234567");
+    assert.equal(route.request().postDataJSON().id, id);
     return route.fulfill({
       status: 200,
       contentType: "application/json",

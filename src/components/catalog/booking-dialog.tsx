@@ -111,6 +111,7 @@ export function BookingDialogContent({
       title: string;
       price: number | null;
       capacity: number;
+      available?: boolean;
     }[];
     departures: TourDeparture[];
     tourScheduled?: boolean;
@@ -121,9 +122,14 @@ export function BookingDialogContent({
   const [detailError, setDetailError] = useState("");
   const [detailsRevision, setDetailsRevision] = useState(0);
 
-  const rooms = isPublic
-    ? details.rooms
-    : details.rooms.filter((item) => item.price != null);
+  const rooms = details.rooms.filter(
+    (item) => item.available !== false && (isPublic || item.price != null),
+  );
+  const soldOut = details.rooms.length > 0 && !rooms.length;
+  const stayQuery =
+    product.type === "hotel" && date && returnDate && returnDate > date
+      ? "?" + new URLSearchParams({ date, returnDate })
+      : "";
   const room = rooms.find((item) => item.id === roomId);
   const departure = details.departures.find((item) => item.date === date);
   const dateFormatter = new Intl.DateTimeFormat(intlLocaleFor(locale), {
@@ -211,7 +217,9 @@ export function BookingDialogContent({
       {
         kind: productKind,
         requestId,
-        serviceTitle,
+        serviceTitle: room
+          ? [serviceTitle, room.title].join(" · ")
+          : serviceTitle,
         routeLabel: product.type === "transfer" ? routeLabel : undefined,
         vehicleLabel: initialValues.vehicleLabel,
         roundTrip,
@@ -244,7 +252,7 @@ export function BookingDialogContent({
     const controller = new AbortController();
     setDetailError("");
     setLoading(true);
-    void fetch("/api/products/" + encodeURIComponent(product.id), {
+    void fetch("/api/products/" + encodeURIComponent(product.id) + stayQuery, {
       signal: controller.signal,
     })
       .then(async (result) => {
@@ -252,13 +260,14 @@ export function BookingDialogContent({
         if (!result.ok) throw Error(body.error);
         if (!controller.signal.aborted) {
           setDetails(body);
-          if (
-            initialValues.roomId &&
-            !body.rooms?.some(
-              (room: { id: string }) => room.id === initialValues.roomId,
+          setRoomId((current) =>
+            body.rooms?.some(
+              (room: { id: string; available?: boolean }) =>
+                room.id === current && room.available !== false,
             )
-          )
-            setRoomId("");
+              ? current
+              : "",
+          );
         }
       })
       .catch((error) => {
@@ -269,12 +278,7 @@ export function BookingDialogContent({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [
-    product.id,
-    initialValues.maxGuests,
-    initialValues.roomId,
-    detailsRevision,
-  ]);
+  }, [product.id, initialValues.maxGuests, stayQuery, detailsRevision]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -283,6 +287,7 @@ export function BookingDialogContent({
       loading ||
       distance.pending ||
       detailError ||
+      soldOut ||
       (scheduled && !departure)
     )
       return;
@@ -347,7 +352,11 @@ export function BookingDialogContent({
               : t.booking.tourSubmitted,
         };
       } else {
-        result = await submitBooking({ ...values, productId: product.id });
+        result = await submitBooking({
+          ...values,
+          productId: product.id,
+          ...(isPublic ? { submissionKey } : {}),
+        });
       }
       setSubmittedSummary(buildSummary(result.id));
       setSuccess(result.id);
@@ -503,8 +512,8 @@ export function BookingDialogContent({
                             300,
                           ),
                           date,
-                          returnDate: initialValues.returnDate ?? "",
-                          guests: String(initialValues.guests ?? 2),
+                          returnDate,
+                          guests: String(guests),
                         }),
                       );
                     } else setRoomId(id);
@@ -520,6 +529,9 @@ export function BookingDialogContent({
                   ]}
                 />
               </div>
+            )}
+            {soldOut && !loading && (
+              <p role="alert">{t.booking.roomsUnavailable}</p>
             )}
             {scheduled && !details.departures.length && (
               <p className="text-error text-body-sm" role="status">
@@ -771,6 +783,7 @@ export function BookingDialogContent({
                 distance.pending ||
                 loading ||
                 Boolean(detailError) ||
+                soldOut ||
                 (scheduled && !departure)
               }
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-base font-bold text-on-primary transition-colors hover:bg-brand-deep disabled:cursor-wait disabled:opacity-50"
@@ -782,12 +795,11 @@ export function BookingDialogContent({
                   : t.booking.submitAdmin}
             </button>
           </div>
-          {isPublic &&
-            (product.type === "transfer" || product.type === "tour") && (
-              <div className="border-t border-border-subtle pt-3">
-                <ContactBookingActions summary={buildSummary()} compact />
-              </div>
-            )}
+          {isPublic && (
+            <div className="border-t border-border-subtle pt-3">
+              <ContactBookingActions summary={buildSummary()} compact />
+            </div>
+          )}
         </form>
       )}
     </>

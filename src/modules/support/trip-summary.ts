@@ -56,7 +56,9 @@ export function formatTripSummary(
   }
   if (data.date) {
     const timePart = data.departureTime ? ` ${data.departureTime}` : "";
-    lines.push(`${t.booking.useDate}: ${data.date}${timePart}`);
+    lines.push(
+      `${data.kind === "hotel" ? t.booking.checkIn : t.booking.useDate}: ${data.date}${timePart}`,
+    );
   }
   if (data.returnDate) {
     const returnTimePart = data.returnTime ? ` ${data.returnTime}` : "";
@@ -93,7 +95,12 @@ export function formatTripSummary(
       data.nightSurcharge && data.nightSurcharge > 0
         ? ` (${t.transfers.nightFee}: ${formatMoney(data.nightSurcharge, locale)})`
         : "";
-    const unit = data.kind === "tour" ? ` ${t.tours.perGuest}` : "";
+    const unit =
+      data.kind === "hotel"
+        ? ` ${t.booking.perNight}`
+        : data.kind === "tour"
+          ? ` ${t.tours.perGuest}`
+          : "";
     lines.push(
       `${t.booking.refPrice} ${formatMoney(data.referencePrice, locale)}${unit}${nightNote}`,
     );

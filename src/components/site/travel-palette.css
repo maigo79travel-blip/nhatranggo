@@ -1,0 +1,131 @@
+/* Scoped to public pages; interactive and feedback colors keep their own roles. */
+[data-travel-tone="lagoon"] {
+  --travel-accent: var(--color-experience-accent);
+  --travel-surface: var(--color-experience-surface);
+  --travel-soft: var(--color-experience-soft);
+  --travel-border: var(--color-experience-border);
+}
+
+[data-travel-tone="sky"] {
+  --travel-accent: var(--color-adventure-accent);
+  --travel-surface: var(--color-adventure-surface);
+  --travel-soft: var(--color-adventure-soft);
+  --travel-border: var(--color-adventure-border);
+}
+
+[data-travel-tone="violet"] {
+  --travel-accent: var(--color-escape-accent);
+  --travel-surface: var(--color-escape-surface);
+  --travel-soft: var(--color-escape-soft);
+  --travel-border: var(--color-escape-border);
+}
+
+[data-travel-tone="sunshine"] {
+  --travel-accent: var(--color-sunshine-accent);
+  --travel-surface: var(--color-sunshine-surface);
+  --travel-soft: var(--color-sunshine-soft);
+  --travel-border: var(--color-sunshine-border);
+}
+
+.travel-section[data-travel-tone] {
+  background-color: rgb(var(--travel-surface));
+}
+
+[data-travel-tone] .home-heading-mark {
+  background-color: rgb(var(--travel-accent));
+}
+
+[data-travel-tone] :is(.home-section-link, .travel-icon) {
+  color: rgb(var(--travel-accent));
+}
+
+[data-travel-tone] .travel-badge {
+  color: rgb(var(--travel-accent));
+  background-color: rgb(var(--travel-soft));
+}
+
+[data-travel-tone] .travel-card {
+  border-color: rgb(var(--travel-border));
+}
+
+[data-travel-tone] .travel-card:is(:hover, :focus-within) {
+  border-color: rgb(var(--travel-accent) / 0.6);
+}
+
+.public-page[data-travel-tone] {
+  background-color: rgb(var(--travel-surface));
+}
+
+.public-page[data-travel-tone] .public-page-hero {
+  --color-surface-brand: var(--travel-soft);
+}
+
+.public-page[data-travel-tone] .public-page-hero:not(.public-page-hero-photo) {
+  background: linear-gradient(
+    110deg,
+    rgb(var(--travel-soft)),
+    rgb(var(--color-surface))
+  );
+}
+
+.public-page[data-travel-tone] .public-page-hero h1::after {
+  content: "";
+  display: block;
+  width: 3.75rem;
+  height: 0.25rem;
+  margin-top: 1rem;
+  border-radius: 999px;
+  background: rgb(var(--travel-accent));
+}
+
+.hotels-page[data-travel-tone] .hotel-hero-accent {
+  background-image: linear-gradient(
+    120deg,
+    rgb(var(--travel-accent)),
+    rgb(var(--color-primary))
+  );
+}
+
+.hotels-page[data-travel-tone] :is(.hotel-card, .hotel-sidebar, .hotel-trust) {
+  border-color: rgb(var(--travel-border));
+}
+
+.hotels-page[data-travel-tone] .hotel-commitment .ui-icon {
+  color: rgb(var(--travel-accent));
+}
+
+.hotels-page[data-travel-tone] .hotel-commitments-banner {
+  background: linear-gradient(
+    115deg,
+    rgb(var(--travel-accent)),
+    rgb(var(--color-brand-deep))
+  );
+}
+
+.fast-track-page[data-travel-tone]
+  :is(
+    .fast-track-rate-group-heading,
+    .fast-track-form-icon,
+    .public-support-heading
+  ) {
+  color: rgb(var(--travel-accent));
+  background-color: rgb(var(--travel-soft));
+}
+
+.fast-track-page[data-travel-tone] .fast-track-rate-group-heading .ui-icon {
+  color: inherit;
+}
+
+.fast-track-page[data-travel-tone]
+  :is(.fast-track-rate-group, .public-support-card) {
+  border-color: rgb(var(--travel-border));
+}
+
+.transfers-page .transfer-vehicle-vip {
+  border-color: rgb(var(--color-sunshine-border));
+}
+
+.transfers-page .transfer-benefit-icon {
+  color: rgb(var(--color-experience-accent));
+  background-color: rgb(var(--color-experience-soft));
+}

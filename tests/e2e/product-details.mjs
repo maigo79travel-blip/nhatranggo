@@ -43,7 +43,15 @@ try {
                   "08:00 - Meeting\nMeet the guide.\n\n09:00 - Visit\nVisit the island.",
               },
             }
-          : {},
+          : id === hotel
+            ? {
+                "hotel-services": {
+                  kind: "text",
+                  label: "Services",
+                  value: "Spa\nAirport pickup\nSpa",
+                },
+              }
+            : {},
       ],
     );
   for (const [id, product, active] of [
@@ -96,6 +104,44 @@ try {
       (url) => url.origin === base && url.pathname === detail,
     );
     await expect(page.locator("h1")).toHaveText(id);
+  }
+  // Tour navigation must work independently of the quick booking action.
+  for (const list of ["/", "/tour-hang-ngay"]) {
+    await go(list);
+    await card(tour)
+      .getByRole("button", { name: "Đặt tour", exact: true })
+      .click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    for (const selector of ["h3", "[data-sale-price]"]) {
+      await go(list);
+      const target = card(tour).locator(selector).first();
+      await target.scrollIntoViewIfNeeded();
+      const rect = await target.boundingBox();
+      assert.ok(rect);
+      await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      await expect(page).toHaveURL(base + "/tour-hang-ngay/" + tour);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+  }
+  for (const [id, hash] of [
+    [hotel, "#gioi-thieu"],
+    [tour, "#lich-trinh"],
+  ]) {
+    await go("/");
+    await card(id).locator(`a[href$="${hash}"]`).click();
+    await expect(page).toHaveURL(
+      (url) => url.hash === hash && url.pathname.endsWith("/" + id),
+    );
+    if (id === hotel) {
+      await expect(page.locator("#gioi-thieu")).toContainText("QA description");
+      await expect(page.locator("#dich-vu li")).toHaveText([
+        "Spa",
+        "Airport pickup",
+      ]);
+    } else {
+      await expect(page.locator("#lich-trinh li")).toHaveCount(2);
+    }
   }
   const query = "?date=2099-12-01&returnDate=2099-12-03&guests=3";
   await go("/khach-san?q=" + hotel + "&" + query.slice(1));

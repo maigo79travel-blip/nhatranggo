@@ -10,15 +10,29 @@ import { getCurrentMessages } from "@/lib/i18n";
 import { publicProductWhere } from "@/modules/travel/product-visibility";
 import { getTransferFareForProduct } from "@/modules/travel/fare-service";
 import { reserveTourSeats } from "@/modules/travel/tour-availability";
+import { reserveRoom } from "@/modules/travel/room-inventory";
+import { lockSubmission } from "./submissions";
 type CreateBookingInput = z.infer<typeof bookingSchema>;
 export async function createBooking(
   input: CreateBookingInput,
   actorId?: string,
+  submissionKey?: string,
 ) {
   const t = await getCurrentMessages();
   const client = await db.connect();
   try {
     await client.query("BEGIN");
+    const message = t.errors.bookingReceivedTemplate.replace(
+      "{brand}",
+      brand.name,
+    );
+    const submission = submissionKey
+      ? await lockSubmission(client, submissionKey, input)
+      : null;
+    if (submission?.id) {
+      await client.query("COMMIT");
+      return { id: submission.id, message, status: "pending", replayed: true };
+    }
     const product = (
       await client.query(
         `SELECT p.price,p.price_verified,p.type FROM products p WHERE p.id=$1 AND ${publicProductWhere} FOR SHARE OF p`,
@@ -38,7 +52,13 @@ export async function createBooking(
       throw new AppError(t.errors.checkOutAfterCheckIn);
     if (
       product.type !== "transfer" &&
-      (input.departureTime || input.returnTime || input.flightNumber || input.pickupAddress || input.dropoffAddress || input.bags != null || input.distanceKm != null)
+      (input.departureTime ||
+        input.returnTime ||
+        input.flightNumber ||
+        input.pickupAddress ||
+        input.dropoffAddress ||
+        input.bags != null ||
+        input.distanceKm != null)
     )
       throw new AppError(t.errors.transferDetailsInvalid);
     if (
@@ -61,36 +81,47 @@ export async function createBooking(
       const offer = await getTransferFareForProduct(
         input.productId,
         roundTrip,
-        client, input.departureTime, input.returnTime,
+        client,
+        input.departureTime,
+        input.returnTime,
       );
       if (!offer) throw new AppError(t.errors.transferUnavailable, 404);
       if (input.guests > offer.maxGuests)
         throw new AppError(
-          t.transfers.maxGuestsTemplate.replace(
-            "{n}",
-            String(offer.maxGuests),
-          ),
+          t.transfers.maxGuestsTemplate.replace("{n}", String(offer.maxGuests)),
         );
       if (roundTrip && offer.returnPrice == null)
         throw new AppError(t.transfers.missingReturnFare);
       if (!input.pickupAddress || !input.dropoffAddress || input.bags == null)
-        throw new AppError([t.transfers.pickupAddress, t.transfers.dropoffAddress, t.transfers.bags].join(" · "));
-      transferQuote = {basePrice: offer.basePrice, nightSurcharge: offer.nightSurcharge, returnBasePrice: offer.returnBasePrice, returnNightSurcharge: offer.returnNightSurcharge, total: offer.total};
+        throw new AppError(
+          [
+            t.transfers.pickupAddress,
+            t.transfers.dropoffAddress,
+            t.transfers.bags,
+          ].join(" · "),
+        );
+      transferQuote = {
+        basePrice: offer.basePrice,
+        nightSurcharge: offer.nightSurcharge,
+        returnBasePrice: offer.returnBasePrice,
+        returnNightSurcharge: offer.returnNightSurcharge,
+        total: offer.total,
+      };
       price = offer.price;
       returnPrice = offer.returnPrice;
     }
     if (input.roomId) {
       if (product.type !== "hotel")
         throw new AppError(t.errors.roomTypeInvalid);
-      const room = (
-        await client.query(
-          "SELECT price,capacity FROM rooms WHERE id=$1 AND product_id=$2 AND active AND supply_verified AND price_verified FOR SHARE",
-          [input.roomId, input.productId],
-        )
-      ).rows[0];
-      if (!room || input.guests > room.capacity)
-        throw new AppError(t.errors.roomCapacityExceeded);
-      price = room.price;
+      price = await reserveRoom(
+        client,
+        input.roomId,
+        input.productId,
+        input.date,
+        input.returnDate!,
+        input.guests,
+        t.errors.roomCapacityExceeded,
+      );
     }
     if (product.type === "hotel" && !input.roomId) {
       const rooms = await client.query(
@@ -124,7 +155,12 @@ export async function createBooking(
         input.roomId ?? null,
         input.returnTime ?? null,
         returnPrice,
-        input.flightNumber || null, transferQuote, input.pickupAddress ?? null, input.dropoffAddress ?? null, input.bags ?? null, input.distanceKm ?? null,
+        input.flightNumber || null,
+        transferQuote,
+        input.pickupAddress ?? null,
+        input.dropoffAddress ?? null,
+        input.bags ?? null,
+        input.distanceKm ?? null,
       ],
     );
     await client.query(
@@ -140,11 +176,21 @@ export async function createBooking(
         actorId ? "Nhân viên tạo đơn thủ công" : "Khách gửi yêu cầu",
       ],
     );
+    if (submission)
+      await client.query(
+        "INSERT INTO booking_submissions(key,digest,booking_id) VALUES($1,$2,$3)",
+        [submissionKey, submission.digest, bookingId],
+      );
+    if (!actorId)
+      await client.query(
+        "INSERT INTO notification_jobs(source,request_id) VALUES('booking',$1)",
+        [bookingId],
+      );
     await client.query("COMMIT");
     return {
       id: bookingId,
       status: "pending",
-      message: t.errors.bookingReceivedTemplate.replace("{brand}", brand.name),
+      message,
     };
   } catch (error) {
     await client.query("ROLLBACK");

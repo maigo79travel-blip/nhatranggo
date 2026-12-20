@@ -9,6 +9,12 @@ import { AppError } from "@/lib/errors";
 export async function listRecords(resource: string) {
   const definition = resources[resource];
   if (!definition) throw new AppError("Không tìm thấy module", 404);
+  if (resource === "customers")
+    return (
+      await db.query(`SELECT c.*,coalesce(s.orders,0) AS orders,coalesce(s.spent,0) AS spent,s.last_visit FROM customers c
+  LEFT JOIN (SELECT phone,count(*)::int AS orders,sum(confirmed_total)::float AS spent,max(departure_date)::text AS last_visit
+  FROM bookings WHERE status='completed' GROUP BY phone) s USING(phone) ORDER BY s.last_visit DESC NULLS LAST,c.id LIMIT 2000`)
+    ).rows;
   const columns =
     resource === "users"
       ? "id,username,role,permissions,active,created_at"
@@ -37,7 +43,8 @@ export async function saveRecord(
 ) {
   const definition = resources[resource];
   if (!definition) throw new AppError("Không tìm thấy module", 404);
-  if (resource === "inquiries" && !recordId) throw new AppError("Yêu cầu được tạo từ biểu mẫu tư vấn.");
+  if (resource === "inquiries" && !recordId)
+    throw new AppError("Yêu cầu được tạo từ biểu mẫu tư vấn.");
   const values = definition.schema.parse(body) as Record<string, unknown>;
   if (recordId) z.uuid().parse(recordId);
   const client = await db.connect();

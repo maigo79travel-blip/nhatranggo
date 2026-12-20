@@ -33,16 +33,12 @@ export const publicFareWhere = `f.active AND p.active AND ${publicRouteWhere}`;
 
 // Public views never select internal relationships, timestamps or future columns.
 export const publicProductPrice = (price = "p.price") =>
-  `CASE WHEN p.type IN ('transfer','hotel') OR p.price_verified THEN ${price} END`;
+  `CASE WHEN p.type='transfer' OR p.price_verified THEN ${price} END`;
 
 export const publicProductFields = (price = "p.price") => `
-  p.id,p.type,${publicProductPrice(price)} AS price,p.image,p.rating,p.original_price,p.active,
+  p.id,p.type,${publicProductPrice(price)} AS price,p.image,p.rating,CASE WHEN p.price_verified THEN p.original_price END AS original_price,p.active,
   p.position,p.collection_id,p.template_id,p.destination_id,
-  concat_ws(' ',p.title,p.location,p.description,p.verified_details,
-    (SELECT string_agg(entry.value->>'value',' ')
-     FROM jsonb_each(COALESCE(p.content,'{}'::jsonb)) AS entry
-     WHERE entry.value->>'kind'='text')
-  ) AS search_text,
+  concat_ws(' ',p.title,p.location,p.description,p.verified_details) AS search_text,
   COALESCE(t.value->>'title',p.title) AS title,
   COALESCE(t.value->>'description',p.description) AS description,
   COALESCE(t.value->>'location',p.location) AS location,

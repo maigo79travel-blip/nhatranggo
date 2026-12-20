@@ -51,6 +51,7 @@ export function RequestReceipt({
       <p className="text-sm">
         {t.booking.requestCode} <strong className="break-all">{id}</strong>
       </p>
+      <ContactBookingActions summary={summary || id} compact />
       <button
         type="button"
         className="public-contact-link"
@@ -82,10 +83,9 @@ export function RequestReceipt({
       <p className="text-sm text-on-surface-variant">
         {t.booking.saveCodeHint}
       </p>
-      <ContactBookingActions summary={summary || id} compact />
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <Link
-          className="public-primary-button"
+          className="public-contact-link"
           href={"/tra-cuu?id=" + encodeURIComponent(id)}
         >
           {locale === "vi" ? "Theo dõi yêu cầu" : t.pages.lookupTitle}

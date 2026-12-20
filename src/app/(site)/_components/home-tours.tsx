@@ -1,10 +1,12 @@
 "use client";
+import { ProductDetailAction } from "@/modules/travel/product-detail-action";
 import { DetailCardLink } from "@/components/catalog/detail-card-link";
 import { tourDetailHref } from "@/modules/travel/tour-detail-fields";
 import { HomeHeading, HomeSectionLink } from "./home-heading";
 import { ContentText, useSiteData, useT } from "@/components/content";
 import { PriceStack } from "@/components/price-stack";
-import { CatalogCard, ProductField } from "@/components/catalog";
+import { ProductBookButton } from "@/modules/travel/product-book-button";
+import { ProductField } from "@/components/catalog";
 import { HomeCardRating } from "./home-card-rating";
 
 export function HomeTours() {
@@ -26,11 +28,10 @@ export function HomeTours() {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
         {tours.map((tour) => {
           return (
-            <CatalogCard
+            <article
               key={tour.id}
-              className="group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border-subtle bg-white shadow-card transition-shadow hover:shadow-card-hover"
-              productId={tour.id}
-              tag="div"
+              className="group relative flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-border-subtle bg-white shadow-card transition-shadow hover:shadow-card-hover"
+              data-product-id={tour.id}
             >
               <div className="relative aspect-[2.66] w-full overflow-hidden bg-surface-muted">
                 <ProductField
@@ -61,7 +62,8 @@ export function HomeTours() {
                     />
                   </DetailCardLink>
                 </div>
-                <div className="mt-5 flex items-end justify-between price-actions flex-wrap gap-3">
+                <ProductDetailAction product={tour} />
+                <div className="mt-1 flex items-end justify-between price-actions flex-wrap gap-3">
                   <PriceStack productId={tour.id}>
                     <ProductField
                       id={tour.id}
@@ -70,17 +72,13 @@ export function HomeTours() {
                       className="text-[clamp(1.125rem,2.25vw,1.625rem)] font-extrabold leading-tight text-sale-price"
                     />
                   </PriceStack>
-                  <button
-                    type="button"
-                    className="home-booking-button relative z-20"
-                  >
-                    {tour.price == null
-                      ? t.common.requestQuote
-                      : t.home.bookTour}
-                  </button>
+                  <ProductBookButton
+                    product={tour}
+                    className="home-booking-button"
+                  />
                 </div>
               </div>
-            </CatalogCard>
+            </article>
           );
         })}
       </div>

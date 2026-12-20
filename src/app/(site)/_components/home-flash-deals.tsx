@@ -1,7 +1,10 @@
 import { Icon } from "@/components/ui/icon";
 import Link from "next/link";
 import { getCurrentMessages } from "@/lib/i18n";
-import { CatalogCard, ProductField } from "@/components/catalog";
+import { ProductBookButton } from "@/modules/travel/product-book-button";
+import { comboDetailHref } from "@/modules/travel/product-detail-href";
+import { DetailCardLink } from "@/components/catalog/detail-card-link";
+import { ProductField } from "@/components/catalog";
 import { PriceStack, ProductDiscount } from "@/components/price-stack";
 import type { Product } from "@/lib/types";
 import {
@@ -51,11 +54,10 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
           <div className="rounded-[28px] bg-gradient-to-b from-primary via-primary via-30% to-brand-light p-4 sm:p-6 lg:p-[30px]">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
               {combos.map((product) => (
-                <CatalogCard
+                <article
                   key={product.id}
-                  productId={product.id}
-                  tag="article"
-                  className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-muted text-on-surface"
+                  data-product-id={product.id}
+                  className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-muted text-on-surface"
                 >
                   <div className="relative aspect-[2.58] overflow-hidden bg-surface-tinted">
                     <ProductField
@@ -73,8 +75,10 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
                   </div>
                   <div className="flex flex-1 flex-col gap-3 p-4 lg:px-5">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="line-clamp-2 text-lg font-extrabold leading-snug">
-                        {product.title}
+                      <h3 className="text-lg font-extrabold leading-snug">
+                        <DetailCardLink href={comboDetailHref(product.id)}>
+                          {product.title}
+                        </DetailCardLink>
                       </h3>
                       <HomeCardRating rating={product.rating} variant="tour" />
                     </div>
@@ -92,14 +96,13 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
                           className="text-[22px] font-extrabold leading-tight text-sale-price"
                         />
                       </PriceStack>
-                      <button type="button" className="home-booking-button">
-                        {product.price == null
-                          ? t.common.requestQuote
-                          : t.home.bookCombo}
-                      </button>
+                      <ProductBookButton
+                        product={product}
+                        className="home-booking-button"
+                      />
                     </div>
                   </div>
-                </CatalogCard>
+                </article>
               ))}
             </div>
           </div>
