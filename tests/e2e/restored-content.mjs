@@ -120,11 +120,17 @@ try {
     );
     await page.goto(base + "/xe-dua-don");
     await page.locator("body[data-hydrated=true]").waitFor();
-    await expect(page.locator(".transfer-fleet article")).toHaveCount(3);
+    await expect(page.locator(".transfer-fleet article")).toHaveCount(4);
     for (const card of await page.locator(".transfer-fleet article").all()) {
       await expect(card.locator("h3")).not.toBeEmpty();
       await expect(card.locator("p")).not.toBeEmpty();
-      assert.ok((await card.locator("li").count()) >= 3);
+      if (
+        await card.evaluate((node) =>
+          node.classList.contains("transfer-vehicle-vip"),
+        )
+      ) {
+        await expect(card.locator('a[href^="https://zalo.me/"]')).toBeVisible();
+      } else assert.ok((await card.locator("li").count()) >= 3);
     }
     await expect(
       page

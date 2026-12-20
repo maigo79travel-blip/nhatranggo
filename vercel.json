@@ -3,5 +3,6 @@
   "framework": "nextjs",
   "installCommand": "npm ci --include=dev",
   "buildCommand": "node scripts/vercel-build.mjs",
+  "crons": [{ "path": "/api/cron/notifications", "schedule": "15 1 * * *" }],
   "regions": ["icn1"]
 }

@@ -7,7 +7,7 @@ export const crmResources: Record<string, ResourceDefinition> = {
     label: "Khách hàng",
     icon: "group",
     roles: ["booking"],
-    columns: ["name", "phone", "email"],
+    columns: ["name", "phone", "email", "orders", "spent", "last_visit"],
     schema: z.object({
       name: title,
       phone,

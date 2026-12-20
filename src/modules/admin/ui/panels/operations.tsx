@@ -159,6 +159,20 @@ export function AdminAccount({ user }: { user: AdminUser }) {
             <Icon name="verified_user" /> Đổi mật khẩu sẽ kết thúc các phiên
             đăng nhập hiện tại.
           </p>
+          <button
+            type="button"
+            className="ad-button"
+            onClick={async () => {
+              try {
+                await api("session?all=1", "DELETE");
+                window.location.replace("/admin");
+              } catch (error) {
+                notify((error as Error).message, true);
+              }
+            }}
+          >
+            Đăng xuất trên mọi thiết bị
+          </button>
         </aside>
       </div>
       <AdminNotice notice={notice} dismiss={clearNotice} />

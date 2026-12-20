@@ -2,8 +2,13 @@
 
 ## Cập nhật triển khai 2026-12-15
 
+- Nhánh hiện tại bổ sung điều hướng card khách sạn/tour bằng native Link phủ toàn card, giữ nút đặt nhanh riêng. Trang `/khach-san/[id]` có giới thiệu, tiện ích/chính sách và loại phòng; `/khach-san/[id]/phong/[roomId]` có chi tiết phòng và đặt đúng roomId. Ngày/số khách được giữ qua URL và form; tour detail dùng lại ngữ cảnh tìm kiếm. Dữ liệu phòng/API dùng chung truy vấn whitelist, phòng ẩn/khác khách sạn trả 404, phòng chưa xác minh giá chỉ hỏi phòng. Không cần migration.
+- Tại lần kiểm tra này, cả local/Supabase chưa có hạng phòng active. Nhập dữ liệu thật tại `/admin/khach-san/loai-phong`; UI hiển thị liên hệ khi chưa có phòng, không tự tạo giá/phòng giả. E2E `test:product-details` dùng DB tạm với các fixture và kiểm tra click ảnh/card, room detail, lưu đúng room/giá/ngày/số khách, XSS, 404 và responsive 320–1440.
+
+- Telegram admin được hoàn thiện tại `/admin/cai-dat/telegram`: hướng dẫn kết nối, lưu/thay/xóa token, Chat ID/Topic ID, nhóm thông báo và gửi thử; chỉ super_admin. Lưu qua notification_settings đã có, không cần migration. Giữ tương thích cấu hình cũ dùng env; sau khi chủ động xóa/tắt trong admin, env không tự kích hoạt lại token/topic. Tests dùng DB tạm và token giả, không gửi Telegram thật.
+
 - Production từng trả Home 500/API sản phẩm 503 sau merge PR #8 vì thiếu 13 migration (080–098). Đã backup schema public và dữ liệu tại `.local/db-backups/pre-auto-migrate-2026-12-15T16-15-25-059Z.dump`, thử toàn bộ migration trong transaction rồi rollback, sau đó migrate thật thành công. Supabase hiện có đủ 38/38 migration; không chạy seed tổng.
-- Đã kiểm tra website production: Home, Tour, Xe đưa đón, API khách sạn đều HTTP 200. Cờ xác minh mới vẫn false cho 11 tour/3 combo đang active; admin cần duyệt trước khi các dịch vụ này được hiển thị theo chính sách xác minh. Không tự bật cờ hoặc ghi đè dữ liệu admin.
+- Sau khi người dùng yêu cầu seed, đã backup và đồng bộ đúng 28 sản phẩm seed từ local lên Supabase (14 hotel, 11 tour, 3 combo), gồm cờ hiển thị/giá và 11 lộ trình tour. Không nhập draft/QA, không sửa đơn/tài khoản/Telegram. Kiểm tra API production đủ 14/11/3; Home và tour detail trả 200. Chạy lại kế hoạch đồng bộ cho 0 thay đổi. Receipt theo bản ghi `.local/db-backups/public-catalog-seed-rows-1797352332273.json`.
 - `vercel.json` dùng `node scripts/vercel-build.mjs`: build thành công rồi migrate production trước khi deploy hoàn tất. Production bắt buộc DIRECT_URL session/direct, Preview/local không migrate. Thiếu cấu hình hoặc lỗi migration chặn deployment mới. Không tự seed/reset admin. Nếu dashboard ghi đè Build Command, đổi về lệnh này hoặc dùng cấu hình repository; bật system environment variables. Xem `docs/vercel.md`.
 - Các ghi chú trạng thái Supabase/local bên dưới là lịch sử cũ, không dùng để kết luận schema production hiện tại.
 
@@ -78,6 +83,10 @@ Kiểm thử trình duyệt cần Chromium và server trỏ đúng database ki�
 - Xác minh lại `/api/health`, `/xe-dua-don`, báo giá `/api/fares`, đăng nhập Admin và các trang danh mục. Kiểm tra đọc có thể thực hiện trên production, còn kiểm thử ghi dùng database tách riêng.
 
 ## Tài liệu tham chiếu
+
+Footer triển khai theo Figma `100:2153`, gồm bốn cột, SVG riêng tại `public/icons/figma-footer/`, CSS tại `src/components/site/site-footer.css`. Email mặc định được chủ web cho phép dùng `lienhe@nhatranggo.vn`, CMS có email sẽ ghi đè. Phiên bản/commit/môi trường nằm cuối footer và `/api/version`, sinh lúc build qua `scripts/lib/build-info.mjs`; không cần migration. Kiểm thử `test:footer` kiểm tra giao diện responsive, tài nguyên SVG và thông tin phiên bản; `test:deployment` kiểm tra nguồn metadata.
+
+Trang đặt xe đối chiếu lại Figma `100:317`: báo giá gọn, bốn mục lợi ích, bốn thẻ xe. Limousine chỉ là liên kết tư vấn vì hệ thống chưa có loại xe/nguồn cung/giá tương ứng; không thêm giá mẫu, không nới validation API. Xe 4/7/16 chỗ vẫn lấy giá thật và mở form đặt xe. Điều kiện phụ thu thực tế được giữ dù khác số liệu minh họa trong Figma. Sao chép chuyến/hotline ở hero được thu gọn trong disclosure, vẫn hiển thị đầy đủ ở các form khác. Kiểm thử `test:transfers-design` kiểm tra năm kích thước màn hình, dropdown, chọn xe, API báo giá và kiểm tra lượt về, không tạo đơn thử.
 
 - [README](README.md) · [Kiến trúc](docs/architecture.md) · [Đối chiếu đề án](docs/modules.md) · [Triển khai](docs/vercel.md)
 - File Figma BOOKING. [Trang chủ](https://www.figma.com/design/P2QPQwAEQqKg6i9fGhqosz/BOOKING?node-id=48-771&m=dev) · [Màu](https://www.figma.com/design/P2QPQwAEQqKg6i9fGhqosz/BOOKING?node-id=314-859&m=dev) · [Xe đưa đón](https://www.figma.com/design/P2QPQwAEQqKg6i9fGhqosz/BOOKING?node-id=100-317&m=dev) · [Khách sạn](https://www.figma.com/design/P2QPQwAEQqKg6i9fGhqosz/BOOKING?node-id=275-670&m=dev)

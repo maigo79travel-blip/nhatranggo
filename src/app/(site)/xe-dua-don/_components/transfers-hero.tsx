@@ -18,14 +18,17 @@ import {
   transferRoutes,
   transferVehicleOptions,
 } from "./transfer-options";
-import { transferLegPrice, transferTerms } from "@/modules/travel/transfer-pricing";
+import {
+  transferLegPrice,
+  transferTerms,
+} from "@/modules/travel/transfer-pricing";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useTransferVehicle } from "./transfers-vehicle-selection";
 
 const highlights = [
   ["flight_land", "transfers.text-067"],
   ["badge", "transfers.text-068"],
-
+  ["cancel", "transfers.text-069"],
 ] as const;
 
 function QuoteField({
@@ -212,8 +215,16 @@ export function TransfersHero() {
     setBusy(true);
     setError("");
     try {
-      const params = new URLSearchParams({ pickup, dropoff, vehicle, departureTime });
-      if (roundTrip) { params.set("roundTrip", "true"); params.set("returnTime", returnTime); }
+      const params = new URLSearchParams({
+        pickup,
+        dropoff,
+        vehicle,
+        departureTime,
+      });
+      if (roundTrip) {
+        params.set("roundTrip", "true");
+        params.set("returnTime", returnTime);
+      }
       const response = await fetch(`/api/fares?${params}`);
       if (!response.ok) {
         const body = await response.json();
@@ -264,12 +275,16 @@ export function TransfersHero() {
           className="transfer-hero-heading tracking-tight font-extrabold"
         >
           <span className="block">
-            {label === t.transfers.defaultHeroLabel ? t.transfers.defaultHeroTitle : label}
+            {label === t.transfers.defaultHeroLabel
+              ? t.transfers.defaultHeroTitle
+              : label}
           </span>
           <span className="transfer-accent mt-2 inline-block uppercase">
             <ContentText contentKey="transfers.text-028" />
             <br />
-            {subtitle === t.transfers.defaultHeroSubtitle ? t.transfers.defaultHeroSubtitle : subtitle}
+            {subtitle === t.transfers.defaultHeroSubtitle
+              ? t.transfers.defaultHeroSubtitle
+              : subtitle}
           </span>
         </h1>
 
@@ -285,7 +300,7 @@ export function TransfersHero() {
             disabled={busy}
           >
             <legend className="sr-only">{t.transfers.tripInfoLegend}</legend>
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="transfer-service-options flex flex-wrap items-center justify-between gap-3">
               <div
                 className="flex flex-wrap gap-2"
                 role="group"
@@ -306,7 +321,9 @@ export function TransfersHero() {
                     }}
                   >
                     <Icon name={option.icon} className="shrink-0 text-lg" />
-                    {t.transfers.routes[option.id as keyof typeof t.transfers.routes]?.label ?? option.label}
+                    {t.transfers.routes[
+                      option.id as keyof typeof t.transfers.routes
+                    ]?.label ?? option.label}
                   </button>
                 ))}
               </div>
@@ -399,7 +416,9 @@ export function TransfersHero() {
                   <input
                     className="transfer-control"
                     aria-label={t.transfers.timeLabel}
-                    name="departureTime" value={pickupTime} onChange={(event) => setPickupTime(event.target.value)}
+                    name="departureTime"
+                    value={pickupTime}
+                    onChange={(event) => setPickupTime(event.target.value)}
                     type="time"
                     required
                   />
@@ -429,7 +448,7 @@ export function TransfersHero() {
                 disabled={!pickup || !dropoff || pickup === dropoff || busy}
               >
                 <Icon name="search" className="shrink-0 text-lg" />
-                {busy ? t.transfers.searching : t.transfers.bookBtn}
+                {busy ? t.transfers.searching : t.transfers.searchSubmit}
               </button>
             </div>
 
@@ -459,7 +478,9 @@ export function TransfersHero() {
                   <input
                     id="transfer-return-time"
                     className="transfer-control"
-                    name="returnTime" value={inboundTime} onChange={(event) => setInboundTime(event.target.value)}
+                    name="returnTime"
+                    value={inboundTime}
+                    onChange={(event) => setInboundTime(event.target.value)}
                     type="time"
                     required
                   />
@@ -500,7 +521,10 @@ export function TransfersHero() {
 
           <div className="transfer-quote-result">
             <div className="flex items-start gap-3">
-              <Icon name="sell" className="mt-1 shrink-0 text-lg text-primary" />
+              <Icon
+                name="sell"
+                className="mt-1 shrink-0 text-lg text-primary"
+              />
               <div>
                 <p className="text-sm font-bold">
                   {t.transfers.suggestedRoute} · {pickupName} → {dropoffName}
@@ -508,19 +532,26 @@ export function TransfersHero() {
                 <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
                   {transferTerms(route, t.transfers, selectedRoute?.category)}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                  <strong>{t.transfers.nightSurchargeTitle}:</strong> {t.transfers.nightSurchargeRule}
-                </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="transfer-quote-actions flex flex-wrap items-center gap-4">
               <div aria-live="polite">
                 <p className="text-xs font-semibold">
                   {roundTrip
                     ? t.transfers.roundTripNote
                     : t.transfers.oneWayNote}
                 </p>
-                {outbound && <p className="text-xs">{t.transfers.baseFare} {formatMoney(outbound.basePrice + (inbound?.basePrice ?? 0), locale)} · {t.transfers.nightFee} {formatMoney(outbound.nightSurcharge + (inbound?.nightSurcharge ?? 0), locale)}</p>}
+                {outbound && nightTotal !== 0 && (
+                  <p className="text-xs">
+                    {t.transfers.baseFare}{" "}
+                    {formatMoney(
+                      outbound.basePrice + (inbound?.basePrice ?? 0),
+                      locale,
+                    )}{" "}
+                    · {t.transfers.nightFee}{" "}
+                    {formatMoney(nightTotal ?? 0, locale)}
+                  </p>
+                )}
                 <p
                   id="route-price"
                   className={
@@ -537,7 +568,11 @@ export function TransfersHero() {
                         : t.transfers.contactForQuote)}
                 </p>
               </div>
-              <ContactBookingActions summary={heroSummary} compact />
+              <ContactBookingActions
+                summary={heroSummary}
+                compact
+                collapseSecondary
+              />
             </div>
           </div>
         </form>
@@ -552,6 +587,15 @@ export function TransfersHero() {
               <ContentText contentKey={key} />
             </li>
           ))}
+          <li className="flex min-w-0 items-center gap-3 text-sm font-bold sm:text-base">
+            <Icon name="schedule" className="transfer-feature-icon shrink-0" />
+            <a
+              href="#dieu-kien-gia-xe"
+              className="underline-offset-4 hover:underline"
+            >
+              {t.transfers.nightSurchargeTitle}
+            </a>
+          </li>
         </ul>
       </div>
     </section>

@@ -9,17 +9,27 @@ import { copyText } from "./trip-summary";
 export function ContactBookingActions({
   summary,
   compact = false,
+  collapseSecondary = false,
 }: {
   summary: string;
   compact?: boolean;
+  collapseSecondary?: boolean;
 }) {
   const { content } = useSiteData();
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [manualCopy, setManualCopy] = useState(false);
   const contact = contactInfo(content);
-  const zaloHref = /^https:\/\//i.test(contact.zalo || "") ? contact.zalo : "";
-  const telDigits = (contact.telephone || contact.phone || "").replace(/[^\d+]/g, "");
+  const zaloHref = /^https:\/\/(?:www\.)?zalo\.me\/[a-zA-Z0-9_.-]+\/?$/.test(
+    contact.zalo || "",
+  )
+    ? contact.zalo
+    : "";
+  const collapseActions = collapseSecondary && Boolean(zaloHref);
+  const telDigits = (contact.telephone || contact.phone || "").replace(
+    /[^\d+]/g,
+    "",
+  );
   const telHref = telDigits ? `tel:${telDigits}` : "";
   const hotlineLabel = contact.phone || telDigits;
 
@@ -43,32 +53,60 @@ export function ContactBookingActions({
             onClick={() => {
               void handleCopy();
             }}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary bg-primary/10 px-3.5 py-2 text-sm font-bold text-primary transition-colors hover:bg-primary hover:text-white"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary bg-primary px-4 py-3 text-sm font-bold text-on-primary transition-colors hover:bg-brand-deep"
           >
-            <img src="/icons/contact/zalo.png" alt="" className="h-4 w-4 shrink-0" />
+            <img
+              src="/icons/contact/zalo.png"
+              alt=""
+              className="h-4 w-4 shrink-0"
+            />
             {t.booking.bookViaZalo}
           </a>
         )}
-        <button
-          type="button"
-          onClick={() => {
-            void handleCopy();
-          }}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-white px-3.5 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
+        <details
+          className={
+            collapseActions
+              ? "w-full text-xs text-on-surface-variant"
+              : "contents"
+          }
+          open={collapseActions ? undefined : true}
         >
-          <Icon name={copied ? "check" : "description"} className="text-base" />
-          {t.booking.copyTripInfo}
-        </button>
-        {telHref && (
-          <a
-            href={telHref}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-white px-3.5 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
+          <summary
+            className={collapseActions ? "cursor-pointer py-1" : "hidden"}
           >
-            <Icon name="call" className="text-base text-primary" />
-            {t.booking.callHotline} {hotlineLabel}
-          </a>
-        )}
+            {t.common.contact}
+          </summary>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void handleCopy();
+              }}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-white px-3.5 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
+            >
+              <Icon
+                name={copied ? "check" : "description"}
+                className="text-base"
+              />
+              {t.booking.copyTripInfo}
+            </button>
+            {collapseSecondary && telHref && (
+              <a
+                href={telHref}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-white px-3.5 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
+              >
+                <Icon name="call" className="text-base text-primary" />
+                {t.booking.callHotline} {hotlineLabel}
+              </a>
+            )}
+          </div>
+        </details>
       </div>
+      {!zaloHref && (
+        <p role="alert" className="text-sm">
+          {t.booking.zaloUnavailable}
+        </p>
+      )}
       {manualCopy && (
         <label className="block text-sm">
           {t.booking.copyTripInfo}
@@ -86,8 +124,11 @@ export function ContactBookingActions({
           {t.booking.copiedTripInfo}
         </p>
       ) : (
-        zaloHref && (
-          <p className="text-xs text-on-surface-variant">{t.booking.zaloFallbackHint}</p>
+        zaloHref &&
+        !collapseSecondary && (
+          <p className="text-xs text-on-surface-variant">
+            {t.booking.zaloFallbackHint}
+          </p>
         )
       )}
     </div>

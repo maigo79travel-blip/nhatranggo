@@ -72,6 +72,7 @@ export async function ServiceSearchResults({
       destination: destination.data,
       sort: sort.data,
       date: draft.date,
+      returnDate: draft.returnDate,
       guests: draft.guests,
       limit: pageSize + 1,
       offset: (page - 1) * pageSize,

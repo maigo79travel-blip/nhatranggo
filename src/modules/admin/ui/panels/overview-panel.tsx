@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { buildInfo } from "@/config/build-info";
 import { Icon } from "@/components/ui/icon";
 import { Status } from "../primitives/admin-badge";
 import { Empty } from "../primitives/admin-empty";
@@ -42,9 +43,17 @@ export function OverviewPanel({
         {canManageBookings && (
           <>
             <div className="ad-stat-card">
-              <dt>Yêu cầu báo giá đã nhận</dt><dd className="ad-stat-value">{stats?.inquiries ?? "—"}</dd>
-              <dd className="ad-stat-meta">{stats?.followups ?? "—"} yêu cầu cần hỏi lại · {stats?.empty_searches ?? "—"} lượt tìm chưa có kết quả</dd>
-              <dd><Link className="ad-text-button" href="/admin/yeu-cau-bao-gia">Xử lý yêu cầu <Icon name="arrow_forward"/></Link></dd>
+              <dt>Yêu cầu báo giá đã nhận</dt>
+              <dd className="ad-stat-value">{stats?.inquiries ?? "—"}</dd>
+              <dd className="ad-stat-meta">
+                {stats?.followups ?? "—"} yêu cầu cần hỏi lại ·{" "}
+                {stats?.empty_searches ?? "—"} lượt tìm chưa có kết quả
+              </dd>
+              <dd>
+                <Link className="ad-text-button" href="/admin/yeu-cau-bao-gia">
+                  Xử lý yêu cầu <Icon name="arrow_forward" />
+                </Link>
+              </dd>
             </div>
             <div className="ad-stat-card ad-stat-priority">
               <dt>Đơn chờ xác nhận</dt>
@@ -91,6 +100,69 @@ export function OverviewPanel({
         )}
       </dl>
 
+      {canManageBookings && stats && (
+        <section className="ad-panel p-5 space-y-4">
+          <h2 className="font-bold">Lịch phục vụ hôm nay</h2>
+          <div className="flex flex-wrap gap-4">
+            <span>{stats.checkins} nhận phòng</span>
+            <span>{stats.checkouts} trả phòng</span>
+            <span>{stats.tours_today} đơn tour</span>
+            <Link className="ad-text-button" href="/admin/dat-cho">
+              {stats.unassigned} đơn xe từ hôm nay chưa phân đối tác
+            </Link>
+          </div>
+          {stats.failed_notifications > 0 && (
+            <p role="alert" className="text-error">
+              {stats.failed_notifications} thông báo Telegram gửi thất bại. Kiểm
+              tra danh sách đơn và yêu cầu báo giá.
+            </p>
+          )}
+          <h2 className="font-bold">
+            Giá trị đơn đã xác nhận theo ngày sử dụng
+          </h2>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {(
+              [
+                ["Hôm nay", stats.today_value],
+                ["Tuần này", stats.week_value],
+                ["Tháng này", stats.month_value],
+                ["Tháng trước", stats.previous_month],
+              ] as const
+            ).map(([name, value]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd className="font-bold">{money(value)}</dd>
+                <div className="mt-2 rounded bg-surface-muted">
+                  <div
+                    className="h-1.5 rounded bg-primary"
+                    style={{
+                      width:
+                        (100 * value) /
+                          Math.max(
+                            1,
+                            stats.today_value,
+                            stats.week_value,
+                            stats.month_value,
+                            stats.previous_month,
+                          ) +
+                        "%",
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </dl>
+          <p className="text-sm">
+            Tất cả thời gian · Còn phải thu {money(stats.outstanding)} · Lãi gộp
+            đơn hoàn tất theo chi phí đã nhập {money(stats.gross_profit)} ·{" "}
+            {stats.cancelled} đơn hủy
+          </p>
+        </section>
+      )}
+      <p className="text-xs text-on-surface-variant">
+        NhaTrangGo {buildInfo.version} · {buildInfo.commit.slice(0, 7)} ·{" "}
+        {buildInfo.environment}
+      </p>
       <div className="ad-overview-grid">
         {canManageBookings && (
           <section className="ad-panel">

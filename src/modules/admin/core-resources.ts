@@ -22,20 +22,33 @@ export async function getAdminOverview(
   const [catalog, categories, updates, bookingStats, bookings] =
     await Promise.all([
       db.query(
-        `SELECT count(*)::int AS services, count(*) FILTER (WHERE active AND supply_verified)::int AS active_services,
+        `SELECT count(*)::int AS services, count(*) FILTER (WHERE active AND (type='hotel' OR supply_verified))::int AS active_services,
         (SELECT count(*)::int FROM site_content) AS content,
         (SELECT count(*)::int FROM transfer_fares WHERE active) AS fares
        FROM products WHERE type<>'transfer'`,
       ),
       db.query(
-        "SELECT type,count(*)::int AS count FROM products WHERE type<>'transfer' AND active AND supply_verified GROUP BY type ORDER BY count(*) DESC,type",
+        "SELECT type,count(*)::int AS count FROM products WHERE type<>'transfer' AND active AND (type='hotel' OR supply_verified) GROUP BY type ORDER BY count(*) DESC,type",
       ),
       db.query(
         "SELECT id,title,type,image,updated_at FROM products WHERE type<>'transfer' ORDER BY updated_at DESC,id LIMIT 4",
       ),
       includeBookings
         ? db.query(
-            `SELECT count(*)::int AS bookings,
+            `WITH local AS (SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS today)
+             SELECT count(*)::int AS bookings,
+             count(*) FILTER (WHERE status='cancelled')::int AS cancelled,
+             count(*) FILTER (WHERE status <> 'cancelled' AND departure_date=today AND kind='hotel')::int AS checkins,
+             count(*) FILTER (WHERE status <> 'cancelled' AND return_date=today AND kind='hotel')::int AS checkouts,
+             count(*) FILTER (WHERE status <> 'cancelled' AND departure_date=today AND kind='tour')::int AS tours_today,
+             count(*) FILTER (WHERE status IN ('pending','contacted','confirmed') AND departure_date>=today AND kind='transfer' AND partner_id IS NULL)::int AS unassigned,
+             (SELECT count(*)::int FROM notification_jobs WHERE attempts>=6) AS failed_notifications,
+             COALESCE(sum(confirmed_total) FILTER (WHERE status IN ('confirmed','completed') AND departure_date=today),0)::float AS today_value,
+             COALESCE(sum(confirmed_total) FILTER (WHERE status IN ('confirmed','completed') AND date_trunc('week',departure_date::timestamp)=date_trunc('week',today::timestamp)),0)::float AS week_value,
+             COALESCE(sum(confirmed_total) FILTER (WHERE status IN ('confirmed','completed') AND date_trunc('month',departure_date::timestamp)=date_trunc('month',today::timestamp)),0)::float AS month_value,
+             COALESCE(sum(confirmed_total) FILTER (WHERE status IN ('confirmed','completed') AND date_trunc('month',departure_date::timestamp)=date_trunc('month',today::timestamp)-interval '1 month'),0)::float AS previous_month,
+             COALESCE(sum(confirmed_total-paid_amount) FILTER (WHERE status IN ('confirmed','completed')),0)::float AS outstanding,
+             COALESCE(sum(confirmed_total-partner_cost) FILTER (WHERE status='completed'),0)::float AS gross_profit,
              (SELECT coalesce(sum(searches),0)::int FROM empty_search_counts) AS empty_searches,
              (SELECT count(*)::int FROM travel_inquiries) AS inquiries,
              (SELECT count(*)::int FROM travel_inquiries WHERE needs_followup) AS followups,
@@ -43,7 +56,7 @@ export async function getAdminOverview(
              count(*) FILTER (WHERE status='pending')::int AS pending,
              count(*) FILTER (WHERE status='completed')::int AS completed,
              COALESCE(sum(confirmed_total) FILTER (WHERE status='completed'),0)::float AS revenue
-           FROM bookings`,
+           FROM bookings b JOIN (SELECT id AS pid,type AS kind FROM products) p ON p.pid=b.product_id CROSS JOIN local`,
           )
         : null,
       includeBookings

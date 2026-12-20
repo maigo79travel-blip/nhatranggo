@@ -18,6 +18,7 @@ const productListQuery = z
     destination: z.uuid().optional(),
     category: z.string().max(40).optional(),
     homeFilter: z.enum(homeHotelQueryFilters).optional(),
+    returnDate: z.iso.date().optional(),
     date: z.iso
       .date()
       .refine((date) => date >= vietnamToday(), "Ngày sử dụng phải từ hôm nay")
@@ -26,6 +27,11 @@ const productListQuery = z
     limit: z.coerce.number().int().min(1).max(100).default(50),
     offset: z.coerce.number().int().min(0).max(10000).default(0),
   })
+  .refine(
+    ({ type, date, returnDate }) =>
+      type !== "hotel" || !returnDate || (!!date && returnDate > date),
+    "Ngày trả phòng phải sau ngày nhận phòng",
+  )
   .refine(
     ({ type, homeFilter }) => !homeFilter || type === "hotel",
     "Bộ lọc Trang chủ chỉ áp dụng cho khách sạn",
@@ -51,6 +57,7 @@ export async function GET(request: Request) {
       homeHotelFilter: params.homeFilter,
       destination: params.destination,
       date: params.date,
+      returnDate: params.returnDate,
       guests: params.guests,
       categoryTerms:
         params.category && Object.hasOwn(categories, params.category)

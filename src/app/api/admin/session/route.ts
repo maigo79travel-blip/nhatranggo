@@ -1,3 +1,4 @@
+import { checkSecondFactor } from "@/modules/admin/second-factor";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
@@ -26,6 +27,10 @@ export async function POST(request: Request) {
     const data = z
       .object({
         username: z.string().trim().min(1).max(80),
+        code: z
+          .string()
+          .regex(/^\d{6}$/)
+          .optional(),
         password: z.string().min(1).max(200),
       })
       .parse(await readJson(request));
@@ -46,6 +51,8 @@ export async function POST(request: Request) {
     );
     if (!rows[0] || !validPassword)
       throw new AppError("Tên đăng nhập hoặc mật khẩu không đúng", 401);
+    if (!(await checkSecondFactor(rows[0].id, data.code)))
+      return Response.json({ requiresOtp: true });
     await db.query("DELETE FROM request_limits WHERE key=$1", [key]);
     await createSession(rows[0].id, secureCookies(request));
     return Response.json({ ok: true });
@@ -56,6 +63,13 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     if (!sameOrigin(request)) throw new AppError("Yêu cầu không hợp lệ", 403);
+    if (new URL(request.url).searchParams.get("all") === "1") {
+      const user = await adminUser();
+      if (user)
+        await db.query("DELETE FROM admin_sessions WHERE user_id=$1", [
+          user.id,
+        ]);
+    }
     await destroySession();
     return Response.json({ ok: true });
   } catch (error) {

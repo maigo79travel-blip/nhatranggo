@@ -47,12 +47,46 @@ export function HotelsListing({
   const [page, setPage] = useState(1);
   const drawer = useRef<HTMLDialogElement>(null);
 
+  const [retry, setRetry] = useState(0);
+  const [availability, setAvailability] = useState<{
+    search: HotelSearchState;
+    ids: Set<string> | null;
+  }>();
+  const hasDates = Boolean(search.checkIn && search.checkOut);
+  const loading = hasDates && availability?.search !== search;
+  const failed = hasDates && !loading && !availability?.ids;
+  useEffect(() => {
+    if (!hasDates) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({
+      date: search.checkIn,
+      returnDate: search.checkOut,
+      guests: search.guests,
+    });
+    void fetch("/api/products/availability?" + query, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw Error();
+        const ids: string[] = await response.json();
+        if (!controller.signal.aborted)
+          setAvailability({ search, ids: new Set(ids) });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAvailability({ search, ids: null });
+      });
+    return () => controller.abort();
+  }, [search, hasDates, retry]);
+
   const activeHotels = useMemo(
     () =>
       products.filter(
-        (product) => product.type === "hotel" && product.active !== false,
+        (product) =>
+          product.type === "hotel" &&
+          product.active !== false &&
+          (!hasDates || (!loading && availability?.ids?.has(product.id))),
       ),
-    [products],
+    [products, availability, hasDates, loading],
   );
   const areaCounts = useMemo(() => {
     const hotelTexts = activeHotels.map(productSearchBlob);
@@ -191,7 +225,23 @@ export function HotelsListing({
           {visibleHotels.map((product) => (
             <HotelCard key={product.id} product={product} search={search} />
           ))}
-          {visibleHotels.length === 0 && (
+          {loading && <p role="status">{t.home.loadingHotels}</p>}
+          {failed && (
+            <div role="alert">
+              {t.home.hotelsLoadError}{" "}
+              <button
+                type="button"
+                className="hotel-button"
+                onClick={() => {
+                  setAvailability(undefined);
+                  setRetry((n) => n + 1);
+                }}
+              >
+                {t.common.retry}
+              </button>
+            </div>
+          )}
+          {!failed && !loading && visibleHotels.length === 0 && (
             <div className="grid justify-items-center gap-4 rounded-[18px] border border-brand-light bg-surface p-8 text-center">
               <p className="font-semibold">{t.hotels.noMatchingHotels}</p>
               <button

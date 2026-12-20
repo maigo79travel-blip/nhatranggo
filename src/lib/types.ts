@@ -98,6 +98,18 @@ export type AdminOverviewData = {
     content: number;
     completed: number;
     revenue: number;
+    cancelled: number;
+    checkins: number;
+    checkouts: number;
+    tours_today: number;
+    unassigned: number;
+    failed_notifications: number;
+    today_value: number;
+    week_value: number;
+    month_value: number;
+    previous_month: number;
+    outstanding: number;
+    gross_profit: number;
     fares: number;
   };
   categories: { type: string; count: number }[];

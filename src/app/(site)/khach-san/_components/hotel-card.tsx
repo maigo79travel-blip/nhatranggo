@@ -1,4 +1,5 @@
 "use client";
+import { ProductDetailAction } from "@/modules/travel/product-detail-action";
 
 import { Icon } from "@/components/ui/icon";
 import type { Product } from "@/lib/types";
@@ -6,6 +7,9 @@ import { ProductField } from "@/components/catalog";
 import { useCatalog } from "@/components/catalog/catalog-context";
 import { useT } from "@/components/content";
 import { PriceStack, ProductDiscount } from "@/components/price-stack";
+import { DetailCardLink } from "@/components/catalog/detail-card-link";
+import { hotelDetailHref } from "@/modules/travel/product-detail-href";
+import { hotelDisplayDetails } from "@/modules/travel/hotel-display-details";
 import { bookingDraft } from "@/modules/travel/search";
 import type { HotelSearchState } from "./hotels-hero";
 
@@ -18,35 +22,30 @@ export function HotelCard({
 }) {
   const t = useT();
   const catalog = useCatalog();
-  const contentValue = (index: number) => {
-    const key = `field-${String(index).padStart(3, "0")}`;
-    const value = product.content?.[key]?.value;
-    return typeof value === "string" ? value.trim() : "";
-  };
-  const homeCard = product.collection_id === "home-collection-2";
-  // Some hotel templates have a second promo field before the photo caption.
-  const secondBadge = product.content?.["field-016"]?.kind === "text";
-  const shift = secondBadge ? 1 : 0;
-  const tags = (homeCard ? [3, 4] : secondBadge ? [4, 5] : [4])
-    .map(contentValue)
-    .filter((tag) => tag && !tag.includes("%"));
-  const starLabel = homeCard ? "" : contentValue(6 + shift);
-  const stars = Number(starLabel.match(/^([1-5])\b/)?.[1]);
-  const amenities = (homeCard ? [5, 6, 7] : [9 + shift, 10 + shift, 11 + shift])
-    .map(contentValue)
-    .filter(Boolean);
-  const policy = homeCard ? "" : contentValue(12 + shift);
-  const mealNote = homeCard ? "" : contentValue(14 + shift);
-  const unit = contentValue(homeCard ? 10 : 13 + shift) || t.hotels.perNight;
-  const cta =
-    contentValue(homeCard ? 11 : 15 + shift) || t.hotels.viewRoomsBook;
+  const {
+    tags,
+    starLabel,
+    stars,
+    amenities,
+    policy,
+    mealNote,
+    unit: storedUnit,
+    cta: storedCta,
+  } = hotelDisplayDetails(product);
+  const unit = storedUnit || t.hotels.perNight;
+  const cta = storedCta || t.hotels.viewRoomsBook;
+  const draft = bookingDraft({
+    date: search.checkIn,
+    returnDate: search.checkOut,
+    guests: search.guests,
+  });
   const sale =
     product.price != null &&
     product.original_price != null &&
     product.original_price > product.price;
 
   return (
-    <article data-product-id={product.id} className="hotel-card">
+    <article data-product-id={product.id} className="hotel-card relative">
       <div className="hotel-card-picture">
         <ProductField
           id={product.id}
@@ -96,12 +95,14 @@ export function HotelCard({
           </div>
         </div>
 
-        <ProductField
-          id={product.id}
-          field="title"
-          tag="h3"
-          className="text-xl font-extrabold leading-snug sm:text-2xl"
-        />
+        <DetailCardLink href={hotelDetailHref(product.id, draft)}>
+          <ProductField
+            id={product.id}
+            field="title"
+            tag="h3"
+            className="text-xl font-extrabold leading-snug sm:text-2xl"
+          />
+        </DetailCardLink>
         <p className="flex items-start gap-1.5 text-sm leading-relaxed text-on-surface-variant">
           <Icon
             name="location_on"
@@ -147,9 +148,10 @@ export function HotelCard({
           {mealNote && (
             <p className="text-sm text-on-surface-variant">{mealNote}</p>
           )}
+          <ProductDetailAction product={product} draft={draft} />
           <button
             type="button"
-            className="hotel-button"
+            className="hotel-button relative z-20"
             onClick={() =>
               catalog.open(
                 product,

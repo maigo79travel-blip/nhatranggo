@@ -9,6 +9,18 @@ try {
   if (process.argv[2] === "migrate") {
     await migrate(db);
     console.log("Migration complete");
+  } else if (process.argv[2] === "hotel-descriptions") {
+    const hotels = JSON.parse(fs.readFileSync("db/seed/products.json", "utf8"))
+      .filter((p) => p.type === "hotel" && p.description.trim())
+      .map(({ id, title, description }) => ({ id, title, description }));
+    const { rowCount } = await db.query(
+      `UPDATE products p SET description=h.description, updated_at=now()
+       FROM jsonb_to_recordset($1::jsonb) h(id text, title text, description text)
+       WHERE p.type='hotel' AND p.id=h.id AND p.title=h.title
+         AND btrim(coalesce(p.description,''))=''`,
+      [JSON.stringify(hotels)],
+    );
+    console.log(`Filled ${rowCount} missing hotel descriptions.`);
   } else if (process.argv[2] === "seed") {
     const client = await db.connect();
     try {

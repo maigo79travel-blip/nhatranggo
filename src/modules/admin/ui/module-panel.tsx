@@ -78,6 +78,8 @@ export function ModulePanel({
     if (resource === "users" && column === "active")
       return value ? "Đang hoạt động" : "Đã khóa";
     if (typeof value === "boolean") return value ? "Hiển thị" : "Đã ẩn";
+    if (column === "spent") return Number(value).toLocaleString("vi-VN");
+    if (column === "last_visit") return dateLabel(value);
     if (column === "updated_at" || column === "created_at")
       return dateLabel(value);
     const field = definition.fields.find((field) => field.name === column);
@@ -122,10 +124,7 @@ export function ModulePanel({
     setBusy(true);
     setMessage("");
     try {
-      const value = readModuleFields(
-        resource,
-        new FormData(form),
-      );
+      const value = readModuleFields(resource, new FormData(form));
       const { data } = await api(resource, "PATCH", {
         ...value,
         ...(markContacted && { status: "contacted" }),
@@ -243,6 +242,9 @@ export function ModulePanel({
                             title: "Dịch vụ / Lịch trình",
                             name: "Khách",
                             permissions: "Mục được quản lý",
+                            orders: "Đơn hoàn tất",
+                            spent: "Tổng giá trị (VND)",
+                            last_visit: "Lần gần nhất",
                           } as Record<string, string>
                         )[column] ||
                         column}
@@ -271,7 +273,9 @@ export function ModulePanel({
                             setMessage("");
                           }}
                         >
-                          {isRequest || resource === "contacts" || resource === "inquiries"
+                          {isRequest ||
+                          resource === "contacts" ||
+                          resource === "inquiries"
                             ? "Xử lý"
                             : resource === "users"
                               ? "Phân quyền"
@@ -331,32 +335,69 @@ export function ModulePanel({
               void saveSelected(event.currentTarget);
             }}
           >
-            {resource === "inquiries" && <div className="ad-panel p-4 space-y-2">
-              <p><strong>{String(selected.title)}</strong></p>
-              <p>Mã yêu cầu · {String(selected.id)}</p>
-              <p>{String(selected.name)} · <a className="underline" href={"tel:" + selected.phone}>{String(selected.phone)}</a></p>
-              <p>{String(selected.departure_date).slice(0,10)} {String(selected.departure_time ?? "").slice(0,5)}
-                {selected.return_date ? " → " + String(selected.return_date).slice(0,10) + " " + String(selected.return_time ?? "").slice(0,5) : ""} · {String(selected.guests)} khách</p>
-              {selected.vehicle ? <p>Loại xe: {String(selected.vehicle)}</p> : null}
-              {selected.pickup_address ? <p>Điểm đón: {String(selected.pickup_address)}</p> : null}
-              {selected.distance_km != null && <p>Quãng đường ước tính (lượt đi): {String(selected.distance_km)} km</p>}
-              {selected.dropoff_address ? <p>Điểm trả: {String(selected.dropoff_address)}</p> : null}
-              {selected.flight_number ? <p>Chuyến bay: {String(selected.flight_number)}</p> : null}
-              {selected.bags != null ? <p>Số kiện hành lý: {String(selected.bags)}</p> : null}
-              {selected.details ? <p className="whitespace-pre-wrap">{String(selected.details)}</p> : null}
-              {selected.status === "pending" && (
-                <button
-                  type="button"
-                  onClick={({ currentTarget: { form } }) => {
-                    if (form?.reportValidity()) void saveSelected(form, true);
-                  }}
-                  className="ad-button"
-                  disabled={busy}
-                >
-                  Đánh dấu đã liên hệ
-                </button>
-              )}
-            </div>}
+            {resource === "inquiries" && (
+              <div className="ad-panel p-4 space-y-2">
+                <p>
+                  <strong>{String(selected.title)}</strong>
+                </p>
+                <p>Mã yêu cầu · {String(selected.id)}</p>
+                <p>
+                  {String(selected.name)} ·{" "}
+                  <a className="underline" href={"tel:" + selected.phone}>
+                    {String(selected.phone)}
+                  </a>
+                </p>
+                <p>
+                  {String(selected.departure_date).slice(0, 10)}{" "}
+                  {String(selected.departure_time ?? "").slice(0, 5)}
+                  {selected.return_date
+                    ? " → " +
+                      String(selected.return_date).slice(0, 10) +
+                      " " +
+                      String(selected.return_time ?? "").slice(0, 5)
+                    : ""}{" "}
+                  · {String(selected.guests)} khách
+                </p>
+                {selected.vehicle ? (
+                  <p>Loại xe: {String(selected.vehicle)}</p>
+                ) : null}
+                {selected.pickup_address ? (
+                  <p>Điểm đón: {String(selected.pickup_address)}</p>
+                ) : null}
+                {selected.distance_km != null && (
+                  <p>
+                    Quãng đường ước tính (lượt đi):{" "}
+                    {String(selected.distance_km)} km
+                  </p>
+                )}
+                {selected.dropoff_address ? (
+                  <p>Điểm trả: {String(selected.dropoff_address)}</p>
+                ) : null}
+                {selected.flight_number ? (
+                  <p>Chuyến bay: {String(selected.flight_number)}</p>
+                ) : null}
+                {selected.bags != null ? (
+                  <p>Số kiện hành lý: {String(selected.bags)}</p>
+                ) : null}
+                {selected.details ? (
+                  <p className="whitespace-pre-wrap">
+                    {String(selected.details)}
+                  </p>
+                ) : null}
+                {selected.status === "pending" && (
+                  <button
+                    type="button"
+                    onClick={({ currentTarget: { form } }) => {
+                      if (form?.reportValidity()) void saveSelected(form, true);
+                    }}
+                    className="ad-button"
+                    disabled={busy}
+                  >
+                    Đánh dấu đã liên hệ
+                  </button>
+                )}
+              </div>
+            )}
             <ModuleFields
               resource={resource}
               selected={selected}
@@ -377,7 +418,8 @@ export function ModulePanel({
             )}
             {Boolean(selected.id) && (
               <>
-                {resource !== "inquiries" && resource !== "requests" &&
+                {resource !== "inquiries" &&
+                  resource !== "requests" &&
                   resource !== "contacts" &&
                   (!definition.archive || selected.active !== false) && (
                     <button

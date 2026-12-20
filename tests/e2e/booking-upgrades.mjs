@@ -40,7 +40,7 @@ try {
   const pageErrors = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
-  // 1. /xe-dua-don ward zones, night surcharge, autocomplete, unified "Đặt xe" + Zalo/Copy/Hotline
+  // 1. /xe-dua-don ward zones, night surcharge, autocomplete, unified "Đặt xe" + Zalo/Copy
   await page.goto(base + "/xe-dua-don");
   await page.locator("body[data-hydrated=true]").waitFor();
   await expect(page.locator('header a[href="/tra-cuu"]')).toHaveCount(1);
@@ -99,7 +99,7 @@ try {
 
   await expect(transferDialog.getByRole("link", { name: /Đặt qua Zalo/ })).toBeVisible();
   await expect(transferDialog.getByRole("button", { name: /Sao chép thông tin chuyến/ })).toBeVisible();
-  await expect(transferDialog.getByRole("link", { name: /Gọi hotline/ })).toBeVisible();
+  await expect(transferDialog.locator('a[href^="tel:"]')).toHaveCount(0);
 
   await transferDialog.getByRole("button", { name: /Sao chép thông tin chuyến/ }).click();
   const copiedBeforeSubmit = await page.evaluate(() => navigator.clipboard.readText());

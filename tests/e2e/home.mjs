@@ -22,8 +22,14 @@ try {
     "INSERT INTO products(id,type,title,price,location,active) VALUES($1,'hotel',$2,500000,'Cam Ranh',true),($3,'tour',$4,200000,'Nha Trang',true)",
     [hotelId, tag + " hotel Resort", tourId, tag + " tour"],
   );
-  await db.query("UPDATE products SET location='Bãi Dài, Cam Ranh',description='Khách sạn sát biển dành cho gia đình có hồ bơi vô cực',original_price=700000 WHERE id=$1",[hotelId]);
-  await db.query("INSERT INTO products(id,type,title,price,location,active,supply_verified,price_verified) VALUES($1,'hotel',$2,600000,'Nha Trang',true,true,true)",[cityHotelId,'City hotel QA '+Date.now()]);
+  await db.query(
+    "UPDATE products SET location='Bãi Dài, Cam Ranh',description='Khách sạn sát biển dành cho gia đình có hồ bơi vô cực',original_price=700000 WHERE id=$1",
+    [hotelId],
+  );
+  await db.query(
+    "INSERT INTO products(id,type,title,price,location,active,supply_verified,price_verified) VALUES($1,'hotel',$2,600000,'Nha Trang',true,true,true)",
+    [cityHotelId, "City hotel QA " + Date.now()],
+  );
   await db.query(
     "INSERT INTO products(id,type,title,price,location,active,featured) VALUES($1,'combo',$1,700000,'Nha Trang',true,true),($2,'combo',$2,500000,'Nha Trang',false,true)",
     [comboId, hiddenComboId],
@@ -47,9 +53,18 @@ try {
       tag + "-draft",
     ],
   );
-  await db.query("UPDATE products SET supply_verified=true,price_verified=true WHERE id=ANY($1::text[])",[[hotelId,tourId,comboId,hiddenComboId]]);
-  await db.query("UPDATE rooms SET supply_verified=true,price_verified=true WHERE id=$1",[roomId]);
-  await db.query("UPDATE departures SET supply_verified=true WHERE product_id=$1",[tourId]);
+  await db.query(
+    "UPDATE products SET supply_verified=true,price_verified=true WHERE id=ANY($1::text[])",
+    [[hotelId, tourId, comboId, hiddenComboId]],
+  );
+  await db.query(
+    "UPDATE rooms SET supply_verified=true,price_verified=true WHERE id=$1",
+    [roomId],
+  );
+  await db.query(
+    "UPDATE departures SET supply_verified=true WHERE product_id=$1",
+    [tourId],
+  );
   browser = await launchBrowser();
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
@@ -62,10 +77,10 @@ try {
     await page.locator("body[data-hydrated=true]").waitFor();
   }
   await home();
-  await expect(page.locator('[data-home-benefits] > li')).toHaveCount(4);
-  await expect(page.locator('[data-home-service-offer]')).toHaveCount(2);
-  await expect(page.locator('[data-home-offer-banner]')).toBeVisible();
-  await expect(page.locator('#home-hotels [data-hotel-filter]')).toHaveCount(5);
+  await expect(page.locator("[data-home-benefits] > li")).toHaveCount(4);
+  await expect(page.locator("[data-home-service-offer]")).toHaveCount(2);
+  await expect(page.locator("[data-home-offer-banner]")).toBeVisible();
+  await expect(page.locator("#home-hotels [data-hotel-filter]")).toHaveCount(5);
   const search = page.locator("[data-home-search]");
   await expect(search.locator('[data-service-type="hotel"]')).toHaveAttribute(
     "aria-pressed",
@@ -81,9 +96,9 @@ try {
     await home();
     await search.locator(`[data-service-type="${type}"]`).click();
     await expect(search.locator('[aria-pressed="true"]')).toHaveCount(1);
-    if(type==="transfer"){
-      await search.locator('[name=pickup]').fill("CXR");
-      await search.locator('[name=dropoff]').fill("NT_CENTER");
+    if (type === "transfer") {
+      await search.locator("[name=pickup]").fill("CXR");
+      await search.locator("[name=dropoff]").fill("NT_CENTER");
     }
     await search.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
     await page.waitForURL(
@@ -106,10 +121,10 @@ try {
   }
   await home();
   await search
-    .getByRole("combobox", { name:"Điểm đến hoặc tên dịch vụ", exact:true })
+    .getByRole("combobox", { name: "Điểm đến hoặc tên dịch vụ", exact: true })
     .fill("cam ranh");
   await search
-    .getByRole("combobox", { name:"Điểm đến hoặc tên dịch vụ", exact:true })
+    .getByRole("combobox", { name: "Điểm đến hoặc tên dịch vụ", exact: true })
     .press("Enter");
   await page.waitForURL("**/khach-san?*");
   const regionIds = await page
@@ -137,9 +152,14 @@ try {
     .locator("[data-product-id]")
     .evaluateAll((cards) => cards.map((card) => card.dataset.productId));
   assert.ok(originalIds.includes(hotelId));
-  const otherCount = (await page.locator("main [data-product-id]").count()) - originalIds.length;
+  const otherCount =
+    (await page.locator("main [data-product-id]").count()) - originalIds.length;
   for (const [filter, present] of [
-    ["cam-ranh",hotelId], ["nha-trang",cityHotelId], ["near-beach",hotelId], ["infinity-pool",hotelId], ["all",hotelId],
+    ["cam-ranh", hotelId],
+    ["nha-trang", cityHotelId],
+    ["near-beach", hotelId],
+    ["infinity-pool", hotelId],
+    ["all", hotelId],
   ]) {
     const trigger = hotels.locator(`[data-hotel-filter="${filter}"]`);
     if (filter !== "all") {
@@ -156,7 +176,6 @@ try {
       assert.ok(
         data.every((product) => product.type === "hotel" && product.active),
       );
-
     } else {
       await trigger.click();
     }
@@ -194,7 +213,7 @@ try {
     base + "/api/products?type=tour&homeFilter=family",
   );
   assert.equal(wrongFilter.status(), 400);
-  // Every service-card action on Home must open its own booking dialog.
+  // Cards without a published price use the quote flow.
   const cardIds = await page
     .locator("main [data-product-id]")
     .evaluateAll((cards) => cards.map((card) => card.dataset.productId));
@@ -204,8 +223,11 @@ try {
       name: /Hỏi phòng trống|Đặt (tour|combo)/i,
     });
     await expect(action).toHaveCount(1);
-    const { title, type } = (
-      await db.query("SELECT title,type FROM products WHERE id=$1", [id])
+    const { title, type, price_verified, price } = (
+      await db.query(
+        "SELECT title,type,price_verified,price FROM products WHERE id=$1",
+        [id],
+      )
     ).rows[0];
     const dialogTitle =
       type === "tour"
@@ -214,6 +236,19 @@ try {
           ? "Đặt xe"
           : "Yêu cầu đặt chỗ";
     await action.click();
+    if (
+      ["hotel", "combo"].includes(type) &&
+      (!price_verified || price == null)
+    ) {
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === "/yeu-cau" &&
+          url.searchParams.get("productId") === id,
+      );
+      await page.goBack();
+      await page.locator("body[data-hydrated=true]").waitFor();
+      continue;
+    }
     await expect(
       page.getByRole("dialog", { name: dialogTitle, exact: true }),
     ).toBeVisible();
@@ -223,27 +258,18 @@ try {
     await page.getByRole("button", { name: "Đóng", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
-  // Clicking the card body itself (outside the CTA button) must also open the booking dialog.
-  if (cardIds[0]) {
-    const firstType = (
-      await db.query("SELECT type FROM products WHERE id=$1", [cardIds[0]])
-    ).rows[0].type;
-    const firstDialogTitle =
-      firstType === "tour"
-        ? "Đặt tour"
-        : firstType === "transfer"
-          ? "Đặt xe"
-          : "Yêu cầu đặt chỗ";
-    await page
-      .locator(`[data-product-id="${cardIds[0]}"]`)
-      .getByRole("heading", { level: 3 })
-      .click();
-    await expect(
-      page.getByRole("dialog", { name: firstDialogTitle, exact: true }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Đóng", exact: true }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-  }
+  // Combo cards open details. Only the explicit booking action opens a dialog.
+  const comboCard = combos.locator(`[data-product-id="${comboId}"]`);
+  await comboCard.getByRole("heading", { level: 3 }).click();
+  await expect(page).toHaveURL(base + "/combo/" + comboId);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("h1")).toHaveText(comboId);
+  assert.equal(
+    (await page.request.get(base + "/combo/" + hiddenComboId)).status(),
+    404,
+  );
+  await page.goBack();
+  await expect(comboCard).toBeVisible();
   // Internal links, suggestions, destination cards and published articles.
   const internal = await page
     .locator("a")
@@ -277,11 +303,13 @@ try {
   await page.waitForURL("**/blog/" + tag);
   await expect(page.locator("h1")).toHaveText("Bài kiểm tra Home " + tag);
   await home();
-  await expect(search.getByRole("link",{name:"Resort Bãi Dài Cam Ranh",exact:true})).toHaveCount(1);
+  await expect(
+    search.getByRole("link", { name: "Resort Bãi Dài Cam Ranh", exact: true }),
+  ).toHaveCount(1);
   // Search selections flow into a real booking and the database snapshot.
   await home();
   await search
-    .getByRole("combobox", { name:"Điểm đến hoặc tên dịch vụ", exact:true })
+    .getByRole("combobox", { name: "Điểm đến hoặc tên dịch vụ", exact: true })
     .fill(tag + " hotel Resort");
   await search
     .getByLabel("Ngày nhận phòng", { exact: true })
@@ -340,7 +368,7 @@ try {
     exact: true,
   });
   await serviceFilter
-    .getByRole("combobox", { name:"Từ khóa",exact:true })
+    .getByRole("combobox", { name: "Từ khóa", exact: true })
     .fill("zzzz-khong-co-ket-qua");
   await serviceFilter
     .getByRole("button", { name: "Lọc dịch vụ", exact: true })
@@ -361,7 +389,7 @@ try {
   );
   await page.goBack();
   await expect(
-    serviceFilter.getByRole("combobox", { name:"Từ khóa",exact:true }),
+    serviceFilter.getByRole("combobox", { name: "Từ khóa", exact: true }),
   ).toHaveValue(tag);
   await expect(page.locator("[data-service-id]")).toHaveAttribute(
     "data-service-id",
@@ -420,7 +448,9 @@ try {
       "true",
     );
     await hotels.locator('[data-hotel-filter="cam-ranh"]').click();
-    await expect(hotels.locator(`[data-product-id="${hotelId}"]`)).toBeVisible();
+    await expect(
+      hotels.locator(`[data-product-id="${hotelId}"]`),
+    ).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     if (width === 1440 || width === 390)
       await page.screenshot({ path: `test-results/home/after-${width}.png` });

@@ -43,6 +43,10 @@ jobs:
           done
           curl -fsS http://localhost:3001/api/health
       - run: npm run test:deployment && npm test && npm run test:cms && npm run test:modules && npm run test:home && npm run test:navigation && npm run test:production && npm run test:i18n
+      - name: Verify admin settings and product detail flows on the disposable CI database
+        run: npm run test:telegram-settings && npm run test:product-details && npm run test:footer && npm run test:transfers-design && npm run test:tour-details && npm run test:public-ux && npm run test:restored-content && npm run test:booking-reliability && npm run test:zalo
+        env:
+          TEST_DISPOSABLE_DB: "1"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

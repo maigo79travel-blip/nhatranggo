@@ -87,7 +87,7 @@ export const getSiteData = cache(
         : null,
       scope === "hotels"
         ? db.query<{ id: string; capacity: number }>(
-            `SELECT p.id,max(room.capacity)::int AS capacity
+            `SELECT p.id,coalesce(max(room.capacity) FILTER (WHERE room.stock IS DISTINCT FROM 0),0)::int AS capacity
            FROM rooms room JOIN products p ON p.id=room.product_id
            WHERE room.active AND p.active AND p.type='hotel' GROUP BY p.id`,
           )

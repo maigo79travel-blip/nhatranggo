@@ -48,11 +48,17 @@ export async function getTelegramConfig(): Promise<ResolvedTelegramConfig> {
   const dbChat = (row?.chat_id || "").trim();
   const dbThread = (row?.thread_id || "").trim();
 
-  const botToken = dbToken || envToken;
-  const chatId = dbChat || envChat;
-  const threadId = dbThread || envThread;
+  // Bootstrap untouched rows and enabled legacy settings that still rely on
+  // an environment token. Explicitly clearing a disabled configuration stays cleared.
+  const legacy = !row?.updated_by || Boolean(row?.enabled && !dbToken);
+  const botToken = dbToken || (legacy ? envToken : "");
+  const chatId = dbChat || (legacy ? envChat : "");
+  const threadId = dbThread || (legacy ? envThread : "");
   const envFallbackActive = Boolean(
-    (!dbToken && envToken) || (!dbChat && envChat),
+    legacy &&
+    ((!dbToken && envToken) ||
+      (!dbChat && envChat) ||
+      (!dbThread && envThread)),
   );
 
   return {
@@ -104,11 +110,11 @@ export async function saveTelegramConfig(input: {
   // another administrator has just rotated it.
   const tokenChange = input.clearBotToken ? "" : input.botToken?.trim() || null;
   const saved = await db.query(
-    `UPDATE notification_settings SET enabled=$1, bot_token=COALESCE($2,bot_token),
+    `UPDATE notification_settings SET enabled=$1, bot_token=COALESCE($2,NULLIF(bot_token,''),CASE WHEN updated_by='' OR enabled THEN $9 ELSE '' END),
        chat_id=$3, thread_id=$4, notify_transfers=$5, notify_tours=$6,
        notify_other=$7, updated_at=now(), updated_by=$8
      WHERE id='telegram' AND (NOT $1 OR (
-       (COALESCE($2,bot_token)<>'' OR $9) AND ($3<>'' OR $10)
+       COALESCE($2,NULLIF(bot_token,''),CASE WHEN updated_by='' OR enabled THEN $9 ELSE '' END)<>'' AND $3<>''
      ))`,
     [
       input.enabled,
@@ -119,8 +125,7 @@ export async function saveTelegramConfig(input: {
       input.notifyTours,
       input.notifyOther,
       input.updatedBy,
-      Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim()),
-      Boolean(process.env.TELEGRAM_CHAT_ID?.trim()),
+      (process.env.TELEGRAM_BOT_TOKEN || "").trim(),
     ],
   );
   if (!saved.rowCount)
@@ -197,126 +202,111 @@ async function deliverTelegramMessage(
 }
 
 export async function notifyNewBooking(payload: TelegramNotificationPayload) {
-  try {
-    const cfg = await getTelegramConfig();
-    if (!cfg.enabled || !cfg.botToken || !cfg.chatId) return;
-    if (payload.kind === "transfer" && !cfg.notifyTransfers) return;
-    if (payload.kind === "tour" && !cfg.notifyTours) return;
-    if (
-      (payload.kind === "hotel" || payload.kind === "combo") &&
-      !cfg.notifyOther
-    )
-      return;
+  const cfg = await getTelegramConfig();
+  if (!cfg.enabled || !cfg.botToken || !cfg.chatId) return;
+  if (payload.kind === "transfer" && !cfg.notifyTransfers) return;
+  if (payload.kind === "tour" && !cfg.notifyTours) return;
+  if (
+    (payload.kind === "hotel" || payload.kind === "combo") &&
+    !cfg.notifyOther
+  )
+    return;
 
-    const text = formatTelegramBookingMessage({
-      ...payload,
-      appUrl: payload.appUrl ?? process.env.APP_URL,
-    });
-    for (const part of telegramMessageParts(text)) {
-      const result = await deliverTelegramMessage(part, cfg);
-      if (!result.ok) {
-        console.error(
-          "Telegram notification failed:",
-          payload.requestId,
-          result.error,
-        );
-        break;
-      }
-    }
-  } catch (error) {
-    console.error("Telegram notification unexpected error:", error);
+  const text = formatTelegramBookingMessage({
+    ...payload,
+    appUrl: payload.appUrl ?? process.env.APP_URL,
+  });
+  for (const part of telegramMessageParts(text)) {
+    const result = await deliverTelegramMessage(part, cfg);
+    if (!result.ok) throw new Error("Telegram delivery failed");
   }
 }
-
 export async function notifyBookingById(bookingId: string) {
-  try {
-    const { rows } = await db.query<{
-      id: string;
-      customer_name: string;
-      phone: string;
-      departure_date: string;
-      return_date: string | null;
-      departure_time: string | null;
-      return_time: string | null;
-      guests: number;
-      unit_price: number;
-      return_unit_price: number | null;
-      flight_number: string | null;
-      transfer_quote: {
-        basePrice?: number;
-        nightSurcharge?: number;
-        returnBasePrice?: number | null;
-        returnNightSurcharge?: number | null;
-        total?: number;
-      } | null;
-      pickup_address: string | null;
-      dropoff_address: string | null;
-      bags: number | null;
-      distance_km: number | null;
-      notes: string;
-      created_at: string;
-      product_id: string;
-      product_type: "transfer" | "tour" | "hotel" | "combo";
-      title: string;
-      location: string;
-      vehicle_seats: number | null;
-      route_title: string | null;
-      route_category: "airport" | "local" | "intercity" | null;
-    }>(
-      `SELECT b.id,b.customer_name,b.phone,b.departure_date::text,b.return_date::text,
+  const { rows } = await db.query<{
+    id: string;
+    customer_name: string;
+    phone: string;
+    departure_date: string;
+    return_date: string | null;
+    departure_time: string | null;
+    return_time: string | null;
+    guests: number;
+    unit_price: number;
+    return_unit_price: number | null;
+    flight_number: string | null;
+    transfer_quote: {
+      basePrice?: number;
+      nightSurcharge?: number;
+      returnBasePrice?: number | null;
+      returnNightSurcharge?: number | null;
+      total?: number;
+    } | null;
+    pickup_address: string | null;
+    dropoff_address: string | null;
+    bags: number | null;
+    distance_km: number | null;
+    notes: string;
+    created_at: string;
+    product_id: string;
+    product_type: "transfer" | "tour" | "hotel" | "combo";
+    title: string;
+    location: string;
+    room_title: string | null;
+    vehicle_seats: number | null;
+    route_title: string | null;
+    route_category: "airport" | "local" | "intercity" | null;
+  }>(
+    `SELECT b.id,b.customer_name,b.phone,b.departure_date::text,b.return_date::text,
               b.departure_time::text,b.return_time::text,b.guests,b.unit_price,b.return_unit_price,
               b.flight_number,b.transfer_quote,b.pickup_address,b.dropoff_address,b.bags,b.distance_km,
               b.notes,b.created_at::text,b.product_id,p.type AS product_type,p.title,p.location,
-              v.seats AS vehicle_seats,r.title AS route_title,r.category AS route_category
+              (SELECT title FROM rooms WHERE id=b.room_id) AS room_title,v.seats AS vehicle_seats,r.title AS route_title,r.category AS route_category
        FROM bookings b
        JOIN products p ON p.id=b.product_id
        LEFT JOIN transfer_vehicle_types v ON p.type='transfer' AND v.code=split_part(p.id,'-',3)
        LEFT JOIN transfer_routes r ON p.type='transfer' AND r.code=split_part(p.id,'-',2)
        WHERE b.id=$1`,
-      [bookingId],
-    );
-    const row = rows[0];
-    if (!row) return;
-    const isTransfer = row.product_type === "transfer";
-    const quote = row.transfer_quote;
-    const referencePrice =
-      quote?.total ?? row.unit_price + (row.return_unit_price ?? 0);
-    const nightSurcharge = quote
-      ? (quote.nightSurcharge ?? 0) + (quote.returnNightSurcharge ?? 0)
-      : null;
+    [bookingId],
+  );
+  const row = rows[0];
+  if (!row) return;
+  const isTransfer = row.product_type === "transfer";
+  const quote = row.transfer_quote;
+  const referencePrice =
+    quote?.total ?? row.unit_price + (row.return_unit_price ?? 0);
+  const nightSurcharge = quote
+    ? (quote.nightSurcharge ?? 0) + (quote.returnNightSurcharge ?? 0)
+    : null;
 
-    await notifyNewBooking({
-      kind: row.product_type,
-      source: "booking",
-      requestId: row.id,
-      customerName: row.customer_name,
-      phone: row.phone,
-      serviceTitle:
-        isTransfer && row.route_category
-          ? {
-              airport: "Xe đưa đón sân bay",
-              local: "Xe nội tỉnh",
-              intercity: "Xe liên tỉnh",
-            }[row.route_category]
-          : row.title,
-      vehicle: row.vehicle_seats ? `Xe ${row.vehicle_seats} chỗ` : null,
-      routeLabel: isTransfer ? row.route_title || row.location : null,
-      pickupAddress: row.pickup_address,
-      dropoffAddress: row.dropoff_address,
-      departureDate: row.departure_date,
-      departureTime: row.departure_time,
-      returnDate: row.return_date,
-      returnTime: row.return_time,
-      flightNumber: row.flight_number,
-      guests: row.guests,
-      bags: row.bags,
-      distanceKm: row.distance_km,
-      referencePrice,
-      nightSurcharge,
-      notes: row.notes,
-      createdAt: row.created_at,
-    });
-  } catch (error) {
-    console.error("Failed to load booking for Telegram notification:", error);
-  }
+  await notifyNewBooking({
+    kind: row.product_type,
+    source: "booking",
+    requestId: row.id,
+    customerName: row.customer_name,
+    phone: row.phone,
+    serviceTitle:
+      isTransfer && row.route_category
+        ? {
+            airport: "Xe đưa đón sân bay",
+            local: "Xe nội tỉnh",
+            intercity: "Xe liên tỉnh",
+          }[row.route_category]
+        : [row.title, row.room_title].filter(Boolean).join(" · "),
+    vehicle: row.vehicle_seats ? `Xe ${row.vehicle_seats} chỗ` : null,
+    routeLabel: isTransfer ? row.route_title || row.location : null,
+    pickupAddress: row.pickup_address,
+    dropoffAddress: row.dropoff_address,
+    departureDate: row.departure_date,
+    departureTime: row.departure_time,
+    returnDate: row.return_date,
+    returnTime: row.return_time,
+    flightNumber: row.flight_number,
+    guests: row.guests,
+    bags: row.bags,
+    distanceKm: row.distance_km,
+    referencePrice,
+    nightSurcharge,
+    notes: row.notes,
+    createdAt: row.created_at,
+  });
 }

@@ -57,3 +57,29 @@ Bộ đếm đăng nhập và gửi yêu cầu lưu tại PostgreSQL, không m�
 Workflow `.github/workflows/check.yml` chạy typecheck, build và các bộ e2e trên PostgreSQL thử nghiệm. Test có ghi dữ liệu, chỉ chạy trên database phát triển hoặc CI. `test:production` kiểm tra header, JSON, giới hạn đăng nhập giữa hai client, nhận diện và các nút nổi; không gửi tin nhắn đến các tài khoản liên hệ.
 
 Backup, retention, cảnh báo uptime, thu thập log và thao tác rollback do người vận hành cấu hình. Khi rollback, dùng image trước và database/schema tương thích; không tự chạy SQL xóa dữ liệu để hoàn tác migration. Chưa có thanh toán online, tồn kho trực tiếp, email/SMS tự động hoặc kho upload ảnh.
+
+## Vận hành yêu cầu đặt dịch vụ qua Zalo
+
+- Kiểm tra liên kết Zalo trong `site.contact` trước khi mở bán. Dùng dạng `https://zalo.me/<số-điện-thoại>`. Khách bấm nút để sao chép thông tin và mở Zalo, sau đó tự dán và gửi. Chỉ bấm liên kết sẽ không tạo bản ghi hay gửi Telegram.
+- Khi khách gửi form, hệ thống lưu yêu cầu chờ xử lý. Khách có thể gửi mã qua Zalo để nhân viên đối chiếu và xác nhận. Website không tự chốt đơn hoặc thu tiền. Số tiền đã thu và chi phí đối tác chỉ phục vụ sổ nội bộ.
+- Với phòng có số lượng giới hạn, nhập số phòng cùng hạng trong admin. Để trống khi phải hỏi nhà cung cấp. Nhập 0 khi đóng bán. Đơn chưa hủy, kể cả đơn đang chờ, chiếm một phòng từ ngày nhận tới trước ngày trả. Hủy yêu cầu hết hiệu lực để trả phòng về kho.
+- Trong cấu hình Telegram của admin, kiểm tra đúng nhóm nhận và từng loại dịch vụ. Tắt Telegram sẽ bỏ qua thông báo. Thiết lập biến máy chủ `CRON_SECRET` bằng chuỗi ngẫu nhiên riêng cho production. Vercel gọi `/api/cron/notifications` lúc 01:15 UTC mỗi ngày để xử lý tối đa 5 lượt. Yêu cầu mới cũng kích hoạt xử lý hàng đợi. Không ghi token vào Git.
+- Mỗi thông báo thử tối đa sáu lần. Nếu dashboard báo gửi thất bại, kiểm tra cấu hình và đối chiếu yêu cầu trong admin. Sau khi khắc phục, người vận hành có thể đưa từng thông báo trở lại hàng đợi bằng câu SQL tham số hóa bên dưới. Xác minh nhóm chưa nhận trước khi chạy vì Telegram có thể đã nhận tin trong lúc kết nối bị gián đoạn.
+
+```sql
+UPDATE notification_jobs
+SET attempts = 0, next_attempt = now()
+WHERE source = $1 AND request_id = $2 AND attempts >= 6;
+```
+
+## Xác thực quản trị hai bước
+
+Tùy chọn này áp dụng theo UUID của từng tài khoản. Dùng một bí mật ngẫu nhiên riêng 20 byte mã hóa Base32, gồm 32 ký tự in hoa không có dấu đệm, cho từng người. Cài ứng dụng xác thực TOTP với 6 chữ số, chu kỳ 30 giây và SHA-1. Lưu bí mật trong kho bí mật của tổ chức, đăng ký trên thiết bị của đúng chủ tài khoản và cấu hình `ADMIN_TOTP_SECRETS` ở môi trường server dưới dạng JSON như `{"<uuid>":"<base32>"}`. Không dùng giá trị ví dụ làm khóa thật.
+
+Kiểm tra bằng tài khoản thử trước khi áp dụng cho chủ website. Tài khoản không có UUID trong cấu hình tiếp tục dùng mật khẩu. Khi đổi hoặc mất thiết bị, xác minh danh tính qua kênh quản trị độc lập, thay bí mật của đúng UUID, triển khai lại và thu hồi các phiên của tài khoản. Dùng nút **Đăng xuất trên mọi thiết bị** trong Tài khoản cá nhân khi còn truy cập được. Không xóa cấu hình của tất cả nhân viên để khôi phục một tài khoản.
+
+## Xác nhận sau triển khai
+
+1. Sao lưu database và kiểm tra khả năng khôi phục. Bản này dùng các migration 099–101. Với Vercel Production, giữ lệnh build trong `vercel.json` và dùng `DIRECT_URL` của cùng database với `DATABASE_URL`. Preview cần database thử nghiệm đã migrate riêng.
+2. Xác nhận `APP_URL` là domain chính thức. Chạy `npm run check:release -- https://nhatranggo.vercel.app <SHA-của-commit-đã-deploy>`. Lệnh chỉ đọc, kiểm tra commit, tình trạng migration, sitemap, bốn trang danh sách/trang chủ và một chi tiết mỗi loại khách sạn, tour, combo.
+3. Khi thiếu trang chi tiết trong sitemap, kiểm tra trạng thái xuất bản và xác minh nguồn cung trong admin. Database chỉ seed chưa chắc có tour hoặc combo được duyệt. Không đưa dữ liệu phòng thử nghiệm lên production hay tự xác minh giá để qua kiểm thử.

@@ -42,8 +42,5 @@ export const tourDetailFields = [
     rows: 5,
   },
 ] as const;
-export const tourDetailKeys = new Set<string>(
-  tourDetailFields.map(({ key }) => key),
-);
 export const tourDetailHref = (id: string) =>
   `/tour-hang-ngay/${encodeURIComponent(id)}`;

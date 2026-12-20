@@ -7,7 +7,7 @@
     "image": "/images/73d194e93f20b6c8.jpg",
     "location": "2 Trần Phú, P. Lộc Thọ, TP. Nha Trang (Cách Quảng trường 2/4 chỉ 100m)",
     "rating": 4.8,
-    "description": "",
+    "description": "The Empyrean nằm gần Quảng trường 2/4 và bãi biển Trần Phú. Từ đây, bạn có thể đi bộ dạo phố biển, ghé chợ đêm hoặc ngắm vịnh Nha Trang từ hồ bơi vô cực trên cao.",
     "collection_id": "hotels-collection-1",
     "template_id": "hotels-1",
     "content": {
@@ -110,7 +110,7 @@
     "image": "/images/figma/hotels/movenpick.webp",
     "location": "Bãi Dài, Xã Cam Hải Đông, Cam Ranh (Cách sân bay Cam Ranh 10 phút)",
     "rating": 4.9,
-    "description": "",
+    "description": "Mövenpick nằm bên Bãi Dài, Cam Ranh. Ngoài thời gian tắm biển, gia đình có thể dành một buổi ở công viên nước và cùng thưởng thức sô-cô-la trong chương trình Chocolate Hour.",
     "collection_id": "hotels-collection-1",
     "template_id": "hotels-2",
     "content": {
@@ -213,7 +213,7 @@
     "image": "/images/fcee2de6d9947a93.jpg",
     "location": "Nguyễn Tất Thành, Bãi Dài, Cam Ranh, Khánh Hòa",
     "rating": 4.9,
-    "description": "",
+    "description": "Alma Resort nằm trên bán đảo Cam Ranh, có nhiều hồ bơi và công viên nước. Gia đình đi cùng trẻ nhỏ có thể xen kẽ các hoạt động ngoài trời với một buổi xem phim tại Alma Cinema hoặc khám phá bảo tàng khoa học.",
     "collection_id": "hotels-collection-1",
     "template_id": "hotels-3",
     "content": {
@@ -311,7 +311,7 @@
     "image": "/images/figma/hotels/fusion.webp",
     "location": "Bãi Dài, Cam Hải Đông, Cam Ranh, Khánh Hòa",
     "rating": 5,
-    "description": "",
+    "description": "Fusion Resort ở Bãi Dài có các biệt thự với hồ bơi riêng. Khu nghỉ dưỡng chú trọng trải nghiệm spa và phục vụ bữa sáng linh hoạt. Bạn có thể hỏi trước về khung giờ trị liệu và quyền lợi đi kèm từng hạng phòng.",
     "collection_id": "hotels-collection-1",
     "template_id": "hotels-4",
     "content": {
@@ -409,7 +409,7 @@
     "image": "/images/fc5b18e17a512b93.jpg",
     "location": "20 Trần Phú, P. Lộc Thọ, TP. Nha Trang (Đối diện Trung tâm Thương mại Nha Trang Center)",
     "rating": 4.7,
-    "description": "",
+    "description": "Diamond Bay nằm trên đường Trần Phú, gần bãi biển và trung tâm mua sắm Nha Trang Center. Khách có thể bắt đầu ngày mới với buffet sáng rồi đi dạo ven biển hoặc khám phá các điểm ăn uống trong trung tâm thành phố.",
     "collection_id": "hotels-collection-1",
     "template_id": "hotels-5",
     "content": {
@@ -507,7 +507,7 @@
     "image": "/images/figma/hotels/duyen-ha.webp",
     "location": "Lô D9B, Khu du lịch Bắc Bán Đảo Cam Ranh, Khánh Hòa",
     "rating": 4.8,
-    "description": "",
+    "description": "Duyên Hà nằm ở phía bắc bán đảo Cam Ranh. Khu nghỉ dưỡng có bãi biển riêng, hồ bơi giữa vườn nhiệt đới và nhiều lựa chọn ẩm thực Á – Âu ngay trong khuôn viên.",
     "collection_id": "hotels-collection-1",
     "template_id": "hotels-6",
     "content": {
@@ -1248,7 +1248,7 @@
     "title": "Combo 4N3Đ Phú Quốc Resort 5 Sao",
     "price": 4190000,
     "image": "/images/8fedf6a0b98bca19.jpg",
-    "location": "Nha Trang, Khánh Hòa",
+    "location": "Phú Quốc",
     "rating": 5,
     "description": "Nghỉ dưỡng 03 đêm tại resort 4-5 sao sang trọng sát biển + vé máy bay khứ hồi + tour lặn ngắm san hô.",
     "collection_id": "home-collection-1",
@@ -1302,7 +1302,7 @@
     "title": "Combo 3N2Đ Phú Quốc Bãi Dài",
     "price": 2990000,
     "image": "/images/87e6467ac15e2eb9.jpg",
-    "location": "Nha Trang, Khánh Hòa",
+    "location": "Phú Quốc",
     "rating": 5,
     "description": "Nghỉ dưỡng resort 4-5 sao sát biển với hồ bơi vô cực ngắm hoàng hôn + vé cáp treo Hòn Thơm.",
     "collection_id": "home-collection-1",
@@ -1412,7 +1412,7 @@
     "image": "/images/7a64ee191cb1ce0b.jpg",
     "location": "02 Nguyễn Thị Minh Khai, Lộc Thọ, Nha Trang",
     "rating": 4.8,
-    "description": "",
+    "description": "The Empyrean nằm gần Quảng trường 2/4 và bãi biển Trần Phú. Từ đây, bạn có thể đi bộ dạo phố biển, ghé chợ đêm hoặc ngắm vịnh Nha Trang từ hồ bơi vô cực trên cao.",
     "collection_id": "home-collection-2",
     "template_id": "home-4",
     "content": {
@@ -1486,7 +1486,7 @@
     "image": "/images/6344fd703c86d5f9.jpg",
     "location": "Bãi Dài, Cam Hải Đông, Cam Lâm, Khánh Hòa",
     "rating": 4.9,
-    "description": "",
+    "description": "Mövenpick nằm bên Bãi Dài, Cam Ranh. Ngoài thời gian tắm biển, gia đình có thể dành một buổi ở công viên nước và cùng thưởng thức sô-cô-la trong chương trình Chocolate Hour.",
     "collection_id": "home-collection-2",
     "template_id": "home-5",
     "content": {
@@ -1560,7 +1560,7 @@
     "image": "/images/1af8695d2714c023.jpg",
     "location": "Bắc bán đảo Cam Ranh, Cam Lâm, Khánh Hòa",
     "rating": 4.9,
-    "description": "",
+    "description": "Alma Resort nằm trên bán đảo Cam Ranh, có nhiều hồ bơi và công viên nước. Gia đình đi cùng trẻ nhỏ có thể xen kẽ các hoạt động ngoài trời với một buổi xem phim tại Alma Cinema hoặc khám phá bảo tàng khoa học.",
     "collection_id": "home-collection-2",
     "template_id": "home-6",
     "content": {
@@ -1634,7 +1634,7 @@
     "image": "/images/4831ff3e9df35ee2.jpg",
     "location": "Nguyễn Tất Thành, Bãi Dài, Cam Ranh",
     "rating": 4.9,
-    "description": "",
+    "description": "Fusion Resort ở Bãi Dài có các biệt thự với hồ bơi riêng. Khu nghỉ dưỡng chú trọng trải nghiệm spa và phục vụ bữa sáng linh hoạt. Bạn có thể hỏi trước về khung giờ trị liệu và quyền lợi đi kèm từng hạng phòng.",
     "collection_id": "home-collection-2",
     "template_id": "home-7",
     "content": {
@@ -1708,7 +1708,7 @@
     "image": "/images/c28f12d1178339bb.jpg",
     "location": "Bãi Dài, Cam Hải Đông, Cam Lâm",
     "rating": 4.9,
-    "description": "",
+    "description": "Duyên Hà nằm ở phía bắc bán đảo Cam Ranh. Khu nghỉ dưỡng có bãi biển riêng, hồ bơi giữa vườn nhiệt đới và nhiều lựa chọn ẩm thực Á – Âu ngay trong khuôn viên.",
     "collection_id": "home-collection-2",
     "template_id": "home-8",
     "content": {
@@ -1782,7 +1782,7 @@
     "image": "/images/256701ff4d2ceb31.jpg",
     "location": "Phước Hạ, Phước Đồng, Nha Trang",
     "rating": 4.8,
-    "description": "",
+    "description": "CostaBella nằm tại Phước Đồng, Nha Trang, với bãi biển riêng và hồ bơi nhìn ra núi. Gia đình có thể dành thời gian ở công viên nước Aqua Park hoặc nghỉ ngơi bên bờ biển.",
     "collection_id": "home-collection-2",
     "template_id": "home-9",
     "content": {
@@ -1856,7 +1856,7 @@
     "image": "/images/b96c0145908e489e.jpg",
     "location": "Nguyễn Tất Thành, Bãi Dài, Cam Lâm",
     "rating": 4.9,
-    "description": "",
+    "description": "Swandor nằm sát Bãi Dài, có nhiều hồ bơi ngoài trời và lựa chọn lưu trú trọn gói Ultra All-Inclusive. Bạn có thể hỏi về các bữa ăn và đồ uống trong gói phòng trước khi đặt.",
     "collection_id": "home-collection-2",
     "template_id": "home-10",
     "content": {
@@ -1930,7 +1930,7 @@
     "image": "/images/a8a7a548b5cf3776.jpg",
     "location": "20 Trần Phú, Lộc Thọ, Nha Trang",
     "rating": 4.9,
-    "description": "",
+    "description": "Diamond Bay nằm trên đường Trần Phú, gần bãi biển và trung tâm mua sắm Nha Trang Center. Khách có thể bắt đầu ngày mới với buffet sáng rồi đi dạo ven biển hoặc khám phá các điểm ăn uống trong trung tâm thành phố.",
     "collection_id": "home-collection-2",
     "template_id": "home-11",
     "content": {
