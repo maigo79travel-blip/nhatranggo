@@ -35,14 +35,19 @@ export const publicFareWhere = `f.active AND p.active AND ${publicRouteWhere}`;
 export const publicProductPrice = (price = "p.price") =>
   `CASE WHEN p.type='transfer' OR p.price_verified THEN ${price} END`;
 
-export const publicProductFields = (price = "p.price") => `
+export const publicProductFields = (
+  price = "p.price",
+  language: "$1" | "$2" = "$1",
+) => `
   p.id,p.type,${publicProductPrice(price)} AS price,p.image,p.rating,CASE WHEN p.price_verified THEN p.original_price END AS original_price,p.active,
   p.position,p.collection_id,p.template_id,p.destination_id,
   concat_ws(' ',p.title,p.location,p.description,p.verified_details) AS search_text,
   COALESCE(t.value->>'title',p.title) AS title,
   COALESCE(t.value->>'description',p.description) AS description,
   COALESCE(t.value->>'location',p.location) AS location,
+  CASE WHEN p.type='hotel' THEN substring(lower(p.verified_details) from '(?:^|[[:space:]])([1-5])[[:space:]]*sao(?:[[:space:],.;]|$)') END AS verified_stars,
+  CASE WHEN p.type='hotel' THEN public_amenities(p.amenity_ids,${language}::text) END AS amenity_items,
   -- Prefer translated card fields when the custom amenities have no translation.
   (CASE WHEN t.locale <> 'vi' THEN COALESCE(p.content,'{}'::jsonb) - 'hotel-amenities'
-        ELSE COALESCE(p.content,'{}'::jsonb) END) || COALESCE(t.value->'content','{}'::jsonb) AS content
+        WHEN p.type='hotel' THEN hotel_content(COALESCE(p.content,'{}'::jsonb),p.amenity_ids) ELSE COALESCE(p.content,'{}'::jsonb) END) || COALESCE(t.value->'content','{}'::jsonb) AS content
 `;

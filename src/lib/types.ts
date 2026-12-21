@@ -9,6 +9,8 @@ export type ContentEntry = {
 };
 
 export type Product = {
+  amenity_ids?: string[];
+  amenity_items?: import("@/modules/travel/amenities").Amenity[];
   id: string;
   type: string;
   title: string;
@@ -16,6 +18,7 @@ export type Product = {
   supply_verified?: boolean;
   price_verified?: boolean;
   verified_details?: string;
+  verified_stars?: string | null;
   image: string;
   location: string;
   rating: number;

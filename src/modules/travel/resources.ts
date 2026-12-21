@@ -1,8 +1,49 @@
 import { isPublicImageUrl } from "@/lib/content-attributes";
+import { amenityIcons } from "./amenities";
 import { z } from "zod";
 import type { ResourceDefinition } from "../admin/types";
 import { title, text, url, money } from "@/lib/validation";
 export const travelResources: Record<string, ResourceDefinition> = {
+  amenities: {
+    table: "amenities",
+    label: "Tiện nghi",
+    icon: "check_circle",
+    roles: ["editor"],
+    columns: ["title", "icon", "position", "active"],
+    schema: z.object({
+      title: z
+        .string()
+        .trim()
+        .min(1)
+        .max(160)
+        .regex(/^[^\n\r]+$/),
+      icon: z.enum(Object.keys(amenityIcons) as [string, ...string[]]),
+      position: z.coerce.number().int().min(0).max(999999),
+      active: z.boolean(),
+      en: z.string().trim().max(160).default(""),
+      zh: z.string().trim().max(160).default(""),
+      ko: z.string().trim().max(160).default(""),
+      ru: z.string().trim().max(160).default(""),
+    }),
+    fields: [
+      { name: "title", label: "Tên tiện nghi", required: true },
+      {
+        name: "icon",
+        label: "Biểu tượng",
+        type: "select",
+        options: Object.entries(amenityIcons).map(([value, label]) => ({
+          value,
+          label,
+        })),
+      },
+      { name: "position", label: "Thứ tự hiển thị", type: "number" },
+      { name: "active", label: "Hiển thị", type: "checkbox" },
+      { name: "en", label: "Tiếng Anh" },
+      { name: "zh", label: "Tiếng Trung" },
+      { name: "ko", label: "Tiếng Hàn" },
+      { name: "ru", label: "Tiếng Nga" },
+    ],
+  },
   destinations: {
     table: "destinations",
     label: "Địa phương / Điểm đến",
@@ -102,6 +143,7 @@ export const travelResources: Record<string, ResourceDefinition> = {
           "Đường dẫn ảnh phòng không hợp lệ",
         )
         .optional(),
+      amenity_ids: z.array(z.uuid()).max(500).optional(),
       amenities: z.string().max(5000).optional(),
       stay_rules: z.string().max(5000).optional(),
       description: text,
@@ -144,7 +186,7 @@ export const travelResources: Record<string, ResourceDefinition> = {
       { name: "gallery", label: "Ảnh bổ sung của phòng", type: "textarea" },
       {
         name: "amenities",
-        label: "Tiện nghi trong phòng (mỗi dòng một tiện nghi)",
+        label: "Tiện nghi bổ sung trong phòng (mỗi dòng một tiện nghi)",
         type: "textarea",
       },
       {

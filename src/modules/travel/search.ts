@@ -41,6 +41,7 @@ export function productSearchBlob(product: Product) {
       product.title,
       product.location,
       product.description,
+      ...(product.amenity_items ?? []).map((item) => item.title),
       ...Object.values(product.content || {})
         .filter((entry) => entry.kind === "text")
         .map((entry) => String(entry.value)),

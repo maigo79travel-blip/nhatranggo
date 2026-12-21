@@ -1,4 +1,5 @@
 "use client";
+import { AmenityPicker, AmenityIcons } from "./primitives/amenity-picker";
 import { api, type Row } from "./api";
 import { resources } from "../resources";
 import { GalleryField } from "./primitives/gallery-field";
@@ -62,6 +63,7 @@ export function readModuleFields(resource: string, form: FormData) {
     else if (f.type === "password" && !raw) continue;
     else value[f.name] = raw;
   }
+  if (resource === "rooms") value.amenity_ids = form.getAll("amenity_ids");
   if (resource === "users")
     value.permissions =
       value.role === "staff" ? form.getAll("permissions") : [];
@@ -80,7 +82,9 @@ export function ModuleFields({
   const fields = resources[resource].fields;
   if (resource === "translations") return <TranslationFields row={selected} />;
   const renderField = (field: FieldDefinition) =>
-    resource === "users" && field.name === "role" ? (
+    resource === "amenities" && field.name === "icon" ? (
+      <AmenityIcons key="icon" initial={selected.icon} />
+    ) : resource === "users" && field.name === "role" ? (
       <StaffRoleFields key={field.name} row={selected} />
     ) : field.type === "markdown" ? (
       <Suspense
@@ -196,6 +200,35 @@ export function ModuleFields({
     names.map((name) =>
       renderField(fields.find((field) => field.name === name)!),
     );
+  if (resource === "amenities")
+    return (
+      <div className="col-span-full min-w-0 space-y-4">
+        {Boolean(
+          Number(selected.hotel_count) || Number(selected.room_count),
+        ) && (
+          <p className="ad-form-note">
+            Đang dùng ở {Number(selected.hotel_count)} khách sạn và{" "}
+            {Number(selected.room_count)} loại phòng. Thay đổi sẽ áp dụng cho
+            tất cả. Tắt “Hiển thị” để tạm ẩn mà vẫn giữ các lựa chọn.
+          </p>
+        )}
+        {group("title", "icon")}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {group("position", "active")}
+        </div>
+        <details>
+          <summary className="cursor-pointer font-semibold">
+            Bản dịch (tùy chọn)
+          </summary>
+          <p className="ad-form-note">
+            Nếu để trống, website dùng tên tiếng Việt.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {group("en", "zh", "ko", "ru")}
+          </div>
+        </details>
+      </div>
+    );
   if (resource === "rooms")
     return (
       <div className="col-span-full min-w-0 space-y-4">
@@ -215,6 +248,10 @@ export function ModuleFields({
           hint="Ảnh bìa luôn đứng đầu. Chỉ thêm ảnh đúng hạng phòng này."
           initialValue={String(selected.gallery ?? "")}
           busy={false}
+        />
+        <AmenityPicker
+          key={String(selected.id)}
+          initial={selected.amenity_ids}
         />
         {group("amenities", "stay_rules")}
         <p className="ad-form-note">

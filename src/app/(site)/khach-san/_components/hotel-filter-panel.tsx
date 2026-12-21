@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/icon";
+import { confirmedPolicies } from "@/modules/travel/hotel-display-details";
 import { useId } from "react";
 import { ContentLink, useSiteData, useT } from "@/components/content";
 import { formatMoney } from "@/lib/i18n/format";
@@ -24,7 +25,37 @@ export function HotelFilterPanel({
   onReset: () => void;
 }) {
   const priceId = useId();
-  const { locale } = useSiteData();
+  const { locale, products } = useSiteData();
+  const choices = Array.from(
+    new Map(
+      products
+        .flatMap((p) => p.amenity_items ?? [])
+        .map((item) => [item.id, item]),
+    ).values(),
+  ).sort(
+    (a, b) => a.position - b.position || a.title.localeCompare(b.title, locale),
+  );
+  const availablePolicies = new Set<string>(
+    products.flatMap(confirmedPolicies),
+  );
+  const groups = filterGroups
+    .map((g) =>
+      g.key === "policies"
+        ? {
+            ...g,
+            options: g.options.filter((o) => availablePolicies.has(o.id)),
+          }
+        : g.key === "amenities"
+          ? {
+              ...g,
+              options: choices.map((item) => ({
+                id: item.id,
+                label: item.title,
+              })),
+            }
+          : g,
+    )
+    .filter((g) => g.options.length);
   const t = useT();
   const groupTitles: Record<string, string> = {
     priceRanges: t.hotels.filterGroups.priceRanges,
@@ -46,13 +77,6 @@ export function HotelFilterPanel({
     "hon-tre": t.hotels.areaOptions["hon-tre"],
     "pho-tay": t.hotels.areaOptions["pho-tay"],
     "an-vien": t.hotels.areaOptions["an-vien"],
-    "infinity-pool": t.hotels.amenityOptions["infinity-pool"],
-    "private-beach": t.hotels.amenityOptions["private-beach"],
-    buffet: t.hotels.amenityOptions.buffet,
-    "airport-shuttle": t.hotels.amenityOptions["airport-shuttle"],
-    "water-park": t.hotels.amenityOptions["water-park"],
-    spa: t.hotels.amenityOptions.spa,
-    "kids-free": t.hotels.amenityOptions["kids-free"],
     "free-cancel": t.hotels.policyOptions["free-cancel"],
     "zero-deposit": t.hotels.policyOptions["zero-deposit"],
   };
@@ -73,7 +97,7 @@ export function HotelFilterPanel({
         </button>
       </div>
 
-      {filterGroups.map((group) => (
+      {groups.map((group) => (
         <fieldset key={group.key} className="min-w-0">
           <legend className="mb-2 text-sm font-extrabold">
             {groupTitles[group.key] ?? group.title}
@@ -118,7 +142,7 @@ export function HotelFilterPanel({
                     checked={checked}
                     onChange={() => onToggle(group.key, option.id)}
                   />
-                  <span className="flex-1">
+                  <span className="min-w-0 flex-1 break-words">
                     {optionLabels[option.id] ?? option.label}
                   </span>
                   {group.key === "areas" && (

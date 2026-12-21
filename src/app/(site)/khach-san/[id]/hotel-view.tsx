@@ -1,6 +1,7 @@
 import { Related } from "@/modules/travel/related";
 import "../hotels.css";
 import { ProductGallery } from "@/modules/travel/product-gallery";
+import { confirmedPolicies } from "@/modules/travel/hotel-display-details";
 import { AmenityIcon } from "@/modules/travel/amenity-icon";
 import { notFound } from "next/navigation";
 import { CatalogProvider } from "@/components/catalog/catalog-provider";
@@ -50,6 +51,9 @@ export async function HotelView({
     gallery,
     reviewSummary,
   } = hotelDisplayDetails(product);
+  const policies = confirmedPolicies(product).map(
+    (key) => t.hotels.policyOptions[key],
+  );
   const reviews = product.content?.["hotel-reviews"]?.value;
   const extra = product.content?.[hotelServicesField.key];
   const services = Array.from(
@@ -154,13 +158,18 @@ export async function HotelView({
                   key={item}
                   className="flex w-[46%] flex-col items-center gap-2 text-center text-sm font-medium sm:w-[31%] lg:w-[19%]"
                 >
-                  <AmenityIcon text={item} />
+                  <AmenityIcon
+                    text={item}
+                    icon={
+                      product.amenity_items?.find((a) => a.title === item)?.icon
+                    }
+                  />
                   {item}
                 </li>
               ))}
             </ul>
           )}
-          {(policy || mealNote) && (
+          {(policy || mealNote || policies.length > 0) && (
             <details
               id="chinh-sach"
               className="mt-5 scroll-mt-28 space-y-3 text-sm"
@@ -168,14 +177,16 @@ export async function HotelView({
               <summary className="cursor-pointer py-2 font-semibold text-primary">
                 {copy.policy}
               </summary>
-              {[policy, mealNote].filter(Boolean).map((value, i) => (
-                <p
-                  key={i}
-                  className="whitespace-pre-line leading-relaxed text-on-surface-variant"
-                >
-                  {value}
-                </p>
-              ))}
+              {[policy, mealNote, ...policies]
+                .filter(Boolean)
+                .map((value, i) => (
+                  <p
+                    key={i}
+                    className="whitespace-pre-line leading-relaxed text-on-surface-variant"
+                  >
+                    {value}
+                  </p>
+                ))}
             </details>
           )}
         </section>

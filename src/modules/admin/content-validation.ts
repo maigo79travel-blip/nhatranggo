@@ -77,6 +77,7 @@ export const productSchema = z
     price_verified: z.boolean().default(false),
     verified_details: z.string().max(10000).default(""),
     featured: z.boolean().optional(),
+    amenity_ids: z.array(z.uuid()).max(500).optional(),
     content: z.record(z.string(), entry),
     destination_id: z.uuid().nullable().default(null),
     partner_id: z.uuid().nullable().default(null),

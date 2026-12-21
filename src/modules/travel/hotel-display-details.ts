@@ -1,5 +1,17 @@
+import { amenityLabels } from "./amenities";
 import type { Product } from "@/lib/types";
 
+export const hotelPolicyOptions = {
+  "free-cancel": "Miễn phí hủy phòng trước 48h",
+  "zero-deposit": "Giữ chỗ không cần đặt cọc",
+} as const;
+export function confirmedPolicies(product: Product) {
+  const entry = product.content?.["hotel-policy-options"];
+  const values = entry?.kind === "text" ? String(entry.value).split(",") : [];
+  return (
+    Object.keys(hotelPolicyOptions) as (keyof typeof hotelPolicyOptions)[]
+  ).filter((key) => values.includes(key));
+}
 export const hotelServicesField = {
   key: "hotel-services",
   label: "Dịch vụ bổ sung",
@@ -35,7 +47,7 @@ export const hotelDetailFields = [
   {
     key: "hotel-amenities",
     label: "Tiện ích nổi bật",
-    hint: "Mỗi dòng một tiện ích. Hai dòng đầu hiển thị trên trang chủ.",
+    hint: "Ghi thêm tiện ích riêng, mỗi dòng một mục. Trang chủ ưu tiên hai tiện nghi đầu tiên trong danh mục.",
     rows: 4,
   },
   hotelServicesField,
@@ -111,11 +123,18 @@ export function hotelDisplayDetails(product: Product) {
       .filter(Boolean)
       .join(" · "),
     starLabel,
-    stars: Number(starLabel.match(/^([1-5])\b/)?.[1]),
+    stars: Number(
+      starLabel.match(/^([1-5])(?!\d)/)?.[1] ??
+        product.verified_stars ??
+        undefined,
+    ),
     amenitySlots,
-    amenities: amenities.length
-      ? amenities
-      : amenitySlots.map(named).filter(Boolean),
+    amenities: amenityLabels(
+      product.amenity_items,
+      product.content?.["hotel-amenities"] || product.amenity_items?.length
+        ? amenities
+        : amenitySlots.map(named).filter(Boolean),
+    ),
     policy: named("hotel-policy") || detail("hotel-policy"),
     mealNote: named("hotel-meals") || detail("hotel-meals"),
     unit: text(homeCard ? 10 : 13 + shift),

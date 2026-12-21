@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSiteData, useT } from "@/components/content";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { productSearchBlob } from "@/modules/travel/search";
+import { normalizeSearch, productSearchBlob } from "@/modules/travel/search";
 import { HotelCard } from "./hotel-card";
 import { HotelFilterPanel } from "./hotel-filter-panel";
 import {
@@ -105,10 +105,34 @@ export function HotelsListing({
     const guests = Math.ceil(
       Number(search.guests) / Number(search.roomCount ?? 1),
     );
-    const filtered = activeHotels.filter(
+    const matches = activeHotels.filter(
       (product) =>
         (hotelCapacities[product.id] ?? Infinity) >= guests &&
         matchesFilters(product, filters, search),
+    );
+    // Home promos can reference the same stay. Keep the detailed card when both match.
+    const hotelName = (title: string) =>
+      normalizeSearch(title).replace(/\bthe\s+/g, "");
+    const detailed = matches.filter(
+      (item) => item.collection_id === "hotels-collection-1",
+    );
+    const filtered = matches.filter(
+      (item) =>
+        item.collection_id !== "home-collection-2" ||
+        !item.image ||
+        !item.location ||
+        !detailed.some(
+          (other) =>
+            other.image === item.image &&
+            other.location === item.location &&
+            other.price === item.price &&
+            item.price != null &&
+            hotelName(other.title) === hotelName(item.title) &&
+            other.amenity_items?.length === item.amenity_items?.length &&
+            item.amenity_items?.every(
+              (a, i) => a.id === other.amenity_items?.[i].id,
+            ),
+        ),
     );
     if (sort === "price-asc")
       return filtered.sort(

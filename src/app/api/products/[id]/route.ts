@@ -9,6 +9,7 @@ import {
 } from "@/modules/travel/product-visibility";
 import { getTransferFareForProduct } from "@/modules/travel/fare-service";
 import { bookingDraft, vietnamToday } from "@/modules/travel/search";
+import { getPublicLocale } from "@/lib/catalog";
 import { listPublicHotelRooms } from "@/modules/travel/hotel-detail";
 import { listBookableTourDepartures } from "@/modules/travel/tour-availability";
 
@@ -48,7 +49,12 @@ export async function GET(
     );
     const rooms =
       product.type === "hotel"
-        ? await listPublicHotelRooms(id, draft.date, draft.returnDate)
+        ? await listPublicHotelRooms(
+            id,
+            draft.date,
+            draft.returnDate,
+            await getPublicLocale(),
+          )
         : [];
     const departures =
       product.type === "tour"
