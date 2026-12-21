@@ -32,6 +32,11 @@ export function TransfersFareTable() {
   );
   const productById = new Map(products.map((product) => [product.id, product]));
   const visibleRows = routes.filter((row) => row.category === routeTab);
+  const terms = Array.from(
+    new Set(
+      visibleRows.map((r) => transferTerms(r.code, t.transfers, r.category)),
+    ),
+  );
   const routeIcon =
     transferRoutes.find((route) => route.id === routeTab)?.icon || "route";
 
@@ -69,6 +74,9 @@ export function TransfersFareTable() {
         </div>
 
         <div className="rounded-[22px] bg-surface p-3 sm:p-5">
+          {terms.length === 1 && (
+            <p className="mb-3 text-sm text-on-surface-variant">{terms[0]}</p>
+          )}
           <p className="mb-2 px-2 text-xs text-on-surface-variant min-[1040px]:hidden">
             {t.transfers.scrollHint}
           </p>
@@ -149,13 +157,15 @@ export function TransfersFareTable() {
                           />
                           <div>
                             <p className="font-bold">{routeTitle}</p>
-                            <small>
-                              {transferTerms(
-                                row.code,
-                                t.transfers,
-                                row.category,
-                              )}
-                            </small>
+                            {terms.length > 1 && (
+                              <small>
+                                {transferTerms(
+                                  row.code,
+                                  t.transfers,
+                                  row.category,
+                                )}
+                              </small>
+                            )}
                           </div>
                         </div>
                       </td>

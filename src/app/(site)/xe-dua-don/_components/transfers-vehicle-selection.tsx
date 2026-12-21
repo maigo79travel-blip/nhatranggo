@@ -1,7 +1,11 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import type { TransferVehicle } from "./transfer-options";
+import { useSiteData } from "@/components/content";
+import {
+  transferVehicleOptions,
+  type TransferVehicle,
+} from "./transfer-options";
 
 const VehicleSelectionContext = createContext({
   vehicle: "4cho" as TransferVehicle,
@@ -10,10 +14,18 @@ const VehicleSelectionContext = createContext({
 
 export function TransfersVehicleSelection({
   children,
+  guests = 2,
 }: {
   children: ReactNode;
+  guests?: number;
 }) {
-  const [vehicle, selectVehicle] = useState<TransferVehicle>("4cho");
+  const options = transferVehicleOptions(useSiteData().transferVehicleTypes);
+  const [vehicle, selectVehicle] = useState<TransferVehicle>(
+    () =>
+      options.find((o) => o.maxGuests >= guests)?.id ??
+      options.at(-1)?.id ??
+      "4cho",
+  );
   return (
     <VehicleSelectionContext.Provider value={{ vehicle, selectVehicle }}>
       {children}

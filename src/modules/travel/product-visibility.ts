@@ -42,5 +42,7 @@ export const publicProductFields = (price = "p.price") => `
   COALESCE(t.value->>'title',p.title) AS title,
   COALESCE(t.value->>'description',p.description) AS description,
   COALESCE(t.value->>'location',p.location) AS location,
-  COALESCE(p.content,'{}'::jsonb) || COALESCE(t.value->'content','{}'::jsonb) AS content
+  -- Prefer translated card fields when the custom amenities have no translation.
+  (CASE WHEN t.locale <> 'vi' THEN COALESCE(p.content,'{}'::jsonb) - 'hotel-amenities'
+        ELSE COALESCE(p.content,'{}'::jsonb) END) || COALESCE(t.value->'content','{}'::jsonb) AS content
 `;

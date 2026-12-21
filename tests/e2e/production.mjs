@@ -138,10 +138,10 @@ try {
       exact: true,
     });
     await expect(floating.locator("[data-contact-channel]")).toHaveCount(6);
-    if (width < 768) {
-      await expect(floating.locator('[data-contact-channel]').first()).not.toBeVisible();
-      await floating.getByRole('button', {name:'Liên hệ',exact:true}).click();
-    }
+    const toggle = floating.getByRole("button", { name: "Liên hệ", exact: true });
+    await expect(floating.locator("[data-contact-channel]").first()).not.toBeVisible();
+    await toggle.click();
+    await expect(floating.locator("[data-contact-channel]").first()).toBeVisible();
     for (const channel of [
       "telephone",
       "zalo",
@@ -190,7 +190,7 @@ try {
     await expect(dialog).toContainText(contact.international);
     await page.keyboard.press("Escape");
     await expect(dialog).not.toBeVisible();
-    await expect(width < 768 ? floating.locator('.floating-contact-toggle') : kakao).toBeFocused();
+    await expect(toggle).toBeFocused();
     await page.locator("h1").click();
     if (width === 390 || width === 1920)
       await page.screenshot({
@@ -198,6 +198,7 @@ try {
         animations: "disabled",
       });
   }
+  await page.locator(".floating-contact-toggle").click();
   await page.locator('[data-contact-channel="kakao"]').click();
   await page.screenshot({
     path: "test-results/production/kakao-dialog.png",

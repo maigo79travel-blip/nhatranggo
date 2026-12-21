@@ -37,11 +37,13 @@ export function AdminPageView({
   href,
   page,
   user,
+  initialHotel = "",
   initialTour = "",
 }: {
   href: string;
   page: NonNullable<ReturnType<typeof adminPage>>;
   user: AdminUser;
+  initialHotel?: string;
   initialTour?: string;
 }) {
   const { resource, label, description, scope, product } = page;
@@ -61,6 +63,7 @@ export function AdminPageView({
       <ProductCreatePanel title={label} type={product} />
     ) : (
       <ResourceCreatePage
+        initialHotel={initialHotel}
         resource={resource}
         title={label}
         listHref={page.listHref}

@@ -12,6 +12,7 @@ import { passwordHash, verifyPassword } from "./auth";
 import type { AdminOverviewData, AdminUser, Product } from "@/lib/types";
 import { productSchema, type contentSchema } from "./content-validation";
 import type { ContentScope, ProductSection } from "./routes";
+import { transferAnswers } from "@/modules/travel/transfer-faq";
 import { homeContentFields } from "./home-content-fields";
 import { vietnamToday } from "@/modules/travel/search";
 import { tourBookedGuests } from "@/modules/travel/tour-availability";
@@ -37,6 +38,8 @@ export async function getAdminOverview(
         ? db.query(
             `WITH local AS (SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS today)
              SELECT count(*)::int AS bookings,
+             count(*) FILTER (WHERE created_at >= now()-interval '30 days')::int AS received_30d,
+             count(*) FILTER (WHERE created_at >= now()-interval '30 days' AND status IN ('confirmed','completed'))::int AS converted_30d,
              count(*) FILTER (WHERE status='cancelled')::int AS cancelled,
              count(*) FILTER (WHERE status <> 'cancelled' AND departure_date=today AND kind='hotel')::int AS checkins,
              count(*) FILTER (WHERE status <> 'cancelled' AND return_date=today AND kind='hotel')::int AS checkouts,
@@ -92,6 +95,79 @@ const RESOURCE_QUERIES: Record<string, string> = {
     "SELECT b.*,b.departure_date::text AS departure_date,p.title FROM bookings b JOIN products p ON p.id=b.product_id ORDER BY b.created_at DESC LIMIT 500",
 };
 
+const faqDefaults = new Map(
+  Object.entries(transferAnswers).map(([id, value]) => [
+    "transfers.answer-" + id,
+    {
+      key: "transfers.answer-" + id,
+      scope: "transfers",
+      kind: "text",
+      label: "Câu trả lời thường gặp số " + id,
+      value,
+    },
+  ]),
+);
+const transferLabels: Record<string, string> = {
+  "transfers.text-027": "Tiêu đề form đặt xe · Phần đầu",
+  "transfers.text-028": "Tiêu đề form đặt xe · Phần giữa",
+  "transfers.text-029": "Tiêu đề form đặt xe · Phần cuối",
+  "transfers.attributes-015": "Ảnh xe 4 chỗ · Form đặt xe và đội xe",
+  "transfers.attributes-017": "Ảnh xe 7 chỗ · Form đặt xe và đội xe",
+  "transfers.attributes-021": "Ảnh xe 16 chỗ · Form đặt xe và đội xe",
+};
+// Keep the obsolete search form and old fare snapshots out of the editor.
+const transferContentKeys = [
+  ...Object.keys(transferLabels),
+  "metadata.transfers",
+  ...[
+    "071",
+    "072",
+    "103",
+    "104",
+    "105",
+    "106",
+    "107",
+    "108",
+    "111",
+    "112",
+    "116",
+    "117",
+    "118",
+    "121",
+    "122",
+    "136",
+    "137",
+    "138",
+    "140",
+    "141",
+    "142",
+    "146",
+    "147",
+    "148",
+    "149",
+    "150",
+    "151",
+    "152",
+    "153",
+    "154",
+    "155",
+    "156",
+    "157",
+    "159",
+    "160",
+    "161",
+    "162",
+    "163",
+    "164",
+    "165",
+    "169",
+    "172",
+    "176",
+    "178",
+  ].map((id) => "transfers.text-" + id),
+  ...["009", "023", "024"].map((id) => "transfers.attributes-" + id),
+  ...faqDefaults.keys(),
+];
 export async function getAdminResourceList(
   resource: string,
   filters: { scope?: ContentScope; type?: ProductSection } = {},
@@ -129,6 +205,19 @@ export async function getAdminResourceList(
         scope === "home" ? Object.keys(homeContentFields) : null,
       ],
     );
+    if (scope === "transfers") {
+      const entries = new Map<string, Record<string, unknown>>(
+        result.rows.map((row) => [row.key, row]),
+      );
+      for (const [key, entry] of faqDefaults)
+        if (!entries.has(key)) entries.set(key, entry);
+      return transferContentKeys.flatMap((key) => {
+        const row = entries.get(key);
+        return row
+          ? [{ ...row, display_label: transferLabels[key] ?? row.label }]
+          : [];
+      });
+    }
     return scope === "home"
       ? result.rows.map((row) => ({
           ...row,
@@ -285,6 +374,17 @@ export async function updateAdminContent(
   key: string,
   p: z.infer<typeof contentSchema>,
 ) {
+  const faq = faqDefaults.get(key);
+  if (faq) {
+    if (p.kind !== "text") throw new AppError("Câu trả lời phải là văn bản");
+    const value = z.string().trim().min(1).max(3000).parse(p.value);
+    const saved = await db.query(
+      `INSERT INTO site_content(key,scope,kind,label,value) VALUES($1,'transfers','text',$2,$3::jsonb)
+       ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=now() RETURNING *`,
+      [key, faq.label, JSON.stringify(value)],
+    );
+    return saved.rows[0];
+  }
   const existing = await db.query(
     "SELECT kind FROM site_content WHERE key=$1 AND scope<>'evisa'",
     [key],

@@ -98,6 +98,22 @@ try {
       .status,
     404,
   );
+  await db.query("UPDATE rooms SET stock=3 WHERE id=$1", [room]);
+  const multi = () =>
+    send({ guests: 4, roomCount: 2, submissionKey: randomUUID() });
+  const attempts = await Promise.all([multi(), multi()]);
+  assert.deepEqual(attempts.map((r) => r.status).sort(), [201, 409]);
+  const peak = await db.query("SELECT room_peak($1,$2,$3) AS used", [
+    room,
+    body.date,
+    body.returnDate,
+  ]);
+  assert.equal(peak.rows[0].used, 3);
+  assert.equal(
+    (await send({ guests: 5, roomCount: 2, submissionKey: randomUUID() }))
+      .status,
+    400,
+  );
   assert.equal((await fetch(base + "/api/cron/notifications")).status, 401);
   assert.equal((await fetch(base + "/api/health")).status, 200);
   assert(

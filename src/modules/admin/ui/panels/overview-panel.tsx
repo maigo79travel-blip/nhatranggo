@@ -98,6 +98,24 @@ export function OverviewPanel({
             <dd className="ad-stat-value">{stats?.content ?? "—"}</dd>
           </div>
         )}
+        {canManageBookings && stats && (
+          <div className="ad-stat-card">
+            <dt>Tỷ lệ xác nhận đơn · 30 ngày</dt>
+            <dd className="ad-stat-value">
+              {stats.received_30d
+                ? new Intl.NumberFormat("vi-VN", {
+                    style: "percent",
+                    maximumFractionDigits: 1,
+                  }).format((stats.converted_30d ?? 0) / stats.received_30d)
+                : "—"}
+            </dd>
+            <dd className="ad-stat-meta">
+              {stats.converted_30d ?? 0} đơn đã xác nhận hoặc hoàn tất trên{" "}
+              {stats.received_30d ?? 0} đơn tạo trong kỳ, không gồm phiếu báo
+              giá
+            </dd>
+          </div>
+        )}
       </dl>
 
       {canManageBookings && stats && (

@@ -53,7 +53,11 @@ export function ContactBookingActions({
             onClick={() => {
               void handleCopy();
             }}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary bg-primary px-4 py-3 text-sm font-bold text-on-primary transition-colors hover:bg-brand-deep"
+            className={
+              collapseActions
+                ? "inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary hover:underline"
+                : "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary bg-primary px-4 py-3 text-sm font-bold text-on-primary transition-colors hover:bg-brand-deep"
+            }
           >
             <img
               src="/icons/contact/zalo.png"
@@ -66,13 +70,13 @@ export function ContactBookingActions({
         <details
           className={
             collapseActions
-              ? "w-full text-xs text-on-surface-variant"
+              ? "ml-auto text-sm text-on-surface-variant open:w-full"
               : "contents"
           }
           open={collapseActions ? undefined : true}
         >
           <summary
-            className={collapseActions ? "cursor-pointer py-1" : "hidden"}
+            className={collapseActions ? "cursor-pointer py-3" : "hidden"}
           >
             {t.common.contact}
           </summary>

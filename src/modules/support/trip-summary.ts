@@ -36,7 +36,9 @@ export function formatTripSummary(
       ? t.booking.transferTitle
       : data.kind === "tour"
         ? t.booking.tourTitle
-        : t.booking.title;
+        : data.kind === "combo"
+          ? t.home.bookCombo
+          : t.booking.title;
 
   const lines: string[] = [`[${heading}] ${data.serviceTitle}`];
 
@@ -98,7 +100,7 @@ export function formatTripSummary(
     const unit =
       data.kind === "hotel"
         ? ` ${t.booking.perNight}`
-        : data.kind === "tour"
+        : data.kind === "tour" || data.kind === "combo"
           ? ` ${t.tours.perGuest}`
           : "";
     lines.push(

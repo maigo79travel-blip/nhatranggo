@@ -1,4 +1,6 @@
 "use client";
+import { DateInput } from "@/components/ui/date-input";
+import { PartyFields } from "@/modules/travel/party";
 import Link from "next/link";
 import type { HomeSuggestion } from "./home-navigation";
 import { SearchSubmit } from "@/components/site/search-submit";
@@ -191,7 +193,7 @@ export function HomeSearch({
           )}
 
           <SearchField icon="calendar_today" label={departureLabel}>
-            <input
+            <DateInput
               className={inputClass}
               name="date"
               type="date"
@@ -222,7 +224,7 @@ export function HomeSearch({
 
           {hotel && (
             <SearchField icon="calendar_today" label={t.home.search.checkOut}>
-              <input
+              <DateInput
                 className={inputClass}
                 name="returnDate"
                 type="date"
@@ -235,18 +237,22 @@ export function HomeSearch({
             </SearchField>
           )}
 
-          <SearchField icon="group" label={t.home.search.guests}>
-            <input
-              className={inputClass}
-              name="guests"
-              type="number"
-              aria-label={t.home.search.guests}
-              min={1}
-              max={100}
-              defaultValue={2}
-              required
-            />
-          </SearchField>
+          {hotel ? (
+            <PartyFields wrapper="self-center rounded-xl bg-surface-tinted p-2" />
+          ) : (
+            <SearchField icon="group" label={t.home.search.guests}>
+              <input
+                className={inputClass}
+                name="guests"
+                type="number"
+                aria-label={t.home.search.guests}
+                min={1}
+                max={100}
+                defaultValue={2}
+                required
+              />
+            </SearchField>
+          )}
 
           {hotel && (
             <CustomSelect

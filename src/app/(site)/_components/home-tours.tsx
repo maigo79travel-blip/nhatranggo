@@ -1,11 +1,12 @@
 "use client";
+import { MoreCards } from "@/modules/travel/more-cards";
 import { ProductDetailAction } from "@/modules/travel/product-detail-action";
 import { DetailCardLink } from "@/components/catalog/detail-card-link";
-import { tourDetailHref } from "@/modules/travel/tour-detail-fields";
+import Link from "next/link";
+import { productDetailHref } from "@/modules/travel/product-detail-href";
 import { HomeHeading, HomeSectionLink } from "./home-heading";
 import { ContentText, useSiteData, useT } from "@/components/content";
 import { PriceStack } from "@/components/price-stack";
-import { ProductBookButton } from "@/modules/travel/product-book-button";
 import { ProductField } from "@/components/catalog";
 import { HomeCardRating } from "./home-card-rating";
 
@@ -25,8 +26,12 @@ export function HomeTours() {
       </HomeHeading>
 
       {!tours.length && <p>{t.home.noToursAvailable}</p>}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <MoreCards
+        count={tours.length}
+        className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
+      >
         {tours.map((tour) => {
+          const href = productDetailHref(tour)!;
           return (
             <article
               key={tour.id}
@@ -53,7 +58,7 @@ export function HomeTours() {
                       </span>
                     )}
                   </div>
-                  <DetailCardLink href={tourDetailHref(tour.id)}>
+                  <DetailCardLink href={href}>
                     <ProductField
                       id={tour.id}
                       field="title"
@@ -72,16 +77,20 @@ export function HomeTours() {
                       className="text-[clamp(1.125rem,2.25vw,1.625rem)] font-extrabold leading-tight text-sale-price"
                     />
                   </PriceStack>
-                  <ProductBookButton
-                    product={tour}
-                    className="home-booking-button"
-                  />
+                  <Link
+                    href={href + "#dat-tour"}
+                    className="home-booking-button relative z-20"
+                  >
+                    {tour.price == null
+                      ? t.common.requestQuote
+                      : t.home.bookTour}
+                  </Link>
                 </div>
               </div>
             </article>
           );
         })}
-      </div>
+      </MoreCards>
     </section>
   );
 }

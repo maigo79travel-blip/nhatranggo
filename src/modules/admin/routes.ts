@@ -64,6 +64,11 @@ export const adminContentHref = (scope: ContentScope) =>
 export const tourDeparturesPath = "/admin/tour/lich-khoi-hanh";
 export const adminCreateHref = (listHref: string) => listHref + "/them-moi";
 
+export const newRoomHref = (hotel: string) =>
+  adminCreateHref("/admin/khach-san/loai-phong") +
+  "?" +
+  new URLSearchParams({ hotel });
+
 type PageInfo = {
   label: string;
   icon: IconName;

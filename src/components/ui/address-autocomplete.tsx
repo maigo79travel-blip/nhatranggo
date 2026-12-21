@@ -15,6 +15,7 @@ export function AddressAutocomplete({
   onValueChange,
   placeholder,
   required,
+  compact = false,
   maxLength = 300,
 }: {
   label: string;
@@ -23,6 +24,7 @@ export function AddressAutocomplete({
   onValueChange: (value: string, point?: Coordinates) => void;
   placeholder?: string;
   required?: boolean;
+  compact?: boolean;
   maxLength?: number;
 }) {
   const listId = useId();
@@ -78,9 +80,17 @@ export function AddressAutocomplete({
   return (
     <div className="relative block text-body-sm">
       <label className="block">
-        {label}
-        {required && (
+        <span className={compact ? "sr-only" : undefined}>{label}</span>
+        {required && !compact && (
           <span aria-hidden="true" className="ml-1 text-error">
+            *
+          </span>
+        )}
+        {compact && required && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2 top-2 text-error"
+          >
             *
           </span>
         )}
@@ -100,7 +110,11 @@ export function AddressAutocomplete({
           aria-activedescendant={
             open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
           }
-          className="mt-2 block min-h-12 w-full min-w-0 rounded-xl border border-border-default bg-surface px-3 py-2.5 text-base text-on-surface focus:border-primary"
+          className={
+            compact
+              ? "block min-h-12 w-full min-w-0 rounded-xl bg-surface pl-3 pr-5 py-2 text-base text-on-surface"
+              : "mt-2 block min-h-12 w-full min-w-0 rounded-xl border border-border-default bg-surface px-3 py-2.5 text-base text-on-surface focus:border-primary"
+          }
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onChange={(event) => {

@@ -1,4 +1,5 @@
 "use client";
+import { libraryText } from "@/modules/travel/library-text";
 import Link from "next/link";
 import {
   useSiteData,
@@ -145,6 +146,7 @@ export function SiteFooter({
                 : [
                     { href: "/lien-he", label: t.nav.contact },
                     { href: "/blog", label: t.nav.blog },
+                    { href: "/yeu-thich", label: libraryText[locale][6] },
                     { href: "/tra-cuu", label: t.pages.lookupTitle },
                   ].map((item) => (
                     <li key={item.href}>

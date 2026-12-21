@@ -1,7 +1,7 @@
+import { hasRating, reviewSource } from "@/modules/travel/trip-rating";
 import { Icon } from "@/components/ui/icon";
 import Link from "next/link";
 import { getCurrentMessages } from "@/lib/i18n";
-import { ProductBookButton } from "@/modules/travel/product-book-button";
 import { comboDetailHref } from "@/modules/travel/product-detail-href";
 import { DetailCardLink } from "@/components/catalog/detail-card-link";
 import { ProductField } from "@/components/catalog";
@@ -80,7 +80,15 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
                           {product.title}
                         </DetailCardLink>
                       </h3>
-                      <HomeCardRating rating={product.rating} variant="tour" />
+                      {hasRating(product) && (
+                        <span className="text-right text-xs">
+                          <HomeCardRating
+                            rating={product.rating}
+                            variant="tour"
+                          />
+                          {reviewSource(product)}
+                        </span>
+                      )}
                     </div>
                     {product.description && (
                       <p className="line-clamp-2 text-sm text-on-surface-variant">
@@ -95,11 +103,20 @@ export async function HomeFlashDeals({ products }: { products: Product[] }) {
                           tag="span"
                           className="text-[22px] font-extrabold leading-tight text-sale-price"
                         />
+                        {product.price != null && (
+                          <span className="text-sm text-on-surface-variant">
+                            {t.tours.perGuest}
+                          </span>
+                        )}
                       </PriceStack>
-                      <ProductBookButton
-                        product={product}
-                        className="home-booking-button"
-                      />
+                      <Link
+                        href={comboDetailHref(product.id) + "#dat-combo"}
+                        className="home-booking-button relative z-20"
+                      >
+                        {product.price == null
+                          ? t.common.requestQuote
+                          : t.home.bookCombo}
+                      </Link>
                     </div>
                   </div>
                 </article>

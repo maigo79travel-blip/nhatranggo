@@ -81,7 +81,42 @@ export const productSchema = z
     destination_id: z.uuid().nullable().default(null),
     partner_id: z.uuid().nullable().default(null),
   })
-  .refine((p) => !p.price_verified || p.price > 0, { message: "Cần nhập giá đã xác minh", path: ["price"] })
+  .superRefine((p, ctx) => {
+    for (const key of ["hotel-gallery", "tour-gallery"]) {
+      const gallery = p.content[key];
+      if (!gallery) continue;
+      if (
+        gallery.kind !== "text" ||
+        typeof gallery.value !== "string" ||
+        gallery.value.length > 10000
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["content", key],
+          message: "Thư viện ảnh cần là văn bản tối đa 10.000 ký tự.",
+        });
+        continue;
+      }
+      const invalid = gallery.value.split("\n").findIndex((line) => {
+        const url = line.trim();
+        return (
+          !!url &&
+          !(key === "tour-gallery" && url === "-") &&
+          !isPublicImageUrl(url)
+        );
+      });
+      if (invalid >= 0)
+        ctx.addIssue({
+          code: "custom",
+          path: ["content", key],
+          message: "Đường dẫn ảnh không hợp lệ ở dòng " + (invalid + 1),
+        });
+    }
+  })
+  .refine((p) => !p.price_verified || p.price > 0, {
+    message: "Cần nhập giá đã xác minh",
+    path: ["price"],
+  })
   .refine((p) => p.original_price == null || p.original_price >= p.price, {
     message: "Giá gốc phải lớn hơn hoặc bằng giá bán",
     path: ["original_price"],

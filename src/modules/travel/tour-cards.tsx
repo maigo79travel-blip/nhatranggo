@@ -1,4 +1,5 @@
 "use client";
+import { hasRating, reviewSource } from "@/modules/travel/trip-rating";
 import { ProductDetailAction } from "@/modules/travel/product-detail-action";
 import { productDetailHref } from "./product-detail-href";
 import { DetailCardLink } from "@/components/catalog/detail-card-link";
@@ -78,15 +79,15 @@ export function TourCards({
               </span>
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5">
-              {(product.rating > 0 || product.location) && (
+              {(hasRating(product) || product.location) && (
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  {product.rating > 0 && (
+                  {hasRating(product) && (
                     <span className="inline-flex shrink-0 items-center gap-1 font-extrabold text-sale-price">
                       <Icon name="star-filled" size={16} />
                       <span className="sr-only">
                         {t.hotels.ratingAriaPrefix}{" "}
                       </span>
-                      {product.rating.toFixed(1)}
+                      {product.rating.toFixed(1)} {reviewSource(product)}
                     </span>
                   )}
                   {product.location && (
@@ -124,7 +125,7 @@ export function TourCards({
                         ? t.common.requestQuote
                         : formatMoney(product.price, locale)}
                     </span>
-                    {product.price != null && product.type === "tour" && (
+                    {product.price != null && (
                       <span className="ml-1 text-xs text-on-surface-variant">
                         {t.tours.perGuest}
                       </span>

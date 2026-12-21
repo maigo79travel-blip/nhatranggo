@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import Form from "next/form";
 import { SearchSubmit } from "@/components/site/search-submit";
 import Link from "next/link";
@@ -157,7 +158,7 @@ export function TourFilters({
           ]}
         />
         <FilterField label={t.tours.departureDate} icon="calendar_today">
-          <input
+          <DateInput
             id="tour-departure-date"
             type="date"
             name="date"

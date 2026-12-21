@@ -1253,7 +1253,7 @@ try {
     .click();
   const tourDialog = ui.getByRole("dialog");
   await expect(tourDialog).toContainText("450.000");
-  await tourDialog.getByLabel("Ngày sử dụng", { exact: true }).click();
+  await tourDialog.getByLabel("Ngày khởi hành", { exact: true }).click();
   await tourDialog.getByRole("option", { name: /11 thg 12, 2099/ }).click();
   await expect(tourDialog).toContainText("250.000");
 

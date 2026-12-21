@@ -29,7 +29,8 @@ export const getSiteContent = cache(async (scope: string) => {
     `SELECT c.key,c.kind,c.label,COALESCE(t.value->'value',c.value) AS value
      FROM site_content c
      LEFT JOIN translations t ON t.entity='content' AND t.entity_key=c.key AND t.locale=$1
-     WHERE c.scope=ANY($2::text[])`,
+     WHERE c.scope=ANY($2::text[])
+       AND (c.key NOT LIKE 'transfers.answer-%' OR $1='vi' OR t.value ? 'value')`,
     [locale, scope === "shared" ? ["header", "footer", "site"] : [scope]],
   );
   return Object.fromEntries(rows.map(({ key, ...entry }) => [key, entry]));

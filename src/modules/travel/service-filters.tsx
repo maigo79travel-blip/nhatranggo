@@ -1,5 +1,7 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
+import { PartyFields } from "@/modules/travel/party";
 import { useState } from "react";
 import Form from "next/form";
 import { SearchSubmit } from "@/components/site/search-submit";
@@ -91,7 +93,7 @@ export function ServiceFilters({
           icon="calendar_month"
           className="catalog-date-field"
         >
-          <input
+          <DateInput
             className="catalog-filter-control"
             type="date"
             name="date"
@@ -113,7 +115,7 @@ export function ServiceFilters({
             icon="event_available"
             className="catalog-date-field"
           >
-            <input
+            <DateInput
               className="catalog-filter-control"
               type="date"
               name="returnDate"
@@ -139,20 +141,27 @@ export function ServiceFilters({
             ]}
           />
         )}
-        <FilterField
-          label={t.booking.guests}
-          icon="group"
-          className="catalog-guests-field"
-        >
-          <input
-            className="catalog-filter-control"
-            type="number"
-            name="guests"
-            min={1}
-            max={100}
-            defaultValue={draft.guests ?? 2}
+        {type === "hotel" ? (
+          <PartyFields
+            wrapper="catalog-guests-field self-center"
+            draft={draft}
           />
-        </FilterField>
+        ) : (
+          <FilterField
+            label={t.booking.guests}
+            icon="group"
+            className="catalog-guests-field"
+          >
+            <input
+              className="catalog-filter-control"
+              type="number"
+              name="guests"
+              min={1}
+              max={100}
+              defaultValue={draft.guests ?? 2}
+            />
+          </FilterField>
+        )}
         <Link className="catalog-reset" href={resetHref} scroll={false}>
           <Icon name="restart_alt" className="text-xl" />
           {t.serviceFilters.resetFilters}

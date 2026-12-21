@@ -1,5 +1,23 @@
 export const tourDetailFields = [
   {
+    key: "tour-child-price",
+    label: "Giá một trẻ em (VND)",
+    hint: "Chỉ nhập số khi có đơn giá trẻ em cố định cho mọi ngày đi. Nhập 0 nếu miễn phí. Để trống khi cần xác nhận.",
+    rows: 1,
+  },
+  {
+    key: "tour-review-source",
+    label: "Nguồn và số lượt đánh giá",
+    hint: "Ghi số lượt và nguồn công khai đã kiểm chứng. Điểm combo chỉ hiển thị khi có nguồn.",
+    rows: 1,
+  },
+  {
+    key: "tour-gallery",
+    label: "Ảnh lịch trình",
+    hint: "Mỗi dòng một đường dẫn ảnh theo thứ tự các chặng. Dùng dấu - để bỏ qua một chặng.",
+    rows: 5,
+  },
+  {
     key: "tour-summary",
     label: "Giới thiệu tour",
     hint: "Điểm nổi bật và trải nghiệm của tour.",
@@ -42,5 +60,3 @@ export const tourDetailFields = [
     rows: 5,
   },
 ] as const;
-export const tourDetailHref = (id: string) =>
-  `/tour-hang-ngay/${encodeURIComponent(id)}`;

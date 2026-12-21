@@ -6,8 +6,12 @@ import { isPublicImageUrl } from "@/lib/content-attributes";
 
 export function ImageUpload({
   label = "Tải ảnh lên",
+  multiple = false,
+  onBusy,
   onUploaded,
 }: {
+  multiple?: boolean;
+  onBusy?: (busy: boolean) => void;
   label?: string;
   onUploaded: (url: string) => void;
 }) {
@@ -16,35 +20,40 @@ export function ImageUpload({
   const [busy, setBusy] = useState(false);
 
   return (
-    <div>
+    <div aria-busy={busy} data-uploading={busy || undefined}>
       <input
         ref={input}
         type="file"
+        multiple={multiple}
         accept="image/jpeg,image/png,image/webp"
         hidden
         onChange={async (event) => {
-          const file = event.currentTarget.files?.[0];
+          const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = "";
-          if (!file) return;
+          if (!files.length) return;
           setError("");
-          if (file.size > 3 * 1024 * 1024) {
+          if (files.some((file) => file.size > 3 * 1024 * 1024)) {
             setError("Ảnh phải nhỏ hơn hoặc bằng 3 MB.");
             return;
           }
           setBusy(true);
+          onBusy?.(true);
           try {
-            const response = await fetch("/api/admin/media", {
-              method: "POST",
-              headers: { "Content-Type": file.type },
-              body: file,
-            });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error);
-            onUploaded(result.url);
+            for (const file of files) {
+              const response = await fetch("/api/admin/media", {
+                method: "POST",
+                headers: { "Content-Type": file.type },
+                body: file,
+              });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error);
+              onUploaded(result.url);
+            }
           } catch (err) {
             setError((err as Error).message || "Không tải được ảnh");
           } finally {
             setBusy(false);
+            onBusy?.(false);
           }
         }}
       />
@@ -94,7 +103,19 @@ export function ImageField({
           onChange={(event) => update(event.target.value)}
         />
       </label>
-      <ImageUpload onUploaded={update} />
+      <div className="flex flex-wrap items-center gap-3">
+        <ImageUpload onUploaded={update} />
+        {value && (
+          <button
+            type="button"
+            className="ad-text-button"
+            onClick={() => update("")}
+          >
+            Gỡ ảnh
+          </button>
+        )}
+        <small>JPG, PNG, WebP · tối đa 3 MB</small>
+      </div>
       {isPublicImageUrl(value) && (
         <img
           src={value}

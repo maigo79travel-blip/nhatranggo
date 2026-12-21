@@ -1,10 +1,12 @@
 "use client";
+import { DateInput } from "@/components/ui/date-input";
 import type { InputHTMLAttributes } from "react";
 
 export function DialogField({
   label,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  const Input = props.type === "date" ? DateInput : "input";
   return (
     <label className="block min-w-0 text-sm font-medium text-on-surface">
       {label}
@@ -13,7 +15,7 @@ export function DialogField({
           *
         </span>
       )}
-      <input
+      <Input
         {...props}
         aria-label={props["aria-label"] ?? label}
         inputMode={

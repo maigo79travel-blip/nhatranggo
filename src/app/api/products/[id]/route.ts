@@ -29,8 +29,14 @@ export async function GET(
       },
     ] = await Promise.all([
       getCurrentMessages(),
-      db.query<{ type: string; price: number | null; tour_scheduled: boolean }>(
-        `SELECT p.type, ${publicProductPrice()} AS price, p.type='tour' AND EXISTS(
+      db.query<{
+        type: string;
+        child_price: string | null;
+        inclusions: string | null;
+        price: number | null;
+        tour_scheduled: boolean;
+      }>(
+        `SELECT p.content->'tour-child-price'->>'value' AS child_price,COALESCE(NULLIF(p.content->'combo-options'->>'value',''),p.content->'tour-included'->>'value') AS inclusions,p.type, ${publicProductPrice()} AS price, p.type='tour' AND EXISTS(
            SELECT 1 FROM departures d WHERE d.product_id=p.id AND d.supply_verified
          ) AS tour_scheduled FROM products p WHERE p.id=$1 AND ${publicProductWhere}`,
         [id],
@@ -52,7 +58,19 @@ export async function GET(
       product.type === "transfer" ? await getTransferFareForProduct(id) : null;
     if (product.type === "transfer" && !quote)
       throw new AppError(t.errors.transferUnavailable, 404);
+    const inclusions = String(product.inclusions ?? "");
     return Response.json({
+      ...(product.type === "combo"
+        ? {
+            includesFlight: /máy bay|chuyến bay|flight|airfare/i.test(
+              inclusions,
+            ),
+            includesStay: /đêm|resort|khách sạn|hotel|night/i.test(inclusions),
+          }
+        : {}),
+      childPrice: /^\d{1,9}$/.test(product.child_price ?? "")
+        ? Number(product.child_price)
+        : null,
       rooms,
       departures,
       ...(product.type === "tour"

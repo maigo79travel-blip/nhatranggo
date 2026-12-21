@@ -1,10 +1,19 @@
 "use client";
 import Link from "next/link";
 import { money } from "@/lib/types";
-import { tourDeparturesPath } from "../../routes";
+import { productDetailHref } from "@/modules/travel/product-detail-href";
+import type { Product } from "@/lib/types";
+import { newRoomHref, tourDeparturesPath } from "../../routes";
 import { Icon } from "@/components/ui/icon";
 import { Badge, Status } from "../primitives/admin-badge";
-import { typeLabels, scopeLabels, dateLabel, rowKey, type Row } from "../api";
+import {
+  catalogVisible,
+  typeLabels,
+  scopeLabels,
+  dateLabel,
+  rowKey,
+  type Row,
+} from "../api";
 
 export function ResourceTable({
   section,
@@ -100,17 +109,47 @@ export function ResourceTable({
                               <Icon name="location_on" />
                               {String(row.location || "Chưa cập nhật địa điểm")}
                             </small>
+                            <div className="flex flex-wrap gap-x-3">
+                              {catalogVisible(row) && (
+                                <a
+                                  className="ad-text-button"
+                                  href={productDetailHref({
+                                    id: String(row.id),
+                                    type: row.type as Product["type"],
+                                  })}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  Xem trên web ↗
+                                </a>
+                              )}
+                              {row.type === "hotel" && (
+                                <Link
+                                  className="ad-text-button"
+                                  href={newRoomHref(String(row.id))}
+                                  prefetch={false}
+                                >
+                                  Thêm phòng
+                                </Link>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
                       <td>
                         <strong className="ad-price">
-                          {row.price_verified ? money(Number(row.price)) : "Nhận báo giá"}
+                          {row.price_verified
+                            ? money(Number(row.price))
+                            : "Nhận báo giá"}
                         </strong>
                       </td>
                       <td>
-                        <Badge tone={row.active && row.supply_verified ? "green" : "neutral"}>
-                          {!row.supply_verified ? "Chờ xác minh" : row.active ? "Đang hiển thị" : "Bản nháp / Ẩn"}
+                        <Badge tone={catalogVisible(row) ? "green" : "neutral"}>
+                          {catalogVisible(row)
+                            ? "Đang hiển thị"
+                            : row.active
+                              ? "Chờ xác minh"
+                              : "Bản nháp / Ẩn"}
                         </Badge>
                       </td>
                       <td className="ad-cell-muted">
@@ -205,9 +244,18 @@ export function ResourceTable({
                             onClick={() => onEdit(row)}
                           >
                             {routeLabel(row.route, row)}
-                            {row.partner_cost == null && <small>Chờ xác minh đối tác</small>}
-                            {row.partner_cost != null && Number(row.price) < Number(row.partner_cost) && <small>Giá công khai thấp hơn giá nhận</small>}
-                            {row.captured_price != null && Number(row.price) !== Number(row.captured_price) && <small>Khác mức giá web khi đối chiếu</small>}
+                            {row.partner_cost == null && (
+                              <small>Chờ xác minh đối tác</small>
+                            )}
+                            {row.partner_cost != null &&
+                              Number(row.price) < Number(row.partner_cost) && (
+                                <small>Giá công khai thấp hơn giá nhận</small>
+                              )}
+                            {row.captured_price != null &&
+                              Number(row.price) !==
+                                Number(row.captured_price) && (
+                                <small>Khác mức giá web khi đối chiếu</small>
+                              )}
                           </button>
                         </div>
                       </td>

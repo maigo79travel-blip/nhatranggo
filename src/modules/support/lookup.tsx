@@ -1,4 +1,5 @@
 "use client";
+import { partyText } from "@/modules/travel/party-text";
 import { useEffect, useRef, useState } from "react";
 import { DialogField } from "@/components/catalog/dialog-field";
 import Link from "next/link";
@@ -135,6 +136,31 @@ export function BookingLookup({ initialId }: { initialId?: string }) {
                 pending: t.support.status.pending,
               }[String(data.status)] || String(data.status)}
             </span>
+            {data.status !== "cancelled" && (
+              <ol className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                {(
+                  ["pending", "contacted", "confirmed", "completed"] as const
+                ).map((step, i, steps) => (
+                  <li
+                    key={step}
+                    aria-current={step === data.status ? "step" : undefined}
+                    className={
+                      "rounded-lg border-t-4 p-2 " +
+                      (i <= steps.findIndex((s) => s === data.status)
+                        ? "border-primary bg-surface-tinted font-semibold"
+                        : "border-border-default")
+                    }
+                  >
+                    {i + 1}. {t.support.status[step]}
+                  </li>
+                ))}
+              </ol>
+            )}
+            {!!data.room_count && Number(data.room_count) > 1 && (
+              <p>
+                {partyText[locale].roomCount} · {String(data.room_count)}
+              </p>
+            )}
             <p>
               {t.booking.useDate}:{" "}
               {formatCalendarDate(String(data.departure_date), locale)}

@@ -45,6 +45,12 @@ try {
             }
           : id === hotel
             ? {
+                "hotel-gallery": {
+                  kind: "text",
+                  label: "Gallery",
+                  value:
+                    "/images/73d194e93f20b6c8.jpg\n/images/7a64ee191cb1ce0b.jpg\n/images/fcee2de6d9947a93.jpg\n/images/fc5b18e17a512b93.jpg\njavascript:alert(1)",
+                },
                 "hotel-services": {
                   kind: "text",
                   label: "Services",
@@ -105,14 +111,25 @@ try {
     );
     await expect(page.locator("h1")).toHaveText(id);
   }
-  // Tour navigation must work independently of the quick booking action.
+  // Home opens the detail page. The catalog still offers quick booking.
   for (const list of ["/", "/tour-hang-ngay"]) {
     await go(list);
-    await card(tour)
-      .getByRole("button", { name: "Đặt tour", exact: true })
-      .click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.keyboard.press("Escape");
+    if (list === "/") {
+      await card(tour)
+        .getByRole("link", { name: "Đặt tour", exact: true })
+        .click();
+      await expect(page).toHaveURL(
+        base + "/tour-hang-ngay/" + tour + "#dat-tour",
+      );
+      await expect(page.locator("#dat-tour")).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    } else {
+      await card(tour)
+        .getByRole("button", { name: "Đặt tour", exact: true })
+        .click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
     for (const selector of ["h3", "[data-sale-price]"]) {
       await go(list);
       const target = card(tour).locator(selector).first();
@@ -148,6 +165,26 @@ try {
   await clickImage(card(hotel));
   await expect(page).toHaveURL(base + "/khach-san/" + hotel + query);
   await expect(page.locator("#hang-phong [data-room-id]")).toHaveCount(2);
+  const sections = page
+    .locator("main nav")
+    .filter({ has: page.locator('a[href="#danh-gia"]') });
+  await expect(sections.getByRole("link")).toHaveText([
+    "Tổng quan",
+    "Phòng",
+    "Đánh giá",
+  ]);
+  await sections.getByText("Đánh giá").click();
+  await expect(page.locator("#danh-gia")).toBeVisible();
+  await sections.getByText("Phòng", { exact: true }).click();
+  await expect(page.locator("main button img")).toHaveCount(5);
+  await page.getByRole("button", { name: /Xem tất cả ảnh/ }).click();
+  await expect(page.locator("dialog[open] img")).toBeVisible();
+  await page.keyboard.press("Escape");
+  const stay = page.locator("#hang-phong .stay-filter");
+  await stay.locator('[name="returnDate"]').fill("2099-12-04");
+  await expect(page.locator("#hang-phong")).toContainText("2.100.000đ");
+  await stay.locator('[name="returnDate"]').fill("2099-12-03");
+  await expect(page.locator("#hang-phong")).toContainText("1.400.000đ");
   await expect(page.locator(`[data-room-id="${hiddenRoom}"]`)).toHaveCount(0);
   await db.query("UPDATE products SET price_verified=false WHERE id=$1", [
     otherHotel,
@@ -173,23 +210,44 @@ try {
   );
   await expect(page.locator("main")).toContainText("Room description <script>");
   assert.equal(await page.evaluate(() => window.__roomXss), undefined);
-  await page
-    .getByRole("button", { name: "Đặt phòng này", exact: true })
+  const roomDetail = page.getByRole("main", {
+    name: "QA room " + room,
+    exact: true,
+  });
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(roomDetail).toContainText("1.400.000");
+  await roomDetail
+    .getByRole("button", { name: "Gửi yêu cầu đặt phòng", exact: true })
     .click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("Ngày nhận phòng")).toHaveValue("2099-12-01");
-  await expect(dialog.getByLabel("Ngày trả phòng")).toHaveValue("2099-12-03");
-  await expect(dialog.getByLabel("Số khách", { exact: true })).toHaveValue("3");
+  const hotelPage = page.locator(".hotel-request");
+  await expect(hotelPage.locator("aside h3")).toHaveText(hotel);
+  await hotelPage.getByText("Chỉnh sửa", { exact: true }).click();
+  await expect(hotelPage).toBeVisible();
+  await expect(hotelPage.getByLabel("Ngày nhận phòng")).toHaveValue(
+    "2099-12-01",
+  );
+  await expect(hotelPage.getByLabel("Ngày trả phòng")).toHaveValue(
+    "2099-12-03",
+  );
+  await expect(hotelPage.getByLabel("Số khách", { exact: true })).toHaveValue(
+    "3",
+  );
+  await expect(hotelPage.locator("[name=roomId] option:checked")).toContainText(
+    "QA room " + room,
+  );
+  await hotelPage
+    .getByLabel("Họ và tên", { exact: true })
+    .fill("Room details QA");
+  await hotelPage
+    .getByLabel("Số điện thoại", { exact: true })
+    .fill("0901234567");
+  await hotelPage
+    .getByRole("button", { name: "Gửi yêu cầu đặt phòng", exact: true })
+    .click();
   await expect(
-    dialog.getByRole("button", { name: "Loại phòng", exact: true }),
-  ).toContainText("QA room " + room);
-  await dialog.getByLabel("Họ và tên", { exact: true }).fill("Room details QA");
-  await dialog.getByLabel("Số điện thoại", { exact: true }).fill("0901234567");
-  await dialog
-    .getByRole("button", { name: "Gửi yêu cầu đặt chỗ", exact: true })
-    .click();
-  await expect(dialog.getByText("Mã yêu cầu:", { exact: false })).toBeVisible();
+    hotelPage.getByText("Mã yêu cầu:", { exact: false }),
+  ).toBeVisible();
+  const dialog = page.locator("dialog[open]");
   const saved = (
     await db.query(
       "SELECT room_id,unit_price,guests,departure_date::text,return_date::text FROM bookings WHERE product_id=$1",
@@ -216,9 +274,9 @@ try {
     .locator("#dat-tour")
     .getByRole("button", { name: "Đặt tour", exact: true })
     .click();
-  await expect(dialog.getByLabel("Ngày sử dụng", { exact: true })).toHaveValue(
-    "2099-12-01",
-  );
+  await expect(
+    dialog.getByLabel("Ngày khởi hành", { exact: true }),
+  ).toHaveValue("2099-12-01");
   await expect(dialog.getByLabel("Số khách", { exact: true })).toHaveValue("3");
   await page.keyboard.press("Escape");
 

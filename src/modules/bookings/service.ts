@@ -110,6 +110,9 @@ export async function createBooking(
       price = offer.price;
       returnPrice = offer.returnPrice;
     }
+    const roomCount = input.roomCount ?? 1;
+    if (roomCount > input.guests || (roomCount > 1 && !input.roomId))
+      throw new AppError(t.errors.roomCapacityExceeded);
     if (input.roomId) {
       if (product.type !== "hotel")
         throw new AppError(t.errors.roomTypeInvalid);
@@ -121,6 +124,7 @@ export async function createBooking(
         input.returnDate!,
         input.guests,
         t.errors.roomCapacityExceeded,
+        roomCount,
       );
     }
     if (product.type === "hotel" && !input.roomId) {
@@ -140,7 +144,7 @@ export async function createBooking(
         )) ?? price;
     const bookingId = randomUUID();
     await client.query(
-      "INSERT INTO bookings(id,product_id,customer_name,phone,departure_date,guests,unit_price,notes,return_date,departure_time,room_id,return_time,return_unit_price,flight_number,transfer_quote,pickup_address,dropoff_address,bags,distance_km) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)",
+      "INSERT INTO bookings(id,product_id,customer_name,phone,departure_date,guests,unit_price,notes,return_date,departure_time,room_id,return_time,return_unit_price,flight_number,transfer_quote,pickup_address,dropoff_address,bags,distance_km,room_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)",
       [
         bookingId,
         input.productId,
@@ -161,6 +165,7 @@ export async function createBooking(
         input.dropoffAddress ?? null,
         input.bags ?? null,
         input.distanceKm ?? null,
+        roomCount,
       ],
     );
     await client.query(
@@ -204,7 +209,7 @@ export async function getBookingByIdAndPhone(
   phone: string,
 ): Promise<Booking | null> {
   const { rows } = await db.query(
-    "SELECT b.id,b.status,b.departure_date::text AS departure_date,b.return_date::text AS return_date,b.departure_time,b.return_time,b.return_unit_price,b.transfer_quote,CASE WHEN b.status IN ('confirmed','completed') THEN b.confirmed_total END AS confirmed_total,b.pickup_address,b.dropoff_address,b.bags,b.flight_number,b.guests,b.unit_price,b.notes,p.title FROM bookings b JOIN products p ON p.id=b.product_id WHERE b.id=$1 AND b.phone=$2",
+    "SELECT b.id,b.room_count,b.status,b.departure_date::text AS departure_date,b.return_date::text AS return_date,b.departure_time,b.return_time,b.return_unit_price,b.transfer_quote,CASE WHEN b.status IN ('confirmed','completed') THEN b.confirmed_total END AS confirmed_total,b.pickup_address,b.dropoff_address,b.bags,b.flight_number,b.guests,b.unit_price,b.notes,p.title FROM bookings b JOIN products p ON p.id=b.product_id WHERE b.id=$1 AND b.phone=$2",
     [id, phone],
   );
   return rows[0] || null;

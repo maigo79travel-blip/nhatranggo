@@ -1,5 +1,7 @@
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
+import { PartyFields } from "@/modules/travel/party";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useContent, useT } from "@/components/content";
@@ -11,6 +13,8 @@ export interface HotelSearchState {
   checkIn: string;
   checkOut: string;
   guests: string;
+  roomCount?: string;
+  childAges?: string;
   category: string;
 }
 
@@ -111,7 +115,7 @@ export function HotelsHero({
               />
             </SearchField>
             <SearchField icon="calendar" label={t.hotels.checkIn}>
-              <input
+              <DateInput
                 className="hotel-search-control"
                 type="date"
                 min={vietnamToday()}
@@ -127,7 +131,7 @@ export function HotelsHero({
               />
             </SearchField>
             <SearchField icon="calendar" label={t.hotels.checkOut}>
-              <input
+              <DateInput
                 className="hotel-search-control"
                 type="date"
                 min={nextDate(draft.checkIn || vietnamToday())}
@@ -137,30 +141,22 @@ export function HotelsHero({
                 }
               />
             </SearchField>
-            <CustomSelect
-              ariaLabel={t.hotels.guests}
-              buttonClassName="hotel-search-field cursor-pointer text-sm font-extrabold"
-              leadingIcon={
-                <Icon
-                  name="users"
-                  size={28}
-                  className="shrink-0 text-primary"
-                />
+            <PartyFields
+              key={JSON.stringify(search)}
+              draft={{
+                guests: Number(search.guests),
+                roomCount: Number(search.roomCount ?? 1),
+                childAges: search.childAges,
+              }}
+              wrapper="self-center rounded-xl bg-surface-tinted p-2"
+              onChange={(n) =>
+                setDraft({
+                  ...draft,
+                  guests: String(n.guests),
+                  roomCount: String(n.roomCount ?? 1),
+                  childAges: n.childAges,
+                })
               }
-              fieldLabel={
-                <span className="mb-0.5 block text-xs font-normal text-on-surface-variant sm:text-[13px]">
-                  {t.hotels.guests}
-                </span>
-              }
-              value={draft.guests}
-              onChange={(guests) => setDraft({ ...draft, guests })}
-              options={[
-                ...Array.from({ length: 6 }, (_, index) => ({
-                  value: String(index + 1),
-                  label: `${index + 1} ${t.hotels.guestUnit}`,
-                })),
-                { value: "7", label: t.hotels.guest7Plus },
-              ]}
             />
             <CustomSelect
               ariaLabel={t.hotels.category}

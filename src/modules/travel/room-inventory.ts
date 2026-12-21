@@ -12,6 +12,7 @@ export async function reserveRoom(
   checkout: string,
   guests: number,
   capacityMessage: string,
+  roomCount = 1,
 ) {
   const {
     rows: [room],
@@ -23,7 +24,8 @@ export async function reserveRoom(
     "SELECT price,capacity,stock FROM rooms WHERE id=$1 AND product_id=$2 AND active AND supply_verified AND price_verified FOR UPDATE",
     [roomId, productId],
   );
-  if (!room || guests > room.capacity) throw new AppError(capacityMessage);
+  if (!room || guests > room.capacity * roomCount)
+    throw new AppError(capacityMessage);
   if (room.stock !== null) {
     const {
       rows: [{ used }],
@@ -32,7 +34,7 @@ export async function reserveRoom(
       arrival,
       checkout,
     ]);
-    if (used >= room.stock)
+    if (Number(used) + roomCount > room.stock)
       throw new AppError(
         "Hạng phòng đã hết trong thời gian này. Vui lòng chọn ngày hoặc phòng khác.",
         409,
