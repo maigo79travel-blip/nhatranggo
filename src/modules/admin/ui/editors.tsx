@@ -1,4 +1,5 @@
 "use client";
+import { AmenityPicker } from "./primitives/amenity-picker";
 import { navigationItems } from "@/lib/navigation";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -10,6 +11,8 @@ import {
   hotelCardSlots,
   hotelDisplayDetails,
   hotelDetailFields,
+  hotelPolicyOptions,
+  confirmedPolicies,
 } from "@/modules/travel/hotel-display-details";
 import { fastTrackRatesKey } from "@/modules/support/fast-track-rates";
 import { api, inputClass, type Row } from "./api";
@@ -105,6 +108,7 @@ export function ProductEditor({
   const [itinerary, setItinerary] = useState(() => initial("tour-itinerary"));
   const otherFields = Object.entries(product.content || {}).filter(
     ([key]) =>
+      !(isHotel && key === "hotel-policy-options") &&
       !hotel?.amenitySlots.includes(key) &&
       !Object.values(slots).includes(key) &&
       !detailFields.some((field) => field.key === key),
@@ -176,6 +180,12 @@ export function ProductEditor({
             if (key !== field.key && product.content?.[field.key])
               content[field.key] = content[key];
           }
+          if (isHotel)
+            content["hotel-policy-options"] = {
+              kind: "text",
+              label: "Chính sách đã xác nhận",
+              value: f.getAll("hotel-policy-option").join(","),
+            };
           const amenities = String(f.get("content:hotel-amenities") ?? "")
             .split("\n")
             .map((s) => s.trim())
@@ -187,6 +197,7 @@ export function ProductEditor({
           });
           void onSave({
             ...product,
+            amenity_ids: isHotel ? f.getAll("amenity_ids") : [],
             title: f.get("title"),
             type: fixedType ?? f.get("type"),
             price: Number(f.get("price")),
@@ -379,6 +390,29 @@ export function ProductEditor({
               được nhà cung cấp xác nhận.
             </p>
             <div className="mt-4 grid gap-5">
+              {isHotel && (
+                <AmenityPicker key={product.id} initial={product.amenity_ids} />
+              )}
+              {isHotel && (
+                <fieldset className="grid min-w-0 gap-2 sm:grid-cols-2">
+                  <legend className="mb-2 font-semibold">
+                    Chính sách đã xác nhận cho bộ lọc
+                  </legend>
+                  {Object.entries(hotelPolicyOptions).map(([key, label]) => (
+                    <label key={key}>
+                      <input
+                        type="checkbox"
+                        name="hotel-policy-option"
+                        value={key}
+                        defaultChecked={confirmedPolicies(product).some(
+                          (id) => id === key,
+                        )}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
               {detailFields.map((field) =>
                 field.key.endsWith("-gallery") ? (
                   <GalleryField

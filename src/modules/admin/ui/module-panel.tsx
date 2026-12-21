@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AmenityIcon } from "@/modules/travel/amenity-icon";
 import { adminCreateHref } from "../routes";
 import {
   loadModuleOptions,
@@ -132,9 +133,18 @@ export function ModulePanel({
         ...(markContacted && { status: "contacted" }),
         id: selected.id,
       });
-      setRows((previous) =>
-        previous.map((row) => (row.id === data.id ? data : row)),
-      );
+      setRows((previous) => {
+        const updated = previous.map((row) =>
+          row.id === data.id ? { ...row, ...data } : row,
+        );
+        if (resource === "amenities")
+          updated.sort(
+            (a, b) =>
+              Number(a.position) - Number(b.position) ||
+              String(a.title).localeCompare(String(b.title), "vi"),
+          );
+        return updated;
+      });
       setSelected(null);
       setMessage(markContacted ? "Đã đánh dấu đã liên hệ" : "Đã lưu thay đổi");
     } catch (err) {
@@ -144,13 +154,17 @@ export function ModulePanel({
     }
   }
   return (
-    <section className="ad-panel">
+    <section className="ad-panel" data-module={resource}>
       <div className="ad-toolbar ad-module-toolbar">
         <label className="ad-search">
           <Icon name="search" />
           <input
             aria-label="Tìm dữ liệu"
-            placeholder="Tìm trong danh sách…"
+            placeholder={
+              resource === "amenities"
+                ? "Tìm tên hoặc biểu tượng…"
+                : "Tìm trong danh sách…"
+            }
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -183,7 +197,13 @@ export function ModulePanel({
               setStateFilter(value);
               setPage(1);
             }}
-            options={[["all", "Tất cả trạng thái"], ...statusOptions]}
+            options={[
+              [
+                "all",
+                resource === "amenities" ? "Tất cả" : "Tất cả trạng thái",
+              ],
+              ...statusOptions,
+            ]}
           />
         )}
         <button
@@ -224,71 +244,117 @@ export function ModulePanel({
         </p>
       ) : (
         <>
-          <div
-            className="ad-table-scroll"
-            role="region"
-            aria-label={definition.label}
-            tabIndex={0}
-          >
-            <table className="ad-table ad-table-module">
-              <thead>
-                <tr>
-                  {columns.map((column) => (
-                    <th scope="col" key={column}>
-                      {definition.fields.find((f) => f.name === column)
-                        ?.label ||
-                        (
-                          {
-                            updated_at: "Cập nhật",
-                            created_at: "Ngày tạo",
-                            title: "Dịch vụ / Lịch trình",
-                            name: "Khách",
-                            permissions: "Mục được quản lý",
-                            orders: "Đơn hoàn tất",
-                            spent: "Tổng giá trị (VND)",
-                            last_visit: "Lần gần nhất",
-                          } as Record<string, string>
-                        )[column] ||
-                        column}
-                    </th>
-                  ))}
-                  <th scope="col">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered
-                  .slice((actualPage - 1) * 15, actualPage * 15)
-                  .map((row) => (
-                    <tr key={String(row.id)}>
-                      {columns.map((column) => (
-                        <td key={column}>
-                          {displayCell(column, row[column], row)}
+          {resource === "amenities" ? (
+            <ul className="ad-amenity-list" aria-label="Tiện nghi">
+              {filtered
+                .slice((actualPage - 1) * 15, actualPage * 15)
+                .map((row) => (
+                  <li key={String(row.id)}>
+                    <span className="ad-amenity-symbol">
+                      <AmenityIcon
+                        icon={String(row.icon)}
+                        text={String(row.title)}
+                      />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <strong className="break-words">
+                        {String(row.title)}
+                      </strong>
+                      <div className="text-xs text-on-surface-variant mt-1">
+                        {Number(row.hotel_count) || Number(row.room_count)
+                          ? String(row.hotel_count) +
+                            " khách sạn · " +
+                            String(row.room_count) +
+                            " loại phòng"
+                          : "Chưa sử dụng"}
+                      </div>
+                    </div>
+                    <div className="ad-amenity-state">
+                      <span data-active={Boolean(row.active)}>
+                        {row.active ? "Hiển thị" : "Đã ẩn"}
+                      </span>
+                      <small>Thứ tự {String(row.position)}</small>
+                    </div>
+                    <button
+                      className="ad-text-button min-h-11"
+                      type="button"
+                      onClick={() => {
+                        setSelected(row);
+                        setMessage("");
+                      }}
+                    >
+                      Sửa
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <div
+              className="ad-table-scroll"
+              role="region"
+              aria-label={definition.label}
+              tabIndex={0}
+            >
+              <table className="ad-table ad-table-module">
+                <thead>
+                  <tr>
+                    {columns.map((column) => (
+                      <th scope="col" key={column}>
+                        {definition.fields.find((f) => f.name === column)
+                          ?.label ||
+                          (
+                            {
+                              updated_at: "Cập nhật",
+                              created_at: "Ngày tạo",
+                              title: "Dịch vụ / Lịch trình",
+                              name: "Khách",
+                              permissions: "Mục được quản lý",
+                              orders: "Đơn hoàn tất",
+                              spent: "Tổng giá trị (VND)",
+                              last_visit: "Lần gần nhất",
+                            } as Record<string, string>
+                          )[column] ||
+                          column}
+                      </th>
+                    ))}
+                    <th scope="col">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered
+                    .slice((actualPage - 1) * 15, actualPage * 15)
+                    .map((row) => (
+                      <tr key={String(row.id)}>
+                        {columns.map((column) => (
+                          <td key={column}>
+                            {displayCell(column, row[column], row)}
+                          </td>
+                        ))}
+                        <td>
+                          <button
+                            type="button"
+                            className="ad-text-button"
+                            onClick={() => {
+                              setSelected(row);
+                              setHistory(null);
+                              setMessage("");
+                            }}
+                          >
+                            {isRequest ||
+                            resource === "contacts" ||
+                            resource === "inquiries"
+                              ? "Xử lý"
+                              : resource === "users"
+                                ? "Phân quyền"
+                                : "Sửa"}
+                          </button>
                         </td>
-                      ))}
-                      <td>
-                        <button
-                          type="button"
-                          className="ad-text-button"
-                          onClick={() => {
-                            setSelected(row);
-                            setHistory(null);
-                            setMessage("");
-                          }}
-                        >
-                          {isRequest ||
-                          resource === "contacts" ||
-                          resource === "inquiries"
-                            ? "Xử lý"
-                            : resource === "users"
-                              ? "Phân quyền"
-                              : "Sửa"}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           {!filtered.length && (
             <Empty icon="search_off" title="Chưa có bản ghi phù hợp" />
           )}

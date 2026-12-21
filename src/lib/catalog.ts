@@ -1,4 +1,7 @@
 import "server-only";
+import { hotelDisplayDetails } from "@/modules/travel/hotel-display-details";
+import { normalizeSearch } from "@/modules/travel/search";
+import type { Amenity } from "@/modules/travel/amenities";
 import { homeContentFields } from "@/modules/admin/home-content-fields";
 import { cache } from "react";
 import { db } from "./db";
@@ -63,6 +66,7 @@ export const getSiteData = cache(
       transferRoutes,
       hotelRooms,
       vehicleTypes,
+      amenityCatalog,
     ] = await Promise.all([
       scope === "home"
         ? listHomeProducts(locale)
@@ -98,7 +102,30 @@ export const getSiteData = cache(
             "SELECT code,seats,passenger_capacity FROM transfer_vehicle_types ORDER BY seats,code",
           )
         : null,
+      scope === "hotels"
+        ? db.query<{ items: Amenity[] }>(
+            "SELECT public_amenities(ARRAY(SELECT id FROM amenities),$1) items",
+            [locale],
+          )
+        : null,
     ]);
+    // Legacy templates have no explicit choices. Match whole labels only in the amenity slots.
+    if (amenityCatalog) {
+      const choices = amenityCatalog.rows[0].items;
+      for (const hotel of products) {
+        if (hotel.amenity_items?.length || hotel.content?.["hotel-amenities"])
+          continue;
+        const labels = hotelDisplayDetails(hotel).amenities.map(
+          (label) =>
+            " " + normalizeSearch(label).replace(/[^\p{L}\p{N}]+/gu, " ") + " ",
+        );
+        hotel.amenity_items = choices.filter((a) =>
+          labels.some((label) =>
+            label.includes(" " + normalizeSearch(a.title) + " "),
+          ),
+        );
+      }
+    }
     return {
       products,
       content:

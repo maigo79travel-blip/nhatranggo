@@ -1,3 +1,7 @@
+import {
+  confirmedPolicies,
+  hotelDisplayDetails,
+} from "@/modules/travel/hotel-display-details";
 import type { Product } from "@/lib/types";
 import { normalizeSearch, productSearchBlob } from "@/modules/travel/search";
 import type { HotelSearchState } from "./hotels-hero";
@@ -75,15 +79,7 @@ export const filterGroups: {
   {
     key: "amenities",
     title: "Tiện ích đặc quyền",
-    options: [
-      { id: "infinity-pool", label: "Hồ bơi vô cực tràn bờ" },
-      { id: "private-beach", label: "Bãi tắm riêng sát biển" },
-      { id: "buffet", label: "Miễn phí buffet sáng cao cấp" },
-      { id: "airport-shuttle", label: "Đưa đón sân bay miễn phí" },
-      { id: "water-park", label: "Công viên nước nội khu (Water Park)" },
-      { id: "spa", label: "Liệu trình Spa & Massage tặng kèm" },
-      { id: "kids-free", label: "Miễn phí 1–2 trẻ em dưới 6–12 tuổi" },
-    ],
+    options: [],
   },
   {
     key: "policies",
@@ -121,7 +117,8 @@ export function matchesFilters(
   }
 
   const requestedStars = search.category.match(/^([345])-star$/)?.[1];
-  if (requestedStars && !text.includes(`${requestedStars} sao`)) return false;
+  const stars = hotelDisplayDetails(product).stars;
+  if (requestedStars && Number(requestedStars) !== stars) return false;
   if (search.category === "resort" && !text.includes("resort")) return false;
 
   if (
@@ -150,7 +147,7 @@ export function matchesFilters(
   }
 
   if (filters.stars.length > 0) {
-    const hasStar = filters.stars.some((star) => text.includes(`${star} sao`));
+    const hasStar = filters.stars.includes(String(stars));
     if (!hasStar) return false;
   }
 
@@ -161,31 +158,17 @@ export function matchesFilters(
     if (!hasArea) return false;
   }
 
-  if (filters.amenities.length > 0) {
-    const amenityMap: Record<string, string[]> = {
-      "infinity-pool": ["ho boi", "vo cuc", "be boi"],
-      "private-beach": ["bai cat", "bai tam", "bien", "beach"],
-      buffet: ["buffet", "bua sang"],
-      "airport-shuttle": ["san bay", "dua don", "xe bus"],
-      "water-park": ["water park", "cong vien nuoc"],
-      spa: ["spa", "massage"],
-      "kids-free": ["tre em", "cho be", "duoi 12"],
-    };
-    const hasAmenity = filters.amenities.every((item) =>
-      amenityMap[item]?.some((kw) => text.includes(kw)),
-    );
-    if (!hasAmenity) return false;
-  }
+  if (
+    !filters.amenities.every((id) =>
+      product.amenity_items?.some((item) => item.id === id),
+    )
+  )
+    return false;
 
   if (filters.policies.length > 0) {
-    const policyMap: Record<string, string[]> = {
-      "free-cancel": ["huy phong", "linh hoat"],
-      "zero-deposit": ["xac nhan", "zalo", "0d"],
-    };
-    const hasPolicy = filters.policies.every((item) =>
-      policyMap[item]?.some((kw) => text.includes(kw)),
-    );
-    if (!hasPolicy) return false;
+    const policies = confirmedPolicies(product);
+    if (!filters.policies.every((id) => policies.some((key) => id === key)))
+      return false;
   }
 
   return true;

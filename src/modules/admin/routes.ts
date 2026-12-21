@@ -142,7 +142,11 @@ export const adminPages: Record<string, PageInfo> = {
     product: "hotel",
     description: "Cập nhật giá, hình ảnh và trạng thái hiển thị của khách sạn.",
     publicHref: "/khach-san",
-    related: ["/admin/khach-san/loai-phong", adminContentHref("hotels")],
+    related: [
+      "/admin/khach-san/loai-phong",
+      "/admin/khach-san/tien-nghi",
+      adminContentHref("hotels"),
+    ],
   },
   "/admin/khach-san/loai-phong": {
     createTitle: "Thêm loại phòng",
@@ -150,7 +154,16 @@ export const adminPages: Record<string, PageInfo> = {
     icon: "bed",
     resource: "rooms",
     description: "Sửa giá mỗi đêm và sức chứa theo khách sạn.",
-    related: ["/admin/khach-san"],
+    related: ["/admin/khach-san", "/admin/khach-san/tien-nghi"],
+  },
+  "/admin/khach-san/tien-nghi": {
+    createTitle: "Thêm tiện nghi",
+    label: "Tiện nghi",
+    icon: "check_circle",
+    resource: "amenities",
+    description:
+      "Dùng chung cho khách sạn và loại phòng. Số nhỏ hiển thị trước. Ẩn để tạm ngừng sử dụng.",
+    related: ["/admin/khach-san", "/admin/khach-san/loai-phong"],
   },
   "/admin/tour": {
     createTitle: "Thêm tour",
@@ -306,6 +319,7 @@ export const adminNav = [
     paths: [
       "/admin/xe-dua-don",
       "/admin/khach-san",
+      "/admin/khach-san/tien-nghi",
       "/admin/tour",
       "/admin/combo",
       "/admin/diem-den",

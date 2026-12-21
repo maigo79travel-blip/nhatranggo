@@ -31,7 +31,7 @@ const pattern = (value: string) =>
 const localizedTitle = "COALESCE(t.value->>'title',p.title)";
 const localizedLocation = "COALESCE(t.value->>'location',p.location)";
 const localizedSearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation})), '${accents}', '${ascii}')`;
-const categorySearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation},p.title,p.location,concat_ws(' ',p.description,p.verified_details,p.content::text))), '${accents}', '${ascii}')`;
+const categorySearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation},p.title,p.location,concat_ws(' ',p.description,p.verified_details,p.content::text,CASE WHEN p.type='hotel' THEN (SELECT string_agg(a.title,' ') FROM amenities a WHERE a.id=ANY(p.amenity_ids) AND a.active) END))), '${accents}', '${ascii}')`;
 
 const geographicSearch = `translate(lower(concat_ws(' ',${localizedTitle},${localizedLocation},p.title,p.location)),'${accents}','${ascii}')`;
 
@@ -119,6 +119,7 @@ export async function listPublicProducts({
   const search = query.split(/[,;]/).map(normalizeSearch).filter(Boolean);
   if (search.length) {
     where.push(`translate(lower(concat_ws(' ',${localizedTitle}, ${localizedLocation},
+      CASE WHEN p.type='hotel' THEN (SELECT string_agg(concat_ws(' ',a.title,to_jsonb(a)->>($1::text)), ' ') FROM amenities a WHERE a.id=ANY(p.amenity_ids) AND a.active) END,
       CASE WHEN p.type='transfer' THEN (SELECT pickup.name||' '||dropoff.name
         FROM transfer_routes r ${publicRouteDestinations} WHERE r.code=split_part(p.id,'-',2)) END)), '${accents}', '${ascii}') LIKE ANY(${bind(search.map(pattern))}::text[])`);
   }

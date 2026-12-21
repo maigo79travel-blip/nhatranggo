@@ -18,7 +18,7 @@ export const getTourDetail = cache(
         tour_content: Record<string, ContentEntry>;
       }
     >(
-      `SELECT ${publicProductFields()}, EXISTS(SELECT 1 FROM departures d WHERE d.product_id=p.id AND d.supply_verified) AS scheduled,
+      `SELECT ${publicProductFields("p.price", "$2")}, EXISTS(SELECT 1 FROM departures d WHERE d.product_id=p.id AND d.supply_verified) AS scheduled,
       (SELECT COALESCE(jsonb_object_agg(entry.key, entry.value),'{}'::jsonb)
        FROM jsonb_each(COALESCE(p.content,'{}'::jsonb) || COALESCE(t.value->'content','{}'::jsonb)) AS entry
        WHERE entry.key=ANY($3::text[]) AND entry.value->>'kind'='text') AS tour_content

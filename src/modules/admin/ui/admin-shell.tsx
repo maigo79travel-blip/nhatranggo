@@ -32,6 +32,13 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const current = adminPage(pathname);
+  const activePath = visiblePaths
+    .filter(
+      (href) =>
+        pathname === href ||
+        (href !== "/admin" && pathname.startsWith(href + "/")),
+    )
+    .sort((a, b) => b.length - a.length)[0];
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -138,9 +145,7 @@ export function AdminShell({
                 {visible.map((href) => {
                   const item = adminPage(href)!;
                   const selected = pathname === href;
-                  const active =
-                    selected ||
-                    (href !== "/admin" && pathname.startsWith(href + "/"));
+                  const active = activePath === href;
                   return (
                     <Link
                       key={href}

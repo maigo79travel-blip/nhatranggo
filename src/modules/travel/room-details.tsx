@@ -9,6 +9,7 @@ import type { PublicHotelRoom } from "./hotel-detail";
 import type { BookingDraft } from "./search";
 import { hotelDetailCopy } from "./hotel-detail-copy";
 import { roomSummary } from "./room-summary";
+import { amenityLabels } from "./amenities";
 import { AmenityIcon } from "./amenity-icon";
 import { StayEditor } from "./hotel-detail-controls";
 import { ProductBookButton } from "./product-book-button";
@@ -178,7 +179,7 @@ export function RoomDetails({
   const description = area
     ? room.description.split("\n").slice(1).join("\n").trim()
     : room.description;
-  const amenities = lines(room.amenities);
+  const amenities = amenityLabels(room.amenity_items, lines(room.amenities));
   const policies = lines(room.stay_rules.trim() || policy);
   const guests = draft.guests ?? Math.min(room.capacity, 2);
   const nights =
@@ -211,7 +212,12 @@ export function RoomDetails({
                   key={i}
                   className="flex items-center gap-2 sm:gap-4 [&>svg]:size-7 [&>svg]:shrink-0 sm:[&>svg]:size-8"
                 >
-                  <AmenityIcon text={a} />
+                  <AmenityIcon
+                    text={a}
+                    icon={
+                      room.amenity_items?.find((item) => item.title === a)?.icon
+                    }
+                  />
                   {a}
                 </li>
               ))}

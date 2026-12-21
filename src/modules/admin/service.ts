@@ -16,19 +16,25 @@ export async function listRecords(resource: string) {
   FROM bookings WHERE status='completed' GROUP BY phone) s USING(phone) ORDER BY s.last_visit DESC NULLS LAST,c.id LIMIT 2000`)
     ).rows;
   const columns =
-    resource === "users"
-      ? "id,username,role,permissions,active,created_at"
-      : resource === "inquiries"
-        ? "id,kind,title,name,phone,departure_date::text,return_date::text,departure_time,return_time,guests,details,pickup_address,dropoff_address,distance_km,vehicle,flight_number,bags,assignee,status,confirmed_total,availability_checked,needs_followup,admin_notes,created_at"
-        : "*";
+    resource === "amenities"
+      ? "id,title,icon,position,active,en,zh,ko,ru,(SELECT count(*)::int FROM products WHERE amenities.id=ANY(amenity_ids)) AS hotel_count,(SELECT count(*)::int FROM rooms WHERE amenities.id=ANY(amenity_ids)) AS room_count"
+      : resource === "rooms"
+        ? "*,extra_amenities(amenities,amenity_ids) AS amenities"
+        : resource === "users"
+          ? "id,username,role,permissions,active,created_at"
+          : resource === "inquiries"
+            ? "id,kind,title,name,phone,departure_date::text,return_date::text,departure_time,return_time,guests,details,pickup_address,dropoff_address,distance_km,vehicle,flight_number,bags,assignee,status,confirmed_total,availability_checked,needs_followup,admin_notes,created_at"
+            : "*";
   const requestScope =
     resource === "requests" ? " WHERE kind='fast-track'" : "";
   const order =
-    resource === "articles"
-      ? "updated_at DESC,id"
-      : ["requests", "contacts", "inquiries"].includes(resource)
-        ? "created_at DESC,id"
-        : "id";
+    resource === "amenities"
+      ? "position,title,id"
+      : resource === "articles"
+        ? "updated_at DESC,id"
+        : ["requests", "contacts", "inquiries"].includes(resource)
+          ? "created_at DESC,id"
+          : "id";
   return (
     await db.query(
       `SELECT ${columns} FROM ${definition.table}${requestScope} ORDER BY ${order} LIMIT 2000`,
@@ -156,7 +162,9 @@ export async function saveRecord(
     }
     const columns = Object.keys(values);
     const params = columns.map((key) =>
-      typeof values[key] === "object" && values[key] !== null
+      key !== "amenity_ids" &&
+      typeof values[key] === "object" &&
+      values[key] !== null
         ? JSON.stringify(values[key])
         : values[key],
     );
@@ -190,6 +198,11 @@ export async function saveRecord(
     return row;
   } catch (error) {
     await client.query("ROLLBACK");
+    if (
+      resource === "amenities" &&
+      (error as { code?: string }).code === "23505"
+    )
+      throw new AppError("Tên tiện nghi đã tồn tại. Hãy chọn tên khác.", 409);
     throw error;
   } finally {
     client.release();
@@ -218,6 +231,23 @@ export async function removeRecord(
       actor,
       id,
     );
+  }
+  if (resource === "amenities") {
+    try {
+      const result = await db.query(
+        "DELETE FROM amenities WHERE id=$1 RETURNING id",
+        [id],
+      );
+      if (!result.rowCount) throw new AppError("Không tìm thấy tiện nghi", 404);
+      return result.rows[0];
+    } catch (e) {
+      if ((e as { code?: string }).code === "23503")
+        throw new AppError(
+          "Tiện nghi đang được sử dụng. Bỏ chọn ở khách sạn và phòng trước khi xóa, hoặc tắt Hiển thị.",
+          409,
+        );
+      throw e;
+    }
   }
   const result = await db.query(
     definition.archive

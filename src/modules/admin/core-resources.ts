@@ -87,7 +87,8 @@ export async function getAdminOverview(
 }
 
 const RESOURCE_QUERIES: Record<string, string> = {
-  products: "SELECT * FROM products ORDER BY position,id",
+  products:
+    "SELECT *,hotel_content(content,amenity_ids) AS content FROM products ORDER BY position,id",
   content: "SELECT * FROM site_content WHERE scope<>'evisa' ORDER BY scope,key",
   fares:
     "SELECT f.route,f.vehicle,f.price,e.captured_price,e.captured_on::text,e.partner_cost,e.suggested_min,e.suggested_max,e.source_page,e.conditions,r.title AS route_title FROM transfer_fares f LEFT JOIN transfer_fare_evidence e USING(route,vehicle) LEFT JOIN transfer_routes r ON r.code=f.route WHERE f.active ORDER BY r.title,f.route,f.vehicle",
@@ -187,7 +188,7 @@ export async function getAdminResourceList(
   if (resource === "products" && filters.type)
     return (
       await db.query(
-        "SELECT * FROM products WHERE type=$1 ORDER BY position,id",
+        "SELECT *,hotel_content(content,amenity_ids) AS content FROM products WHERE type=$1 ORDER BY position,id",
         [filters.type],
       )
     ).rows;
@@ -238,8 +239,8 @@ export async function cloneAdminProduct(
 ) {
   const id = "product-" + randomUUID();
   const { rows } = await db.query(
-    `INSERT INTO products(id,type,title,price,image,location,rating,description,position,original_price,collection_id,template_id,active,content,destination_id,partner_id)
-     SELECT $1,type,$2,price,image,location,rating,description,position,original_price,collection_id,template_id,false,content,destination_id,partner_id
+    `INSERT INTO products(id,type,title,price,image,location,rating,description,position,original_price,collection_id,template_id,active,content,destination_id,partner_id,amenity_ids)
+     SELECT $1,type,$2,price,image,location,rating,description,position,original_price,collection_id,template_id,false,content,destination_id,partner_id,amenity_ids
      FROM products WHERE id=$3 AND type<>'transfer' AND ($4::text IS NULL OR type=$4)
        AND (type='tour' OR template_id IS NOT NULL) RETURNING *`,
     [id, title, cloneId, type ?? null],
@@ -261,10 +262,10 @@ export async function getAdminProductTemplate(
 ) {
   const {
     rows: [product],
-  } = await db.query("SELECT * FROM products WHERE id=$1 AND type=$2", [
-    id,
-    type,
-  ]);
+  } = await db.query(
+    "SELECT *,hotel_content(content,amenity_ids) AS content FROM products WHERE id=$1 AND type=$2",
+    [id, type],
+  );
   if (!product) throw new AppError("Không tìm thấy dịch vụ mẫu", 404);
   return product;
 }
@@ -289,6 +290,7 @@ function productValues(p: z.infer<typeof productSchema>) {
     p.supply_verified,
     p.price_verified,
     p.verified_details,
+    p.type === "hotel" ? (p.amenity_ids ?? null) : [],
   ];
 }
 
@@ -303,11 +305,11 @@ export async function createAdminProduct(
   } = await db.query(
     `INSERT INTO products(
        id,title,type,price,original_price,image,location,rating,description,position,
-       active,content,destination_id,partner_id,featured,supply_verified,price_verified,verified_details,collection_id,template_id
+       active,content,destination_id,partner_id,featured,supply_verified,price_verified,verified_details,amenity_ids,collection_id,template_id
      )
      SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
-            COALESCE($15::boolean,false),$16,$17,$18,source.collection_id,source.template_id
-     FROM (SELECT $19::text AS id) selected
+            COALESCE($15::boolean,false),$16,$17,$18,COALESCE($19::uuid[],source.amenity_ids,ARRAY[]::uuid[]),source.collection_id,source.template_id
+     FROM (SELECT $20::text AS id) selected
      LEFT JOIN products source ON source.id=selected.id AND source.type=$3
      WHERE selected.id IS NULL OR source.id IS NOT NULL
      RETURNING *`,
@@ -356,7 +358,7 @@ export async function updateAdminProduct(
         );
     }
     const { rows } = await client.query(
-      `UPDATE products SET title=$2,type=$3,price=$4,original_price=$5,image=$6,location=$7,rating=$8,description=$9,position=$10,active=$11,content=$12,destination_id=$13,partner_id=$14,featured=COALESCE($15,featured),supply_verified=$16,price_verified=$17,verified_details=$18,updated_at=now()
+      `UPDATE products SET title=$2,type=$3,price=$4,original_price=$5,image=$6,location=$7,rating=$8,description=$9,position=$10,active=$11,content=$12,destination_id=$13,partner_id=$14,featured=COALESCE($15,featured),supply_verified=$16,price_verified=$17,verified_details=$18,amenity_ids=COALESCE($19::uuid[],amenity_ids),updated_at=now()
        WHERE id=$1 RETURNING *`,
       productValues(p),
     );

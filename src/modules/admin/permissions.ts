@@ -7,6 +7,7 @@ const productTypes: ProductSection[] = ["hotel", "tour", "combo"];
 
 const relatedSections: Partial<Record<string, StaffSection>> = {
   rooms: "hotel",
+  amenities: "hotel",
   departures: "tour",
   routes: "transfers",
   fares: "transfers",

@@ -39,6 +39,25 @@ try {
     assert.ok(response.ok(), await response.text());
     return (await response.json()).data;
   }
+  const amenityName = "Pool " + randomUUID().slice(0, 8);
+  const catalog = list + "/tien-nghi";
+  await page.goto(catalog + "/them-moi");
+  await field("title").fill(amenityName);
+  await page.locator("[name=icon][value=pool]").check();
+  await field("position").fill("7");
+  const amenity = await save("amenities", "POST", "Lưu thay đổi");
+  assert.equal(amenity.icon, "pool");
+  const pick = () =>
+    page.getByRole("checkbox", { name: amenityName, exact: true });
+  await page.waitForURL(catalog);
+  const row = page
+    .locator(".ad-amenity-list li")
+    .filter({ hasText: amenityName });
+  await expect(row).toContainText("Chưa sử dụng");
+  const buttonBox = await row
+    .getByRole("button", { name: "Sửa" })
+    .boundingBox();
+  assert.ok(buttonBox.x + buttonBox.width <= 390);
   await page.goto(list + "/them-moi");
   await field("title").fill(name);
   await field("price").fill("950000");
@@ -46,6 +65,16 @@ try {
   await field("content:hotel-stars").fill("4 sao");
   await field("content:hotel-review-label").fill("Tốt");
   await field("content:hotel-review-count").fill("18 đánh giá");
+  await pick().check();
+  await click("Xem đã chọn (1)");
+  await expect(pick()).toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: "WiFi", exact: true }),
+  ).toHaveCount(0);
+  await click("Hiện tất cả");
+  await page
+    .locator('[name="hotel-policy-option"][value="free-cancel"]')
+    .check();
   const gallery = field("content:hotel-gallery");
   await page
     .locator("input[type=file][multiple]")
@@ -65,6 +94,7 @@ try {
     ),
   );
   const hotel = await save("products", "POST", "Đăng khách sạn");
+  assert.deepEqual(hotel.amenity_ids, [amenity.id]);
   assert.equal(hotel.content["hotel-gallery"].value, photos[0]);
   await page
     .getByRole("link", { name: "Thêm phòng cho khách sạn này" })
@@ -80,13 +110,16 @@ try {
   await field("capacity").fill("2");
   await field("price").fill("950000");
   await field("stock").fill("5");
+  await pick().check();
   await field("amenities").fill("WiFi\nMinibar");
   await field("stay_rules").fill("Nhận phòng từ 14:00");
   await field("gallery").fill(photos.join("\n"));
   const room = await save("rooms", "POST", "Lưu thay đổi");
+  assert.deepEqual(room.amenity_ids, [amenity.id]);
   assert.equal(room.product_id, hotel.id);
   const site = base + "/khach-san/" + hotel.id;
   await page.goto(site);
+  await expect(page.locator("main")).toContainText(amenityName);
   await expect(page.locator('[aria-label="4 sao"]')).toHaveCount(1);
   await expect(page.locator("#danh-gia")).toContainText("Tốt · 18 đánh giá");
   await expect(
@@ -94,6 +127,7 @@ try {
   ).toBeVisible();
   await page.locator("[data-room-id] a").first().click();
   const detail = page.locator('main[aria-labelledby="room-title"]');
+  await expect(detail).toContainText(amenityName);
   await expect(detail).toContainText("Minibar");
   await expect(detail).toContainText("Nhận phòng từ 14:00");
   await detail.locator("[aria-pressed]").nth(1).click();
@@ -107,6 +141,7 @@ try {
   }
   await edit();
   await page.getByText("Dịch vụ & tiện ích khách sạn", { exact: true }).click();
+  await expect(pick()).toBeChecked();
   await field("content:hotel-stars").fill("5 sao");
   await save("products", "PATCH", "Lưu thay đổi");
   await page.goto(site);
@@ -119,6 +154,55 @@ try {
   await save("products", "PATCH", "Lưu thay đổi");
   assert.equal((await page.request.get(site)).status(), 200);
   await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto(base + "/khach-san");
+  await page
+    .locator(".hotel-sidebar")
+    .getByRole("checkbox", { name: amenityName })
+    .check();
+  await expect(page.locator("[data-product-id]")).toHaveCount(1);
+  await expect(page.locator("[data-product-id]")).toHaveAttribute(
+    "data-product-id",
+    hotel.id,
+  );
+  await page
+    .locator(".hotel-sidebar")
+    .getByRole("checkbox", { name: /Miễn phí hủy phòng/ })
+    .check();
+  await expect(page.locator("[data-product-id]")).toHaveCount(1);
+  async function editAmenity() {
+    await page.goto(catalog);
+    await page.getByLabel("Tìm dữ liệu", { exact: true }).fill(amenity.id);
+    await expect(row).toContainText("1 khách sạn · 1 loại phòng");
+    await click("Sửa");
+  }
+  await editAmenity();
+  await field("title").fill(amenityName + " VIP");
+  await save("amenities", "PATCH", "Lưu thay đổi");
+  await page.goto(site);
+  await expect(page.locator("main")).toContainText(amenityName + " VIP");
+  await editAmenity();
+  const blocked = await Promise.all([
+    page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/admin/amenities") &&
+        r.request().method() === "DELETE",
+    ),
+    click("Xóa"),
+  ]);
+  assert.equal(blocked[0].status(), 409);
+  await field("active").uncheck();
+  await save("amenities", "PATCH", "Lưu thay đổi");
+  await page.goto(site);
+  await expect(page.locator("main")).not.toContainText(amenityName);
+  await page.goto(base + "/khach-san");
+  await expect(page.locator(".hotel-sidebar")).not.toContainText(amenityName);
+  await page.goto(catalog + "/them-moi");
+  await field("title").fill("Unused " + amenityName);
+  const unused = await save("amenities", "POST", "Lưu thay đổi");
+  await page.waitForURL(catalog);
+  await page.getByLabel("Tìm dữ liệu", { exact: true }).fill(unused.id);
+  await click("Sửa");
+  await save("amenities", "DELETE", "Xóa");
   async function editRoom() {
     await page.goto(list + "/loai-phong");
     await page.getByLabel("Tìm dữ liệu", { exact: true }).fill(room.id);

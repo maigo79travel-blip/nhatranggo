@@ -11,7 +11,7 @@ export const getPublicDetail = cache(
     const {
       rows: [product],
     } = await db.query<Product>(
-      `SELECT ${publicProductFields()}
+      `SELECT ${publicProductFields("p.price", "$2")}
      FROM products p LEFT JOIN translations t
        ON t.entity='product' AND t.entity_key=p.id AND t.locale=$2
      WHERE p.id=$1 AND p.type=$3 AND ${publicProductWhere}`,
