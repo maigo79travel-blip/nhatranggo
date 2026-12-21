@@ -47,6 +47,13 @@ try {
   await page.locator("h3").getByRole("link", { name: id, exact: true }).click();
   await expect(page).toHaveURL(base + "/tour-hang-ngay/" + id);
   await expect(page.locator("#lich-trinh ol > li")).toHaveCount(2);
+  await page.getByRole("button", { name: "Giá bao gồm", exact: true }).click();
+  await expect(page.locator("#bao-gom")).toBeVisible();
+  await expect(page.locator("#lich-trinh")).toBeHidden();
+  await page
+    .getByRole("button", { name: "Lịch trình chi tiết", exact: true })
+    .click();
+  await expect(page.locator("#lich-trinh")).toBeVisible();
   await expect(page.locator("#bao-gom")).toContainText("Vé tham quan");
   await expect(page.locator("#luu-y")).toContainText("Liên hệ để xác nhận");
   await page
@@ -90,6 +97,14 @@ try {
     .click();
   const updated = "10:00 - Lịch trình cập nhật\nNội dung do admin cập nhật.";
   await editor.getByLabel("Lịch trình chi tiết", { exact: true }).fill(updated);
+  const photos = [
+    "/images/35b38682657b6ce8.jpg",
+    "/images/4b66d83a9bc98726.jpg",
+    "/images/a40e97132e6874e5.jpg",
+  ];
+  await editor
+    .getByLabel("Ảnh lịch trình", { exact: true })
+    .fill(photos.join("\n"));
   const saved = page.waitForResponse(
     (r) =>
       r.url().endsWith("/api/admin/products") &&
@@ -104,6 +119,16 @@ try {
   await expect(page.locator("#lich-trinh")).toContainText(
     "Lịch trình cập nhật",
   );
+  await expect(page.locator("#lich-trinh img")).toHaveAttribute(
+    "src",
+    photos[0],
+  );
+  await page.locator("main button img").nth(1).click();
+  await expect(page.locator("dialog[open] img")).toHaveAttribute(
+    "src",
+    photos[1],
+  );
+  await page.keyboard.press("Escape");
   assert.equal(
     (await db.query("SELECT content FROM products WHERE id=$1", [id])).rows[0]
       .content["tour-itinerary"].value,

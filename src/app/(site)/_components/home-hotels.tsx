@@ -1,4 +1,5 @@
 "use client";
+import { MoreCards } from "@/modules/travel/more-cards";
 import { hotelDisplayDetails } from "@/modules/travel/hotel-display-details";
 import { ProductDetailAction } from "@/modules/travel/product-detail-action";
 import { DetailCardLink } from "@/components/catalog/detail-card-link";
@@ -129,7 +130,10 @@ export function HomeHotels() {
       )}
 
       <SiteDataProvider data={{ products }}>
-        <div className="grid grid-cols-1 gap-x-3 gap-y-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-y-[30px]">
+        <MoreCards
+          count={products.length}
+          className="grid grid-cols-1 gap-x-3 gap-y-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-y-[30px]"
+        >
           {products.map((product) => {
             const amenities = hotelDisplayDetails(product).amenities.slice(
               0,
@@ -228,7 +232,7 @@ export function HomeHotels() {
               </article>
             );
           })}
-        </div>
+        </MoreCards>
       </SiteDataProvider>
     </section>
   );

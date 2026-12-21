@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import type { Product } from "@/lib/types";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { tourDetailFields } from "@/modules/travel/tour-detail-fields";
-import { hotelDetailFields } from "@/modules/travel/hotel-display-details";
+import { GalleryField } from "./primitives/gallery-field";
+import {
+  hotelCardSlots,
+  hotelDisplayDetails,
+  hotelDetailFields,
+} from "@/modules/travel/hotel-display-details";
 import { fastTrackRatesKey } from "@/modules/support/fast-track-rates";
 import { api, inputClass, type Row } from "./api";
 import { ImageField } from "./primitives/admin-image";
@@ -37,14 +42,24 @@ export function Save({ busy }: { busy: boolean }) {
     </button>
   );
 }
+const attributeLabels: Record<string, string> = {
+  src: "Đường dẫn ảnh",
+  alt: "Mô tả ảnh",
+  href: "Liên kết",
+  title: "Chú thích",
+  "aria-label": "Nhãn hỗ trợ đọc màn hình",
+  target: "Cách mở liên kết",
+};
 export function ProductEditor({
   product,
+  onArchive,
   fixedType,
   creating = false,
   busy,
   onSave,
 }: {
   product: Product;
+  onArchive?: () => Promise<void>;
   fixedType?: ProductSection;
   creating?: boolean;
   busy: boolean;
@@ -58,13 +73,41 @@ export function ProductEditor({
   }>({ destinations: [], partners: [] });
   const isHotel = (fixedType ?? product.type) === "hotel";
   const isTour = (fixedType ?? product.type) === "tour";
-  const detailFields = isTour
-    ? tourDetailFields
-    : isHotel
-      ? hotelDetailFields
-      : [];
+  const isCombo = (fixedType ?? product.type) === "combo";
+  const detailFields = isCombo
+    ? [
+        ...tourDetailFields,
+        {
+          key: "combo-options",
+          label: "Thành phần form đặt combo",
+          hint: "Chọn các thông tin khách cần cung cấp. Chế độ tự động dựa vào mục Giá bao gồm.",
+          rows: 1,
+        },
+      ].map((field) => ({
+        ...field,
+        label: field.label.replace("tour", "combo"),
+        hint: field.hint.replace("tour", "combo"),
+      }))
+    : isTour
+      ? tourDetailFields
+      : isHotel
+        ? hotelDetailFields
+        : [];
+  const slots: Record<string, string> = isHotel ? hotelCardSlots(product) : {};
+  const hotel = isHotel ? hotelDisplayDetails(product) : undefined;
+  function initial(key: string) {
+    if (key === "hotel-amenities") return hotel?.amenities.join("\n") ?? "";
+    if (key === "hotel-policy") return hotel?.policy ?? "";
+    if (key === "hotel-meals") return hotel?.mealNote ?? "";
+    const value = product.content?.[slots[key] ?? key]?.value;
+    return typeof value === "string" ? value : "";
+  }
+  const [itinerary, setItinerary] = useState(() => initial("tour-itinerary"));
   const otherFields = Object.entries(product.content || {}).filter(
-    ([key]) => !detailFields.some((field) => field.key === key),
+    ([key]) =>
+      !hotel?.amenitySlots.includes(key) &&
+      !Object.values(slots).includes(key) &&
+      !detailFields.some((field) => field.key === key),
   );
   const hasDetailFields = otherFields.length > 0;
   const productName = isHotel
@@ -93,6 +136,8 @@ export function ProductEditor({
       onSubmit={(e) => {
         e.preventDefault();
         if (busy) return;
+        if (e.currentTarget.querySelector("[data-uploading]"))
+          return setError("Vui lòng chờ ảnh tải xong trước khi lưu.");
         if (!e.currentTarget.checkValidity()) {
           const form = e.currentTarget;
           setTab("general");
@@ -110,17 +155,36 @@ export function ProductEditor({
                 value:
                   entry.kind === "text"
                     ? String(f.get("content:" + key))
-                    : JSON.parse(String(f.get("content:" + key))),
+                    : entry.kind === "attributes"
+                      ? Object.fromEntries(
+                          Object.keys(entry.value as object).map((attr) => [
+                            attr,
+                            String(f.get("attr:" + key + ":" + attr) ?? ""),
+                          ]),
+                        )
+                      : JSON.parse(String(f.get("content:" + key))),
               },
             ]),
           );
           for (const field of detailFields) {
-            content[field.key] = {
+            const key = slots[field.key] ?? field.key;
+            content[key] = {
               kind: "text",
               label: field.label,
               value: String(f.get("content:" + field.key) ?? "").trim(),
             };
+            if (key !== field.key && product.content?.[field.key])
+              content[field.key] = content[key];
           }
+          const amenities = String(f.get("content:hotel-amenities") ?? "")
+            .split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          hotel?.amenitySlots.forEach((key, index) => {
+            const original = product.content?.[key];
+            if (original)
+              content[key] = { ...original, value: amenities[index] ?? "" };
+          });
           void onSave({
             ...product,
             title: f.get("title"),
@@ -304,37 +368,93 @@ export function ProductEditor({
             <summary className="cursor-pointer font-bold">
               {isHotel
                 ? "Dịch vụ & tiện ích khách sạn"
-                : "Trang chi tiết tour & lịch trình"}
+                : isCombo
+                  ? "Trang chi tiết combo & lịch trình"
+                  : "Trang chi tiết tour & lịch trình"}
             </summary>
             <p className="mt-2 text-sm text-on-surface-variant">
+              {isHotel &&
+                "Nhập điểm đánh giá lớn hơn 0 để hiện phần nhận xét tổng hợp. "}{" "}
               Nội dung này hiển thị trên trang chi tiết. Chỉ nhập thông tin đã
               được nhà cung cấp xác nhận.
             </p>
             <div className="mt-4 grid gap-5">
-              {detailFields.map((field) => (
-                <label className="block text-sm" key={field.key}>
-                  <span className="font-semibold">{field.label}</span>
-                  <textarea
+              {detailFields.map((field) =>
+                field.key.endsWith("-gallery") ? (
+                  <GalleryField
+                    key={field.key}
                     name={"content:" + field.key}
-                    aria-label={field.label}
-                    rows={field.rows}
-                    maxLength={10000}
-                    className={`${inputClass} mt-2`}
-                    defaultValue={
-                      typeof product.content?.[field.key]?.value === "string"
-                        ? String(product.content[field.key].value)
-                        : ""
-                    }
-                    aria-describedby={`hint-${field.key}`}
+                    label={field.label}
+                    hint={field.hint}
+                    initialValue={initial(field.key)}
+                    itinerary={isTour || isCombo ? itinerary : undefined}
+                    busy={busy}
                   />
-                  <span
-                    id={`hint-${field.key}`}
-                    className="mt-1 block text-xs text-on-surface-variant"
-                  >
-                    {field.hint}
-                  </span>
-                </label>
-              ))}
+                ) : (
+                  <label className="block text-sm" key={field.key}>
+                    <span className="font-semibold">{field.label}</span>
+                    {field.key === "combo-options" ? (
+                      <select
+                        className={inputClass + " mt-2"}
+                        name={"content:" + field.key}
+                        aria-label={field.label}
+                        defaultValue={initial(field.key)}
+                        aria-describedby={"hint-" + field.key}
+                      >
+                        <option value="">Tự động theo giá bao gồm</option>
+                        <option value="hotel flight">
+                          Phòng và vé máy bay
+                        </option>
+                        <option value="hotel">Chỉ có phòng</option>
+                        <option value="flight">Chỉ có vé máy bay</option>
+                        <option value="none">
+                          Không có phòng hoặc vé máy bay
+                        </option>
+                      </select>
+                    ) : field.rows === 1 ? (
+                      <input
+                        name={"content:" + field.key}
+                        aria-label={field.label}
+                        className={inputClass + " mt-2"}
+                        maxLength={field.key === "tour-child-price" ? 9 : 300}
+                        inputMode={
+                          field.key === "tour-child-price"
+                            ? "numeric"
+                            : undefined
+                        }
+                        pattern={
+                          field.key === "tour-child-price"
+                            ? "[0-9]{1,9}"
+                            : undefined
+                        }
+                        aria-describedby={"hint-" + field.key}
+                        defaultValue={initial(field.key)}
+                      />
+                    ) : (
+                      <textarea
+                        name={"content:" + field.key}
+                        aria-label={field.label}
+                        rows={field.rows}
+                        maxLength={10000}
+                        className={inputClass + " mt-2"}
+                        defaultValue={initial(field.key)}
+                        onChange={
+                          field.key === "tour-itinerary"
+                            ? (event) => setItinerary(event.target.value)
+                            : undefined
+                        }
+                        aria-describedby={"hint-" + field.key}
+                      />
+                    )}
+                    <span
+                      id={`hint-${field.key}`}
+                      className="mt-1 block text-xs text-on-surface-variant"
+                    >
+                      {field.hint}
+                    </span>
+                  </label>
+                ),
+              )}
             </div>
           </details>
         )}
@@ -363,6 +483,11 @@ export function ProductEditor({
           />
           Giá bán đã được nhà cung cấp xác nhận
         </label>
+        <p className="ad-form-note">
+          {isHotel
+            ? "Khách sạn được hiển thị ngay khi đăng. Giá phòng chỉ hiện khi đã xác minh giá khách sạn, nguồn cung và giá từng phòng."
+            : "Dịch vụ chỉ hiển thị khi đã đăng và xác minh nguồn cung. Giá chưa xác minh sẽ hiển thị theo yêu cầu."}
+        </p>
         {!creating && (
           <label className="flex gap-2 items-center">
             <input
@@ -395,22 +520,40 @@ export function ProductEditor({
             {otherFields.length})
           </summary>
           <div className="mt-4 space-y-4">
-            {otherFields.map(([key, entry]) => (
-              <label className="block text-body-sm" key={key}>
-                <span className="block text-on-surface-variant mb-1 break-words">
-                  {key} · {entry.label}
-                </span>
-                <textarea
-                  className={`${inputClass} ${entry.kind === "text" ? "min-h-16" : "min-h-28 font-mono"}`}
-                  name={"content:" + key}
-                  defaultValue={
-                    entry.kind === "text"
-                      ? String(entry.value)
-                      : JSON.stringify(entry.value, null, 2)
-                  }
-                />
-              </label>
-            ))}
+            {otherFields.map(([key, entry]) =>
+              entry.kind === "attributes" ? (
+                <fieldset key={key} className="min-w-0 space-y-2">
+                  <legend className="text-sm font-semibold">
+                    {entry.label}
+                  </legend>
+                  {Object.entries(entry.value as Record<string, string>).map(
+                    ([attr, value]) => (
+                      <Field
+                        key={attr}
+                        name={"attr:" + key + ":" + attr}
+                        defaultValue={value}
+                        label={attributeLabels[attr] ?? attr}
+                      />
+                    ),
+                  )}
+                </fieldset>
+              ) : (
+                <label className="block text-body-sm" key={key}>
+                  <span className="block text-on-surface-variant mb-1 break-words">
+                    {key} · {entry.label}
+                  </span>
+                  <textarea
+                    className={`${inputClass} ${entry.kind === "text" ? "min-h-16" : "min-h-28 font-mono"}`}
+                    name={"content:" + key}
+                    defaultValue={
+                      entry.kind === "text"
+                        ? String(entry.value)
+                        : JSON.stringify(entry.value, null, 2)
+                    }
+                  />
+                </label>
+              ),
+            )}
           </div>
         </details>
       )}
@@ -418,6 +561,16 @@ export function ProductEditor({
         <p className="text-error" role="alert">
           {error}
         </p>
+      )}
+      {product.active && onArchive && (
+        <button
+          type="button"
+          className="ad-button"
+          disabled={busy}
+          onClick={onArchive}
+        >
+          Ẩn {productName} khỏi website
+        </button>
       )}
       {creating ? (
         <div className="ad-product-create-actions">
@@ -591,6 +744,8 @@ export function ContentEditor({
       id="ad-record-form"
       onSubmit={(e) => {
         e.preventDefault();
+        if (e.currentTarget.querySelector("[data-uploading]"))
+          return setError("Vui lòng chờ ảnh tải xong trước khi lưu.");
         try {
           void onSave({
             ...row,

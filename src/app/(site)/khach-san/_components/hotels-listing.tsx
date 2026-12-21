@@ -62,6 +62,7 @@ export function HotelsListing({
       date: search.checkIn,
       returnDate: search.checkOut,
       guests: search.guests,
+      roomCount: search.roomCount ?? "1",
     });
     void fetch("/api/products/availability?" + query, {
       signal: controller.signal,
@@ -101,7 +102,9 @@ export function HotelsListing({
   }, [activeHotels]);
 
   const hotels = useMemo(() => {
-    const guests = Number(search.guests);
+    const guests = Math.ceil(
+      Number(search.guests) / Number(search.roomCount ?? 1),
+    );
     const filtered = activeHotels.filter(
       (product) =>
         (hotelCapacities[product.id] ?? Infinity) >= guests &&

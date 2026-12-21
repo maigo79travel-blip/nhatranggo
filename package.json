@@ -30,6 +30,7 @@
     "test:booking-reliability": "node --env-file=.env tests/e2e/booking-reliability.mjs",
     "test:tour-details": "node --env-file=.env tests/e2e/tour-details.mjs",
     "db:seed:hotel-descriptions": "node --env-file=.env scripts/database.mjs hotel-descriptions",
+    "db:seed:combo-itineraries": "node --env-file=.env scripts/seed-tour-itineraries.mjs --combos",
     "db:seed:tour-itineraries": "node --env-file=.env scripts/seed-tour-itineraries.mjs",
     "test:public-ux": "node --env-file=.env tests/e2e/public-ux.mjs",
     "test:restored-content": "node --env-file=.env tests/e2e/restored-content.mjs",

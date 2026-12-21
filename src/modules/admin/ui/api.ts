@@ -56,3 +56,12 @@ export const roleLabels = {
   editor: "Biên tập viên",
   booking: "Nhân viên đặt chỗ",
 };
+
+// Mirrors publicProductWhere for catalog services. Transfers use their own fare table.
+export function catalogVisible(row: {
+  active?: unknown;
+  type?: unknown;
+  supply_verified?: unknown;
+}) {
+  return Boolean(row.active && (row.type === "hotel" || row.supply_verified));
+}

@@ -1,19 +1,16 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import { getPublicLocale } from "@/lib/catalog";
+import { getHotelDetail } from "@/modules/travel/hotel-detail";
+import "../../../hotels.css";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CatalogProvider } from "@/components/catalog/catalog-provider";
-import { PublicPage } from "@/components/site/public-page";
 import { Icon } from "@/components/ui/icon";
-import { getPublicLocale } from "@/lib/catalog";
-import { isPublicImageUrl } from "@/lib/content-attributes";
-import { getMessages } from "@/lib/i18n";
-import { formatMoney } from "@/lib/i18n/format";
-import { getHotelDetail } from "@/modules/travel/hotel-detail";
+import { RoomDetails } from "@/modules/travel/room-details";
 import { hotelDetailCopy } from "@/modules/travel/hotel-detail-copy";
+import { hotelDisplayDetails } from "@/modules/travel/hotel-display-details";
 import { hotelDetailHref } from "@/modules/travel/product-detail-href";
-import { ProductBookButton } from "@/modules/travel/product-book-button";
 import { bookingDraft } from "@/modules/travel/search";
-
 type Props = {
   params: Promise<{ id: string; roomId: string }>;
   searchParams: Promise<Record<string, string | undefined>>;
@@ -32,87 +29,48 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function HotelRoomPage({ params, searchParams }: Props) {
   const { id, roomId } = await params;
   const locale = await getPublicLocale();
-  const detail = await getHotelDetail(id, locale);
-  const room = detail?.rooms.find((room) => room.id === roomId);
+  const draft = bookingDraft(await searchParams);
+  if (draft.returnDate === draft.date) delete draft.returnDate;
+  const detail = await getHotelDetail(id, locale, draft.date, draft.returnDate);
+  const room = detail?.rooms.find((item) => item.id === roomId);
   if (!detail || !room) notFound();
   const { product } = detail;
-  const draft = bookingDraft(await searchParams);
-  const copy = hotelDetailCopy[locale];
-  const t = getMessages(locale);
+  const { policy, mealNote } = hotelDisplayDetails(product);
   return (
-    <PublicPage
-      className="[overflow-wrap:anywhere]"
-      title={room.title}
-      parentBreadcrumb={{
-        href: hotelDetailHref(product.id, draft),
-        label: product.title,
-      }}
+    <main
+      className="room-view public-page !bg-surface [overflow-wrap:anywhere]"
+      aria-labelledby="room-title"
     >
-      <CatalogProvider>
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <section className="min-w-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface">
-            {isPublicImageUrl(room.image) ? (
-              <img
-                src={room.image}
-                alt={room.title}
-                fetchPriority="high"
-                className="aspect-[16/9] w-full object-cover"
-              />
-            ) : (
-              <div className="flex min-h-48 flex-col items-center justify-center gap-3 bg-surface-muted p-6 text-center text-on-surface-variant">
-                <Icon name="bed" size={36} />
-                {copy.noPhoto}
-              </div>
-            )}
-            <div className="space-y-5 p-5 sm:p-7">
-              <h2 className="text-xl font-bold">{copy.details}</h2>
-              <p className="flex items-center gap-2 text-sm">
-                <Icon name="group" className="text-primary" />
-                {copy.capacity}: {room.capacity} {t.hotels.guestUnit}
-              </p>
-              <p className="whitespace-pre-line leading-relaxed text-on-surface-variant">
-                {room.description || copy.noDescription}
-              </p>
-              <Link
-                href={`${hotelDetailHref(product.id, draft)}#hang-phong`}
-                className="public-contact-link"
-              >
-                {copy.back}
-                <Icon name="arrow_forward" />
-              </Link>
-            </div>
-          </section>
-          <aside className="space-y-5 rounded-2xl border border-border-subtle bg-surface p-5 sm:p-7 lg:sticky lg:top-28">
-            <p className="font-semibold">{product.title}</p>
-            <p className="text-2xl font-extrabold text-sale-price">
-              {room.price == null
-                ? t.common.requestQuote
-                : formatMoney(room.price, locale)}
-              {room.price != null && (
-                <span className="ml-1 text-sm font-normal text-on-surface-variant">
-                  {t.hotels.perNight}
-                </span>
-              )}
-            </p>
-            <ProductBookButton
-              product={
-                room.price == null
-                  ? {
-                      ...product,
-                      price: null,
-                      title: `${product.title} · ${room.title}`,
-                    }
-                  : product
-              }
-              initialValues={{ ...draft, roomId: room.id }}
-              label={room.price == null ? copy.request : copy.book}
-            />
-            <p className="border-t border-border-subtle pt-4 text-sm leading-relaxed text-on-surface-variant">
-              {copy.note}
-            </p>
-          </aside>
-        </div>
-      </CatalogProvider>
-    </PublicPage>
+      <div className="public-container mx-auto max-w-[1440px] pb-16 pt-4">
+        <Link
+          href={hotelDetailHref(id, draft) + "#hang-phong"}
+          className="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-primary hover:underline"
+        >
+          <Icon name="arrow_back" size={19} />
+          {hotelDetailCopy[locale].back}
+        </Link>
+        <header className="pb-6 pt-2">
+          <h1
+            id="room-title"
+            className="text-2xl font-extrabold leading-tight tracking-tight md:text-3xl xl:text-4xl"
+          >
+            {room.title}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-on-surface-variant md:text-lg">
+            {product.title}
+          </p>
+        </header>
+        <CatalogProvider>
+          <RoomDetails
+            key={room.id}
+            product={product}
+            room={room}
+            draft={draft}
+            policy={policy}
+            mealNote={mealNote}
+          />
+        </CatalogProvider>
+      </div>
+    </main>
   );
 }

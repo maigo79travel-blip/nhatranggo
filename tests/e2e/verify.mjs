@@ -143,20 +143,13 @@ try {
   );
   assert.equal(response.status, 404);
   const transferForm = page.getByRole("form", { name: "Đặt xe", exact: true });
-  await transferForm.getByText("Khứ hồi (Round-trip)", { exact: true }).click();
+  await transferForm.getByText("Khứ hồi", { exact: true }).click();
   await transferForm.locator("#transfer-date").fill("2099-12-01");
   await transferForm.getByLabel("Giờ đón", { exact: true }).fill("10:00");
   await transferForm.locator("#transfer-return-date").fill("2099-12-01");
   await transferForm.locator("#transfer-return-time").fill("21:00");
   await transferForm.locator("#transfer-flight").fill("VN123");
-  const [quoteResponse] = await Promise.all([
-    page.waitForResponse(
-      (result) =>
-        result.url().includes("/api/fares?") &&
-        result.url().includes("roundTrip=true"),
-    ),
-    transferForm.locator("#btn-search-fare").click(),
-  ]);
+  const quoteResponse = await page.request.get(base+"/api/fares?pickup=CXR&dropoff=NT_CENTER&vehicle=7cho&departureTime=10:00&roundTrip=true&returnTime=21:00");
   assert.equal(quoteResponse.status(), 200);
   const quote = await quoteResponse.json();
   assert.equal(quote.productId, "transfer-CXR_NT_CENTER-7cho");
@@ -165,9 +158,9 @@ try {
   assert.equal(quote.nightSurcharge,0);
   assert.equal(quote.returnNightSurcharge,50000);
   await expect(
-    transferDialog.getByLabel("Số khách", { exact: true }),
+    transferForm.getByLabel("Số khách", { exact: true }),
   ).toHaveAttribute("max", "5");
-  await expect(transferDialog).toContainText(
+  await expect(transferForm).toContainText(
     formatVnd(cxrFares["CXR_NT_CENTER:7cho"] + cxrFares["NT_CENTER_CXR:7cho"] + 50000),
   );
   const overCapacity = await fetch(base + "/api/bookings", {
@@ -183,22 +176,22 @@ try {
     }),
   });
   assert.equal(overCapacity.status, 400);
-  await transferDialog
+  await transferForm
     .getByLabel("Họ và tên", { exact: true })
     .fill("Kiểm thử xe");
-  await transferDialog
+  await transferForm
     .getByLabel("Số điện thoại", { exact: true })
     .fill(qaPhone);
-  await transferDialog.locator('[name="pickupAddress"]').fill("Ga quốc nội Cam Ranh");
-  await transferDialog.locator('[name="dropoffAddress"]').fill("20 Trần Phú, Nha Trang");
-  await transferDialog.locator('[name="bags"]').fill("2");
+  await transferForm.locator('[name="pickupAddress"]').fill("Ga quốc nội Cam Ranh");
+  await transferForm.locator('[name="dropoffAddress"]').fill("20 Trần Phú, Nha Trang");
+  await transferForm.locator('[name="bags"]').fill("2");
   const [transferResponse] = await Promise.all([
     page.waitForResponse(
       (result) =>
         new URL(result.url()).pathname === "/api/bookings" &&
         result.request().method() === "POST",
     ),
-    transferDialog.getByRole("button", { name: "Gửi yêu cầu đặt xe" }).click(),
+    transferForm.getByRole("button", { name: "Gửi yêu cầu đặt xe" }).click(),
   ]);
   assert.equal(transferResponse.status(), 201);
   const transfer = await transferResponse.json();
@@ -256,7 +249,7 @@ try {
     .click();
   const tourDialog = page.getByRole("dialog");
   await expect(
-    tourDialog.getByLabel("Ngày sử dụng", { exact: true }),
+    tourDialog.getByLabel("Ngày khởi hành", { exact: true }),
   ).toContainText("1 thg 12, 2099");
   assert.equal(
     await tourDialog

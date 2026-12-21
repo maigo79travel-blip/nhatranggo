@@ -6,7 +6,22 @@ function withDraft(path: string, draft?: BookingDraft) {
   if (draft?.date) query.set("date", draft.date);
   if (draft?.returnDate) query.set("returnDate", draft.returnDate);
   if (draft?.guests) query.set("guests", String(draft.guests));
+  if (draft?.roomCount) query.set("roomCount", String(draft.roomCount));
+  if (draft?.childAges) query.set("childAges", draft.childAges);
   return path + (query.size ? `?${query}` : "");
+}
+
+export function hotelRequestHref(id: string, draft: BookingDraft) {
+  const path = withDraft(
+    `/khach-san/${encodeURIComponent(id)}/dat-phong`,
+    draft,
+  );
+  return draft.roomId
+    ? path +
+        (path.includes("?") ? "&" : "?") +
+        "roomId=" +
+        encodeURIComponent(draft.roomId)
+    : path;
 }
 
 export function comboDetailHref(id: string, draft?: BookingDraft) {

@@ -1,4 +1,6 @@
 "use client";
+import { partyText } from "@/modules/travel/party-text";
+import { bookingDraft } from "@/modules/travel/search";
 import { normalizePhoneInput } from "@/modules/support/phone-input";
 import { useRef, useState, type FormEvent } from "react";
 import { bookingFormCopy } from "@/components/catalog/booking-form-copy";
@@ -38,7 +40,21 @@ export function InquiryForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const key = useRef("");
-  const [draft, setDraft] = useState<Record<string, string>>(d);
+  const stay = bookingDraft(d);
+  const initialNotes =
+    kind === "hotel"
+      ? [
+          stay.roomCount && partyText[locale].roomCount + ": " + stay.roomCount,
+          stay.childAges && partyText[locale].age + ": " + stay.childAges,
+          d.notes,
+        ]
+          .filter(Boolean)
+          .join("\n")
+      : d.notes;
+  const [draft, setDraft] = useState<Record<string, string>>({
+    ...d,
+    notes: initialNotes ?? "",
+  });
   const [pickup, setPickup] = useState(d.pickupAddress || d.pickup || "");
   const [dropoff, setDropoff] = useState(d.dropoffAddress || d.dropoff || "");
   const [pickupPoint, setPickupPoint] = useState<Coordinates>();
@@ -342,7 +358,7 @@ export function InquiryForm({
           <textarea
             aria-label={t.booking.notes}
             name="notes"
-            defaultValue={d.notes}
+            defaultValue={initialNotes}
             className="public-control"
             rows={3}
             maxLength={2000}

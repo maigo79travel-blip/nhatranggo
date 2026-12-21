@@ -84,6 +84,7 @@ export async function listPublicProducts({
   date,
   returnDate,
   guests,
+  roomCount,
   limit,
   offset = 0,
 }: {
@@ -100,6 +101,7 @@ export async function listPublicProducts({
   date?: string;
   returnDate?: string;
   guests?: number;
+  roomCount?: number;
   limit?: number;
   offset?: number;
 }) {
@@ -142,7 +144,7 @@ export async function listPublicProducts({
     where.push(`(p.type<>'tour'
       OR (d.id IS NULL AND NOT EXISTS (SELECT 1 FROM departures other WHERE other.product_id=p.id AND other.supply_verified))
       OR (d.active AND (d.capacity IS NULL OR d.capacity-${tourBookedGuests}>=${bind(guests ?? 1)})))`);
-  where.push(hotelAvailability(bind, guests, date, returnDate));
+  where.push(hotelAvailability(bind, guests, date, returnDate, roomCount));
   if (guests) {
     const capacity = bind(guests);
     where.push(`(p.type<>'transfer' OR EXISTS (SELECT 1 FROM transfer_vehicle_types v
@@ -170,13 +172,16 @@ function hotelAvailability(
   guests?: number,
   date?: string,
   returnDate?: string,
+  roomCount = 1,
 ) {
   if (guests || (date && returnDate)) {
-    const enough = guests ? `AND r.capacity>=${bind(guests)}` : "";
+    const enough = guests
+      ? `AND r.capacity>=${bind(Math.ceil(guests / roomCount))}`
+      : "";
     const available =
       date && returnDate && returnDate > date
-        ? `AND (r.stock IS NULL OR r.stock>room_peak(r.id,${bind(date)}::date,${bind(returnDate)}::date))`
-        : "AND r.stock IS DISTINCT FROM 0";
+        ? `AND (r.stock IS NULL OR r.stock>=${bind(roomCount)}+room_peak(r.id,${bind(date)}::date,${bind(returnDate)}::date))`
+        : `AND (r.stock IS NULL OR r.stock>=${bind(roomCount)})`;
     return `(p.type<>'hotel' OR NOT EXISTS (SELECT 1 FROM rooms r WHERE r.product_id=p.id AND r.active)
       OR EXISTS (SELECT 1 FROM rooms r WHERE r.product_id=p.id AND r.active ${enough} ${available}))`;
   }
@@ -187,6 +192,7 @@ export async function availableHotelIds(
   date: string,
   returnDate: string,
   guests: number,
+  roomCount = 1,
 ) {
   const values: unknown[] = [];
   const availability = hotelAvailability(
@@ -194,6 +200,7 @@ export async function availableHotelIds(
     guests,
     date,
     returnDate,
+    roomCount,
   );
   const { rows } = await db.query<{ id: string }>(
     `SELECT p.id FROM products p WHERE p.type='hotel' AND ${publicProductWhere} AND ${availability}`,

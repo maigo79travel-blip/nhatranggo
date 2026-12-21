@@ -105,6 +105,14 @@ try {
       (url) => url.pathname === path && url.searchParams.has("type"),
     );
     assert.equal(new URL(page.url()).searchParams.get("type"), type);
+    if (type === "transfer") {
+      // Transfer searches prefill the inline quote instead of returning cards.
+      const form = page.locator("#bao-gia-xe");
+      await expect(form.locator("#pickup-select")).toContainText("Cam Ranh");
+      await expect(form.locator("#dropoff-select")).toContainText("Nha Trang");
+      await expect(form.locator("#route-price")).toContainText("đ");
+      continue;
+    }
     const serviceIds = await page
       .locator("[data-service-id]")
       .evaluateAll((cards) => cards.map((card) => card.dataset.serviceId));
@@ -219,51 +227,60 @@ try {
     .evaluateAll((cards) => cards.map((card) => card.dataset.productId));
   for (const id of cardIds) {
     const card = page.locator(`[data-product-id="${id}"]`);
-    const action = card.getByRole("button", {
-      name: /Hỏi phòng trống|Đặt (tour|combo)/i,
-    });
-    await expect(action).toHaveCount(1);
-    const { title, type, price_verified, price } = (
+
+    const { title, type } = (
       await db.query(
         "SELECT title,type,price_verified,price FROM products WHERE id=$1",
         [id],
       )
     ).rows[0];
-    const dialogTitle =
-      type === "tour"
-        ? "Đặt tour"
-        : type === "transfer"
-          ? "Đặt xe"
-          : "Yêu cầu đặt chỗ";
-    await action.click();
-    if (
-      ["hotel", "combo"].includes(type) &&
-      (!price_verified || price == null)
-    ) {
+    if (type === "tour" || type === "combo") {
+      const anchor = type === "combo" ? "#dat-combo" : "#dat-tour";
+      await card.locator('a[href$="' + anchor + '"]').click();
       await expect(page).toHaveURL(
-        (url) =>
-          url.pathname === "/yeu-cau" &&
-          url.searchParams.get("productId") === id,
+        base +
+          (type === "combo" ? "/combo/" : "/tour-hang-ngay/") +
+          encodeURIComponent(id) +
+          anchor,
       );
+      await expect(page.locator(anchor)).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await page.goBack();
-      await page.locator("body[data-hydrated=true]").waitFor();
+      await expect(card).toBeVisible();
       continue;
     }
-    await expect(
-      page.getByRole("dialog", { name: dialogTitle, exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("dialog").getByRole("heading", { level: 3 }),
-    ).toHaveText(title);
-    await page.getByRole("button", { name: "Đóng", exact: true }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const action = card.getByRole("button", {
+      name: /Hỏi phòng trống/i,
+    });
+    await expect(action).toHaveCount(1);
+    await action.click();
+    await expect(page).toHaveURL(base + "/khach-san/" + id + "/dat-phong");
+    await expect(page.locator(".hotel-request h3")).toHaveText(title);
+    await page.goBack();
+    await expect(card).toBeVisible();
   }
-  // Combo cards open details. Only the explicit booking action opens a dialog.
+  // The combo title opens the top of the detail page.
   const comboCard = combos.locator(`[data-product-id="${comboId}"]`);
   await comboCard.getByRole("heading", { level: 3 }).click();
   await expect(page).toHaveURL(base + "/combo/" + comboId);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("h1")).toHaveText(comboId);
+  const comboPanel = page.locator("#dat-combo");
+  await comboPanel.locator("[name=date]").fill("2099-12-02");
+  await comboPanel.locator("input[type=number]").fill("3");
+  await comboPanel.locator("button.public-primary-button").click();
+  const comboDialog = page.getByRole("dialog", { name: "Yêu cầu đặt combo" });
+  await expect(comboDialog.locator("[name=date]")).toHaveValue("2099-12-02");
+  await expect(comboDialog.locator("[name=guests]")).toHaveValue("3");
+  await expect(
+    comboDialog.getByLabel("Trong đó có trẻ em", { exact: true }),
+  ).toBeVisible();
+  await expect(comboDialog.locator("[name=meeting]")).toHaveCount(2);
+  await expect(comboDialog.locator("[name=reply]")).toHaveCount(2);
+  await expect(
+    comboDialog.getByRole("button", { name: "Gửi yêu cầu đặt combo" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   assert.equal(
     (await page.request.get(base + "/combo/" + hiddenComboId)).status(),
     404,
@@ -322,7 +339,7 @@ try {
   await page
     .getByRole("button", { name: "Hỏi phòng trống", exact: true })
     .click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.locator(".hotel-request");
   await expect(
     dialog.getByLabel("Ngày nhận phòng", { exact: true }),
   ).toHaveValue("2099-12-01");
@@ -334,10 +351,9 @@ try {
     .getByLabel("Họ và tên", { exact: true })
     .fill("Kiểm tra nút Home");
   await dialog.getByLabel("Số điện thoại", { exact: true }).fill(phone);
-  await dialog.getByLabel("Loại phòng").click();
-  await dialog.getByRole("option").nth(1).click();
+  await dialog.locator("[name=roomId]").selectOption({ index: 1 });
   await dialog
-    .getByRole("button", { name: "Gửi yêu cầu đặt chỗ", exact: true })
+    .getByRole("button", { name: "Gửi yêu cầu đặt phòng", exact: true })
     .click();
   await expect(dialog.getByRole("status").last()).toContainText("Mã yêu cầu:");
   const booking = (

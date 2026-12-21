@@ -74,6 +74,7 @@ export async function ServiceSearchResults({
       date: draft.date,
       returnDate: draft.returnDate,
       guests: draft.guests,
+      roomCount: type === "hotel" ? draft.roomCount : undefined,
       limit: pageSize + 1,
       offset: (page - 1) * pageSize,
     }),

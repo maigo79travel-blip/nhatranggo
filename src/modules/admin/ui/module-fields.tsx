@@ -1,6 +1,7 @@
 "use client";
 import { api, type Row } from "./api";
 import { resources } from "../resources";
+import { GalleryField } from "./primitives/gallery-field";
 import { ImageField } from "./primitives/admin-image";
 import { lazy, Suspense, useState } from "react";
 import { CustomSelect } from "@/components/ui/custom-select";
@@ -121,9 +122,9 @@ export function ModuleFields({
             id={`ad-module-${field.name}`}
             type="checkbox"
             name={field.name}
-            defaultChecked={
-              Boolean(selected[field.name] ?? (field.name === "active"))
-            }
+            defaultChecked={Boolean(
+              selected[field.name] ?? field.name === "active",
+            )}
           />
         ) : field.type === "select" ? (
           <CustomSelect
@@ -152,7 +153,11 @@ export function ModuleFields({
                 )
                 .map((row) => ({
                   value: String(row.id),
-                  label: String(row.title || row.name || row.id),
+                  label:
+                    String(row.title || row.name || row.id) +
+                    (resource === "rooms" && field.name === "product_id"
+                      ? " · " + row.id
+                      : ""),
                 })),
             ]}
           />
@@ -173,18 +178,53 @@ export function ModuleFields({
             type={field.type || "text"}
             required={field.required}
             readOnly={resource === "contacts" && field.name !== "status"}
-            min={field.type === "number" ? 0 : undefined}
+            min={
+              field.type === "number"
+                ? resource === "rooms" && field.name === "capacity"
+                  ? 1
+                  : 0
+                : undefined
+            }
             step={field.step}
             defaultValue={inputValue(field, selected[field.name])}
           />
         )}
       </div>
     );
-  if (resource !== "articles") return fields.map(renderField);
+
   const group = (...names: string[]) =>
     names.map((name) =>
       renderField(fields.find((field) => field.name === name)!),
     );
+  if (resource === "rooms")
+    return (
+      <div className="col-span-full min-w-0 space-y-4">
+        {group("product_id", "title")}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {group("price", "capacity")}
+        </div>
+        {group("stock", "description")}
+        <p className="text-sm text-on-surface-variant">
+          Dòng đầu hiển thị trên thẻ phòng, ví dụ “35 m² · 1 giường đôi · Bao
+          gồm bữa sáng”. Xuống dòng để viết mô tả chi tiết.
+        </p>
+        {group("image")}
+        <GalleryField
+          name="gallery"
+          label="Ảnh bổ sung của phòng"
+          hint="Ảnh bìa luôn đứng đầu. Chỉ thêm ảnh đúng hạng phòng này."
+          initialValue={String(selected.gallery ?? "")}
+          busy={false}
+        />
+        {group("amenities", "stay_rules")}
+        <p className="ad-form-note">
+          Số phòng bằng 0 sẽ ẩn hạng phòng. Để hiện giá, cần xác minh cả giá
+          khách sạn, nguồn cung và giá phòng.
+        </p>
+        {group("supply_verified", "price_verified", "active")}
+      </div>
+    );
+  if (resource !== "articles") return fields.map(renderField);
   return (
     <div className="ad-article-form">
       <ArticleTitle selected={selected} />

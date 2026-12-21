@@ -25,6 +25,8 @@ export default async function AdminPage({ params, searchParams }: Props) {
   if (!user)
     redirect("/admin/dang-nhap?" + new URLSearchParams({ next: href }));
   if (!canOpenAdminPage(user, href)) notFound();
+  const hotel =
+    page.resource === "rooms" ? (await searchParams).hotel : undefined;
   const tour =
     page.resource === "departures" ? (await searchParams).tour : undefined;
   return (
@@ -33,6 +35,7 @@ export default async function AdminPage({ params, searchParams }: Props) {
       href={href}
       page={page}
       user={user}
+      initialHotel={typeof hotel === "string" ? hotel.slice(0, 100) : ""}
       initialTour={typeof tour === "string" ? tour.trim().slice(0, 100) : ""}
     />
   );

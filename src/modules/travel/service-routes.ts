@@ -49,6 +49,8 @@ export function hasServiceSearch(params: ServiceSearchParams) {
     "date",
     "returnDate",
     "guests",
+    "roomCount",
+    "childAges",
     "category",
     "sort",
     "page",
@@ -71,6 +73,8 @@ export function requestSearchHref(
     "vehicle",
     "departureTime",
     "guests",
+    "roomCount",
+    "childAges",
   ]) {
     if (params[key]) query.set(key, params[key]);
   }

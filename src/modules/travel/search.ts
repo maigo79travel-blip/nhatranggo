@@ -10,6 +10,8 @@ export type BookingDraft = {
   returnPrice?: number;
   notes?: string;
   returnDate?: string;
+  roomCount?: number;
+  childAges?: string;
   guests?: number;
   pickup?: string;
   dropoff?: string;
@@ -101,5 +103,15 @@ export function bookingDraft(
   const guests = Number(params.guests);
   if (Number.isInteger(guests) && guests >= 1 && guests <= 100)
     draft.guests = guests;
+  const count = Number(params.roomCount);
+  if (Number.isInteger(count) && count > 1 && count <= (draft.guests ?? 2))
+    draft.roomCount = count;
+  if (
+    params.childAges &&
+    /^(?:[0-9]|1[0-7])(?:,(?:[0-9]|1[0-7]))*$/.test(params.childAges) &&
+    params.childAges.split(",").length <=
+      (draft.guests ?? 2) - (draft.roomCount ?? 1)
+  )
+    draft.childAges = params.childAges;
   return draft;
 }

@@ -1,3 +1,4 @@
+import { isPublicImageUrl } from "@/lib/content-attributes";
 import { z } from "zod";
 import type { ResourceDefinition } from "../admin/types";
 import { title, text, url, money } from "@/lib/validation";
@@ -90,6 +91,19 @@ export const travelResources: Record<string, ResourceDefinition> = {
         z.coerce.number().int().min(0).max(10000).nullable().optional(),
       ),
       image: url,
+      gallery: z
+        .string()
+        .max(10000)
+        .refine(
+          (value) =>
+            value
+              .split("\n")
+              .every((line) => !line.trim() || isPublicImageUrl(line.trim())),
+          "Đường dẫn ảnh phòng không hợp lệ",
+        )
+        .optional(),
+      amenities: z.string().max(5000).optional(),
+      stay_rules: z.string().max(5000).optional(),
       description: text,
       supply_verified: z.boolean().default(false),
       active: z.boolean(),
@@ -127,6 +141,18 @@ export const travelResources: Record<string, ResourceDefinition> = {
         type: "checkbox",
       },
       { name: "image", label: "Ảnh phòng", type: "image" },
+      { name: "gallery", label: "Ảnh bổ sung của phòng", type: "textarea" },
+      {
+        name: "amenities",
+        label: "Tiện nghi trong phòng (mỗi dòng một tiện nghi)",
+        type: "textarea",
+      },
+      {
+        name: "stay_rules",
+        label:
+          "Quy định lưu trú (mỗi dòng một quy định, bỏ trống để dùng chính sách khách sạn)",
+        type: "textarea",
+      },
       { name: "description", label: "Mô tả", type: "textarea" },
       {
         name: "supply_verified",

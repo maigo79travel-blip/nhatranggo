@@ -90,6 +90,8 @@ export type AdminOverviewData = {
     services: number;
     active_services: number;
     empty_searches?: number;
+    received_30d?: number;
+    converted_30d?: number;
     inquiries?: number;
     followups?: number;
     bookings: number;

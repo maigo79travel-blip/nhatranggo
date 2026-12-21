@@ -121,6 +121,8 @@ export function ModulePanel({
   const actualPage = Math.min(page, pageCount);
   async function saveSelected(form: HTMLFormElement, markContacted = false) {
     if (!selected) return;
+    if (form.querySelector("[data-uploading]"))
+      return setMessage("Vui lòng chờ ảnh tải xong trước khi lưu.");
     setBusy(true);
     setMessage("");
     try {

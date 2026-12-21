@@ -49,9 +49,11 @@ function NewDeparture({
 }
 
 function NewRecord({
+  initialHotel,
   resource,
   onSaved,
 }: {
+  initialHotel: string;
   resource: string;
   onSaved: () => void;
 }) {
@@ -88,6 +90,8 @@ function NewRecord({
       onSubmit={async (event) => {
         event.preventDefault();
         if (saving) return;
+        if (event.currentTarget.querySelector("[data-uploading]"))
+          return setError("Vui lòng chờ ảnh tải xong trước khi lưu.");
         setSaving(true);
         setError("");
         try {
@@ -108,7 +112,16 @@ function NewRecord({
       }}
     >
       <div className="ad-create-fields">
-        <ModuleFields resource={resource} selected={{}} options={options} />
+        <ModuleFields
+          resource={resource}
+          selected={
+            resource === "rooms" &&
+            options.products?.some((row) => row.id === initialHotel)
+              ? { product_id: initialHotel }
+              : {}
+          }
+          options={options}
+        />
       </div>
       {error && (
         <p className="ad-form-error" role="alert">
@@ -151,6 +164,7 @@ function NewRecord({
 }
 
 export function ResourceCreatePage({
+  initialHotel,
   resource,
   title,
   listHref,
@@ -159,6 +173,7 @@ export function ResourceCreatePage({
   resource: string;
   title: string;
   listHref: string;
+  initialHotel: string;
   initialTour: string;
 }) {
   const router = useRouter();
@@ -191,7 +206,12 @@ export function ResourceCreatePage({
             }}
           />
         ) : (
-          <NewRecord resource={resource} onSaved={returnToList} />
+          <NewRecord
+            key={initialHotel}
+            initialHotel={initialHotel}
+            resource={resource}
+            onSaved={returnToList}
+          />
         )}
       </section>
     </>

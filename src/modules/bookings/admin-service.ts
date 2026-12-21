@@ -96,6 +96,7 @@ export async function updateBooking(
       availability_checked: boolean;
       revision: number;
       room_id: string | null;
+      room_count: number;
       checkout: string;
       paid_amount: string;
       product_id: string;
@@ -104,7 +105,7 @@ export async function updateBooking(
       status: string;
       type: string;
     }>(
-      `SELECT b.revision,b.paid_amount,b.room_id,b.return_date::text AS checkout,b.product_id,b.departure_date::text AS date,b.guests,b.status,b.assignee,b.availability_checked,p.type
+      `SELECT b.revision,b.paid_amount,b.room_count,b.room_id,b.return_date::text AS checkout,b.product_id,b.departure_date::text AS date,b.guests,b.status,b.assignee,b.availability_checked,p.type
        FROM bookings b JOIN products p ON p.id=b.product_id
        WHERE b.id=$1 FOR UPDATE OF b FOR SHARE OF p`,
       [input.id],
@@ -133,6 +134,7 @@ export async function updateBooking(
         current.checkout,
         current.guests,
         "Hạng phòng không còn phù hợp.",
+        current.room_count,
       );
     if (
       ["confirmed", "completed"].includes(input.status) &&
@@ -211,6 +213,7 @@ const exportColumns = [
   { key: "title", header: "Dịch vụ", width: 48 },
   { key: "departure_date", header: "Ngày sử dụng", width: 16 },
   { key: "return_date", header: "Ngày trả phòng / lượt về", width: 23 },
+  { key: "room_count", header: "Số phòng", width: 12 },
   { key: "guests", header: "Số khách", width: 12 },
   { key: "unit_price", header: "Giá tham khảo (VNĐ)", width: 23 },
   { key: "confirmed_total", header: "Tổng xác nhận (VNĐ)", width: 24 },
@@ -230,7 +233,7 @@ export async function exportBookings(
 ) {
   const { selection, params } = bookingSelection(filters);
   const { rows } = await db.query(
-    `SELECT b.id,b.customer_name,b.phone,p.title,b.departure_date::text,b.return_date::text,b.departure_time::text,b.return_time::text,b.return_unit_price,b.flight_number,b.guests,b.unit_price,b.confirmed_total,b.paid_amount::float,b.partner_cost::float,b.status,b.internal_notes
+    `SELECT b.id,b.customer_name,b.phone,p.title,b.departure_date::text,b.return_date::text,b.departure_time::text,b.return_time::text,b.return_unit_price,b.flight_number,CASE WHEN b.room_id IS NOT NULL THEN b.room_count END AS room_count,b.guests,b.unit_price,b.confirmed_total,b.paid_amount::float,b.partner_cost::float,b.status,b.internal_notes
        ${selection} ORDER BY b.created_at DESC,b.id DESC LIMIT 10001`,
     params,
   );

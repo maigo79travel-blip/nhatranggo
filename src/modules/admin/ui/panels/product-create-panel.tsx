@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 import { CustomSelect } from "@/components/ui/custom-select";
 import type { Product } from "@/lib/types";
 import {
+  newRoomHref,
   tourDeparturesPath,
   adminCreateHref,
   type ProductSection,
 } from "../../routes";
-import { api } from "../api";
+import { api, catalogVisible } from "../api";
 import { ProductEditor } from "../editors";
 import { Icon } from "@/components/ui/icon";
 import { AdminPageHeading } from "../primitives/admin-page-heading";
@@ -37,7 +38,7 @@ const section = {
   hotel: {
     name: "khách sạn",
     listPath: "/admin/khach-san",
-    nextLabel: "Quản lý loại phòng",
+    nextLabel: "Thêm phòng cho khách sạn này",
     nextIcon: "bed",
     templateHint:
       "Mẫu điền sẵn thông tin. Bạn có thể thêm loại phòng sau khi lưu.",
@@ -138,7 +139,7 @@ export function ProductCreatePanel({
           <div role="status">
             <h2>
               {created.active
-                ? created.supply_verified
+                ? catalogVisible(created)
                   ? `Đã đăng ${name}`
                   : "Đã lưu, chờ xác minh nguồn cung"
                 : "Đã lưu bản nháp"}
@@ -153,13 +154,18 @@ export function ProductCreatePanel({
                   "?" +
                   new URLSearchParams({ tour: created.id })
                 : type === "hotel"
-                  ? "/admin/khach-san/loai-phong"
+                  ? newRoomHref(created.id)
                   : listPath
             }
           >
             <Icon name={nextIcon} />
             {nextLabel}
           </Link>
+          {type === "hotel" && (
+            <Link href="/admin/khach-san/loai-phong" className="ad-button">
+              Quản lý loại phòng
+            </Link>
+          )}
         </section>
       ) : (
         <>

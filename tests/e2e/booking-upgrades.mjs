@@ -64,8 +64,7 @@ try {
   await page.locator("#route-price").filter({ hasText: "400.000đ" }).waitFor();
   await expect(page.locator("#bao-gia-xe")).toContainText("Phụ thu đêm (21:00 – trước 06:00)");
 
-  await page.locator("#btn-search-fare").click();
-  const transferDialog = page.getByRole("dialog", { name: "Đặt xe", exact: true });
+  const transferDialog = page.locator("#bao-gia-xe");
   await transferDialog.waitFor({ state: "visible" });
   const airport = "Ga quốc tế Cam Ranh";
   const hotel = "18 Phạm Văn Đồng, P. Bắc Nha Trang";
@@ -98,8 +97,9 @@ try {
   await transferDialog.getByLabel("Số điện thoại", { exact: true }).fill(qaPhone);
 
   await expect(transferDialog.getByRole("link", { name: /Đặt qua Zalo/ })).toBeVisible();
+  await transferDialog.locator("summary").click();
   await expect(transferDialog.getByRole("button", { name: /Sao chép thông tin chuyến/ })).toBeVisible();
-  await expect(transferDialog.locator('a[href^="tel:"]')).toHaveCount(0);
+  await expect(transferDialog.locator('a[href^="tel:"]')).toBeVisible();
 
   await transferDialog.getByRole("button", { name: /Sao chép thông tin chuyến/ }).click();
   const copiedBeforeSubmit = await page.evaluate(() => navigator.clipboard.readText());
@@ -131,10 +131,9 @@ try {
   await page.getByRole("option", { name: "Đà Lạt", exact: true }).click();
   await page.locator("#transfer-date").fill("2099-12-11");
   await page.getByLabel("Giờ đón", { exact: true }).fill("08:30");
-  await page.locator("#btn-search-fare").click();
   assert.equal(new URL(page.url()).pathname, "/xe-dua-don");
 
-  const unpricedDialog = page.getByRole("dialog", { name: "Đặt xe", exact: true });
+  const unpricedDialog = page.locator("#bao-gia-xe");
   await unpricedDialog.waitFor({ state: "visible" });
   await unpricedDialog.locator('input[name="pickupAddress"]').fill("Cổng sân bay Cam Ranh");
   await unpricedDialog.locator('input[name="dropoffAddress"]').fill("Chợ Đà Lạt");
@@ -187,6 +186,10 @@ try {
   await tourDialog.getByLabel("Họ và tên", { exact: true }).fill("Khách Đặt Tour QA");
   await tourDialog.getByLabel("Số điện thoại", { exact: true }).fill(qaPhone);
   await tourDialog.locator('input[name="date"]').fill("2099-12-12");
+  await tourDialog.getByRole("radio", { name: "Điện thoại", exact: true }).check();
+  await tourDialog.getByRole("radio", { name: "Tự đến điểm hẹn" }).check();
+  await tourDialog.getByLabel("Trong đó có trẻ em", { exact: true }).fill("1");
+  await expect(tourDialog).toContainText("300.000đ");
   const [tourBookingRes] = await Promise.all([
     page.waitForResponse(
       (res) => new URL(res.url()).pathname === "/api/bookings" && res.request().method() === "POST",
@@ -194,7 +197,13 @@ try {
     tourDialog.getByRole("button", { name: "Gửi yêu cầu đặt tour", exact: true }).click(),
   ]);
   assert.equal(tourBookingRes.status(), 201);
-  createdBookingIds.push((await tourBookingRes.json()).id);
+  const tourBookingId = (await tourBookingRes.json()).id;
+  createdBookingIds.push(tourBookingId);
+  const savedTour = (await db.query("SELECT guests,notes FROM bookings WHERE id=$1", [tourBookingId])).rows[0];
+  assert.equal(savedTour.guests, 2);
+  assert.match(savedTour.notes, /Điện thoại/);
+  assert.match(savedTour.notes, /Tự đến điểm hẹn/);
+  assert.match(savedTour.notes, /Trong đó có trẻ em: 1/);
   await expect(tourDialog).toContainText(
     "Đã nhận yêu cầu đặt tour. Nhân viên sẽ liên hệ để xác nhận lịch trình và giá cuối cùng.",
   );
@@ -222,21 +231,23 @@ try {
   );
   await customTourDialog.getByRole("button", { name: "Đóng", exact: true }).click();
 
-  // A search result must carry the return leg and car through to the modal.
+  // A search must prefill the return leg and car in the inline form.
   const searchTrip = new URLSearchParams({
     pickup: "CXR", dropoff: "NT_CENTER", date: "2099-12-15",
     returnDate: "2099-12-15", departureTime: "10:00", returnTime: "22:00",
   });
   await page.goto(base + "/xe-dua-don?" + searchTrip);
   await page.locator("body[data-hydrated=true]").waitFor();
-  await page.locator('[data-service-id="transfer-CXR_NT_CENTER-4cho"]').getByRole("button").click();
-  const searchDialog = page.getByRole("dialog", { name: "Đặt xe", exact: true });
+  await expect(page.locator('[data-veh="4cho"]').first()).toHaveAttribute("aria-pressed","true");
+  const searchDialog = page.locator("#bao-gia-xe");
   await expect(searchDialog.locator('input[name="returnDate"]')).toHaveValue("2099-12-15");
   await expect(searchDialog.locator('input[name="returnTime"]')).toHaveValue("22:00");
   await expect(searchDialog).toContainText("550.000đ");
+  await searchDialog.locator("summary").click();
   await searchDialog.getByRole("button", { name: /Sao chép thông tin chuyến/ }).click();
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Xe 4 chỗ/);
-  await searchDialog.getByRole("button", { name: "Đóng", exact: true }).click();
+  await searchDialog.locator('input[value="one-way"]').check();
+  await expect(searchDialog.locator('input[name="returnDate"]')).toHaveCount(0);
 
   // 4. Mobile 390px overflow + nav check
   await page.setViewportSize({ width: 390, height: 844 });

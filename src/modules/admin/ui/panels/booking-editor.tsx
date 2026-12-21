@@ -143,6 +143,7 @@ export function BookingEditor({
               ]
             : []),
           ["Số khách", row.guests],
+          ...(row.room_id ? [["Số phòng", row.room_count ?? 1]] : []),
           ["Giá tham khảo đã ghi nhận", money(Number(row.unit_price))],
           ["Ghi chú", row.notes],
         ].map(([label, value]) => (
