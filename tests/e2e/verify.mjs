@@ -52,35 +52,29 @@ try {
   await hotelSearch.getByLabel("Điểm đến").fill(hotelId);
   await hotelSearch.getByLabel("Ngày nhận phòng").fill("2099-12-01");
   await hotelSearch.getByLabel("Ngày trả phòng").fill("2099-12-03");
-  await hotelSearch.getByLabel("Số khách").click();
-  await hotelSearch.getByRole("option", { name: "3 người" }).click();
+  await hotelSearch.getByLabel("Số khách", { exact: true }).fill("3");
   await hotelSearch
     .getByRole("button", { name: "Tìm kiếm", exact: true })
     .click();
   await page
-    .locator("[data-product-id]")
-    .first()
+    .locator('[data-product-id="' + hotelId + '"]')
     .getByRole("button", { name: /Hỏi phòng trống/ })
     .click();
-  await page.getByRole("dialog").waitFor({ state: "visible" });
-  await page.getByLabel("Họ và tên", { exact: true }).fill("Kiểm thử tự động");
-  await page.getByLabel("Số điện thoại", { exact: true }).fill("0901234567");
-  const hotelBooking = page.getByRole("dialog");
-  assert.equal(
-    await hotelBooking.getByLabel("Ngày nhận phòng").inputValue(),
-    "2099-12-01",
-  );
-  assert.equal(
-    await hotelBooking.getByLabel("Ngày trả phòng").inputValue(),
-    "2099-12-03",
-  );
-  assert.equal(await hotelBooking.getByLabel("Số khách").inputValue(), "3");
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Gửi yêu cầu đặt chỗ", exact: true })
+  await page.waitForURL("**/khach-san/" + hotelId + "/dat-phong?**");
+  const hotelBooking = page.locator(".hotel-request");
+  await hotelBooking.getByText("Chỉnh sửa", { exact: true }).click();
+  await expect(hotelBooking.getByLabel("Ngày nhận phòng")).toHaveValue("2099-12-01");
+  await expect(hotelBooking.getByLabel("Ngày trả phòng")).toHaveValue("2099-12-03");
+  await expect(hotelBooking.getByLabel("Số khách", { exact: true })).toHaveValue("3");
+  await hotelBooking.getByLabel("Họ và tên", { exact: true }).fill("Kiểm thử tự động");
+  await hotelBooking.getByLabel("Số điện thoại", { exact: true }).fill("0901234567");
+  await hotelBooking
+    .getByRole("button", { name: "Gửi yêu cầu đặt phòng", exact: true })
     .click();
-  await page.getByText("Mã yêu cầu:", { exact: false }).waitFor();
-  const trackingLink=await page.getByRole("dialog").getByRole("link",{name:"Theo dõi yêu cầu"}).getAttribute("href");
+  await hotelBooking.getByText("Mã yêu cầu:", { exact: false }).waitFor();
+  const trackingLink = await hotelBooking
+    .getByRole("link", { name: "Theo dõi yêu cầu" })
+    .getAttribute("href");
   const id=new URL(trackingLink,base).searchParams.get("id");
   const saved = await db.query("SELECT * FROM bookings WHERE id=$1", [id]);
   assert.equal(saved.rows[0].customer_name, "Kiểm thử tự động");

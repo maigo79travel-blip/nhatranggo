@@ -122,10 +122,7 @@ export function FloatingContacts() {
         ref={dialog}
         aria-labelledby="kakao-dialog-title"
         className="floating-contact-dialog"
-        onClose={() => {
-          if (window.matchMedia("(max-width: 767px)").matches)
-            toggle.current?.focus();
-        }}
+        onClose={() => toggle.current?.focus()}
         onClick={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close();
         }}

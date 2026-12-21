@@ -177,7 +177,7 @@ export function Counter({
           required
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-11 bg-transparent text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          className="h-11 w-11 rounded-lg bg-transparent text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         />
         {stepButton(1)}
       </div>

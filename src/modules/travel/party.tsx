@@ -165,7 +165,7 @@ export function PartyFields({
           <span>{t.booking.guests}</span>
           <input
             aria-label={t.booking.guests}
-            className="w-12 rounded bg-transparent text-center text-base font-bold"
+            className="h-11 w-12 rounded-lg bg-transparent text-center text-base font-bold"
             type="number"
             name="guests"
             min={ages.length + rooms}
